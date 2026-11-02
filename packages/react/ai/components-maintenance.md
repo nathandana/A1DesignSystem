@@ -1,5 +1,9 @@
 # A1 Design System — Component Maintenance Log
 
+## 2026-11-02 — SCE project roadmap
+
+Added an independent, read-only SCE AI-readiness roadmap with Overview, Timeline and Phases. The tokenized timeline provides zoom, week dividers and color-coded phase bars; all content and planning assumptions are maintained in code. See [SCE project workspace](sce-workspace.md#project-roadmap) for accessibility and limitations. No shared component or token API changed.
+
 ## 2026-11-01 — General starter prompt and canonical PageTitle placement rule
 
 Simplified the Design with A1 React prompt in all eight languages. The `page-title-flush-placement` rule now owns the existing placement requirement in `system/rules/page-title.yaml`, surfaced by the Rules editor, component rule panel and MCP. Starter prompts refer to shared rules instead of embedding component-specific instructions. No component behavior, CSS or tokens changed.

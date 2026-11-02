@@ -2,6 +2,16 @@
 
 Tracks changes to the app’s code, features and interface only. Guideline decisions, metadata edits, uploads and other workspace actions do not belong here.
 
+## Unreleased
+
+- Added vertical week dividers to the roadmap timeline at both zoom levels.
+
+- Matched each phase's color across the roadmap timeline and phase details.
+
+- Added timeline zoom controls and calendar week ranges, based on an explicitly assumed project start date maintained in code.
+
+- Simplified the independent Project roadmap to three read-only views: Overview, Timeline and Phases. Roadmap content and dates are maintained in code; previously saved browser-local scenarios are no longer applied or changed.
+
 ## 0.1.1 — Oct. 31, 2026
 
 - Published to `sce.a1design.app` on Netlify with Supabase persistence.

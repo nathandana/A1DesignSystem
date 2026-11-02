@@ -37,9 +37,11 @@ import {
 } from "./pages.jsx";
 import { Guidelines, GuidelineDialog, ImportDialog } from "./guidelines.jsx";
 import { DependencyMap } from "./map.jsx";
+import { Roadmap } from "./roadmap.jsx";
 
 const navigation = [
   ["overview", "Overview", "space_dashboard"],
+  ["roadmap", "Project roadmap", "calendar_month"],
   ["guidelines", "Guidelines", "rule"],
   ["map", "Dependency canvas", "account_tree"],
   ["audit", "Website audit", "fact_check"],
@@ -326,6 +328,7 @@ export function App() {
   else
     page = {
       overview: <Overview />,
+      roadmap: <Roadmap key={`${dataset}/${session.user.id}`} />,
       guidelines: <Guidelines key={dataset} />,
       map: <DependencyMap key={dataset} />,
       audit: <Audit />,
@@ -467,6 +470,7 @@ export function App() {
                 icon={icon}
                 href={`#${id}`}
                 active={activeSection === id}
+                style={activeSection === id ? { color: 'var(--semantic-color-text-default)' } : undefined}
               />
             ))}
             <SideNavGroup label="Workspace tools" icon="tune" defaultOpen>
@@ -475,12 +479,14 @@ export function App() {
                 icon="forum"
                 href="#ask"
                 active={activeSection === "ask"}
+                style={activeSection === 'ask' ? { color: 'var(--semantic-color-text-default)' } : undefined}
               />
               <SideNavItem
                 label="Settings and access"
                 icon="settings"
                 href="#settings"
                 active={activeSection === "settings"}
+                style={activeSection === 'settings' ? { color: 'var(--semantic-color-text-default)' } : undefined}
               />
             </SideNavGroup>
           </SideNav>
