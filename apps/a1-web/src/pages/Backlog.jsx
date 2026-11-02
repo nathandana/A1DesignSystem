@@ -1,3 +1,4 @@
+import { BacklogLoadError } from '../backlog/BacklogLoadError'
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -519,6 +520,17 @@ export function Backlog({ onNavigate }) {
     total: items.length,
   }
 
+  if (backlog?.loadError && items.length === 0) {
+    return (
+      <Section padding="md" contentWidth="xl">
+        <Stack gap="md">
+          <PageTitle title={t('app.page.backlog', 'Backlog')} />
+          <BacklogLoadError />
+        </Stack>
+      </Section>
+    )
+  }
+
   return (
     <>
 
@@ -543,6 +555,7 @@ export function Backlog({ onNavigate }) {
       </PageTitle>
       <Section padding="xs" aria-label={t('app.page.backlog', 'Backlog')}>
         <Stack gap="md">
+        <BacklogLoadError />
         {/* The search lives in the left-side panel; here we echo the result count +
             the smart-search syntax hint while a query is active. */}
         {searching && (

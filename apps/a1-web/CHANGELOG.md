@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Supabase failures** (A1-2805) — use smaller cursor-based backlog reads, retain the last complete list on failure, and show a translated retry banner with diagnostic codes. Failed reads cannot trigger Figma ticket seeding. Make the pending visit-context migration atomic, add a read-only Supabase schema check, and distinguish RPC schema drift from timeouts in correlated diagnostics.
+
 ## 0.39.0 — 2026-11-01
 
 - **Simpler starter prompt** — Design with A1 now points to the shared design rules without prescribing individual component details. PageTitle placement is a dedicated rule in the Rules editor and MCP catalog.

@@ -4730,6 +4730,48 @@
         }
       },
       "backlog": {
+        "loadError": {
+          "$type": "string",
+          "$value": "Backlog could not be loaded",
+          "$description": "Error banner heading when the shared backlog request fails.",
+          "locale": {
+            "es": "No se pudo cargar el backlog",
+            "fr": "Impossible de charger le backlog",
+            "de": "Backlog konnte nicht geladen werden",
+            "pt": "Não foi possível carregar o backlog",
+            "ja": "バックログを読み込めませんでした",
+            "zh": "无法加载待办事项",
+            "ar": "تعذر تحميل قائمة المهام"
+          }
+        },
+        "loadErrorHelp": {
+          "$type": "string",
+          "$value": "Try again to refresh the backlog. Previously loaded tickets remain available.",
+          "$description": "Recovery guidance for a failed backlog refresh; existing tickets are retained.",
+          "locale": {
+            "es": "Inténtalo de nuevo para actualizar el backlog. Los tickets cargados anteriormente siguen disponibles.",
+            "fr": "Réessayez pour actualiser le backlog. Les tickets déjà chargés restent disponibles.",
+            "de": "Versuche erneut, den Backlog zu aktualisieren. Zuvor geladene Tickets bleiben verfügbar.",
+            "pt": "Tente novamente para atualizar o backlog. Os tickets carregados anteriormente continuam disponíveis.",
+            "ja": "もう一度試してバックログを更新してください。読み込み済みのチケットは引き続き利用できます。",
+            "zh": "请重试以刷新待办事项。此前加载的工单仍然可用。",
+            "ar": "حاول مرة أخرى لتحديث قائمة المهام. تظل التذاكر المحملة سابقًا متاحة."
+          }
+        },
+        "retryLoad": {
+          "$type": "string",
+          "$value": "Try again",
+          "$description": "Button that retries a failed backlog load.",
+          "locale": {
+            "es": "Intentar de nuevo",
+            "fr": "Réessayer",
+            "de": "Erneut versuchen",
+            "pt": "Tentar novamente",
+            "ja": "再試行",
+            "zh": "重试",
+            "ar": "حاول مرة أخرى"
+          }
+        },
         "loading": {
           "$type": "string",
           "$value": "Loading…",
