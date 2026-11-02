@@ -198,7 +198,7 @@ export async function handleVisitAnalyticsRequest(request, dependencies = {}) {
       auth: { autoRefreshToken: false, persistSession: false },
     })
     const user = await optionalUser(client, request)
-    const { error } = await client.rpc('a1_record_site_visit', {
+    const { error, status } = await client.rpc('a1_record_site_visit', {
       p_session_id: sessionId,
       p_ip_address: clientIp,
       p_page: page,
@@ -209,7 +209,19 @@ export async function handleVisitAnalyticsRequest(request, dependencies = {}) {
       p_visitor_context: visitorContext,
     })
     if (error) {
-      throw new HttpError(503, 'Visit analytics is not ready. Apply the latest site-visit analytics migrations.')
+      const code = error.code || 'VISIT_RECORD_FAILED'
+      const requestId = dependencies.netlifyContext?.requestId ?? null
+      const missingSchema = ['PGRST202', 'PGRST205', '42883', '42703', '42P01'].includes(code)
+      // Keep request data, tokens, visitor IPs and database error details out of logs.
+      const diagnostic = { operation: 'a1_record_site_visit', action, code, status, requestId }
+      const logger = dependencies.logger ?? console
+      logger.error('[visit-analytics] record failed', diagnostic)
+      const message = missingSchema
+        ? 'Visit analytics schema is out of date. Apply 20260801_a1_site_visit_context.sql.'
+        : code === '57014'
+          ? 'Visit analytics database request timed out.'
+          : 'Visit analytics could not record this request.'
+      return json({ error: message, ...diagnostic }, 503)
     }
     return json({ ok: true })
   } catch (error) {

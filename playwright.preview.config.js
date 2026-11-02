@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: './tests/a1-web',
-  testMatch: 'json-preview.spec.js',
+  testMatch: ['json-preview.spec.js', 'backlog-loading.spec.js'],
   outputDir: 'test-results/json-preview',
   workers: 1,
   timeout: 60_000,

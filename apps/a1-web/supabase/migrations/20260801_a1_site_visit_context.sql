@@ -2,6 +2,8 @@
 -- first-party visit sessions. Existing records remain valid with an empty
 -- context object.
 
+begin;
+
 alter table public.a1_site_visit_audit
   add column if not exists visitor_context jsonb not null default '{}'::jsonb
   check (jsonb_typeof(visitor_context) = 'object');
@@ -83,3 +85,7 @@ comment on column public.a1_site_visit_audit.visitor_context is
 
 comment on table public.a1_site_visit_audit is
   'Server-only first-party A1 visit sessions with IP addresses, routes, approximate duration and visitor context.';
+
+-- Publish the new signature only after the column and recorder are ready.
+notify pgrst, 'reload schema';
+commit;
