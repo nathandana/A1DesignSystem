@@ -57,5 +57,94 @@ body {
   max-inline-size: var(--component-dialog-width-lg);
 }
 .a1-sce-audit-section {
-  scroll-margin-block-start: var(--a1-sce-audit-scroll-offset, var(--base-spacing-16));
+  scroll-margin-block-start: var(
+    --a1-sce-audit-scroll-offset,
+    var(--base-spacing-16)
+  );
+}
+
+/* Phase timeline geometry uses the planned weeks from the roadmap data. */
+.a1-sce-roadmap-scroll {
+  max-inline-size: 100%;
+  overflow: auto;
+  border: var(--component-message-banner-border-width) solid
+    var(--semantic-color-border-subtle);
+}
+.a1-sce-roadmap-timeline {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  isolation: isolate;
+}
+.a1-sce-roadmap-row,
+.a1-sce-roadmap-header {
+  display: grid;
+  grid-template-columns: calc(var(--component-canvas-node-size) * 3.5) auto;
+  min-block-size: var(--component-button-min-height);
+  border-block-end: var(--component-message-banner-border-width) solid
+    var(--semantic-color-border-subtle);
+}
+.a1-sce-roadmap-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--semantic-z-sticky);
+  background: var(--semantic-color-surface-panel);
+}
+.a1-sce-roadmap-name {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding: var(--semantic-spacing-gap-xs);
+  background: var(--semantic-color-surface-page);
+  overflow-wrap: anywhere;
+}
+.a1-sce-roadmap-header .a1-sce-roadmap-name,
+.a1-sce-roadmap-phase .a1-sce-roadmap-name {
+  background: var(--semantic-color-surface-panel);
+}
+.a1-sce-roadmap-grid {
+  --roadmap-week-width: calc(var(--component-button-min-height) * 0.8);
+  display: grid;
+  grid-template-columns: repeat(
+    var(--roadmap-columns),
+    var(--roadmap-week-width)
+  );
+  align-items: center;
+  background: var(--semantic-color-surface-page);
+  background-image: linear-gradient(
+    to right,
+    var(--semantic-color-border-subtle)
+      var(--component-message-banner-border-width),
+    transparent var(--component-message-banner-border-width)
+  );
+  background-size: var(--roadmap-week-width) 100%;
+}
+.a1-sce-roadmap-timeline--zoomed .a1-sce-roadmap-grid {
+  --roadmap-week-width: calc(var(--component-button-min-height) * 3);
+}
+.a1-sce-roadmap-dates {
+  display: block;
+  white-space: nowrap;
+}
+.a1-sce-roadmap-tick {
+  text-align: center;
+  font-size: var(--semantic-font-size-body-xs);
+  color: var(--semantic-color-text-muted);
+}
+.a1-sce-roadmap-phase-bar {
+  min-inline-size: 0;
+  margin-inline: var(--semantic-spacing-gap-xs);
+  padding: var(--semantic-spacing-gap-xs);
+  border: var(--component-message-banner-border-width) solid var(--phase-color);
+  border-radius: var(--component-button-border-radius);
+  color: var(--semantic-color-text-default);
+  min-block-size: var(--semantic-spacing-gap-md);
+  background: var(--phase-color);
+}
+.a1-sce-roadmap-phase-card {
+  border-inline-start: var(--semantic-spacing-gap-xs) solid var(--phase-color);
+}
+.a1-sce-roadmap-scroll:focus-visible {
+  outline: var(--component-button-focus-ring-width) solid
+    var(--semantic-color-action-background);
+  outline-offset: calc(var(--component-button-focus-ring-width) * -1);
 }

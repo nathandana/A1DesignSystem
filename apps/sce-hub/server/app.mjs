@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { seedDemo } from "./demo.mjs";
+import { planningSlides, planningInstructions } from "./presentation.mjs";
 import {
   statuses,
   readiness,
@@ -420,6 +421,8 @@ export function createApp({
         const actor = user.name;
         const dataset =
           url.searchParams.get("dataset") === "demo" ? "demo" : "sce";
+        if (path === "/api/presentation" && method === "GET")
+          return json(200, { slides: planningSlides, instructions: planningInstructions });
         if (path === "/api/workspace" && method === "GET") {
           const all = await store.all();
           const recordById = new Map(all.map((r) => [r.id, r]));

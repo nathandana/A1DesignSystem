@@ -10,6 +10,10 @@ A1-2805 and A1-2806 should ship together: failed reads previously enabled duplic
 
 Verification: `A1_WEB_QA_PORT=4184 npm run release:a1-web:check` passed lint (one existing KitchenSink primary-button warning), 30 pattern tests, 18 JSON tests, 54 service tests, 49 main browser tests covering 291 routes, and 24 authenticated backlog/preview tests. The new backlog error state passed keyboard recovery, focused WCAG checks and overflow checks across core themes at xs–xl, plus Spanish and Arabic narrow-screen checks. A local PGlite/PostgreSQL rehearsal upgraded the legacy visit schema twice, preserved historical visits, merged new context, recorded end times and confirmed anonymous/authenticated direct access remains denied. The read-only production preflight correctly fails on the still-missing argument/column. Production load under the historical timeout conditions was not reproduced; applying migrations and hosted verification remain deployment steps. The Playwright main server port is now configurable to isolate worktree tests from an already-running preview; no baselines or thresholds were relaxed.
 
+## 2026-11-02 — SCE project roadmap
+
+Added an independent, read-only SCE AI-readiness roadmap with Overview, Timeline and Phases. The tokenized timeline provides zoom, week dividers and color-coded phase bars; all content and planning assumptions are maintained in code. See [SCE project workspace](sce-workspace.md#project-roadmap) for accessibility and limitations. No shared component or token API changed.
+
 ## 2026-11-01 — General starter prompt and canonical PageTitle placement rule
 
 Simplified the Design with A1 React prompt in all eight languages. The `page-title-flush-placement` rule now owns the existing placement requirement in `system/rules/page-title.yaml`, surfaced by the Rules editor, component rule panel and MCP. Starter prompts refer to shared rules instead of embedding component-specific instructions. No component behavior, CSS or tokens changed.

@@ -907,3 +907,15 @@ test("workspace changes retain revisions without writing or exposing activity ev
     2,
   );
 });
+
+test("planning presentation is available only to signed-in workspace users", async (t) => {
+  const app = await fixture(t);
+  const response = await app.request("/presentation");
+  assert.equal(response.status, 200);
+  assert.equal(response.body.slides.length, 22);
+  assert.match(response.headers.get("cache-control"), /no-store/);
+  assert.ok(response.body.slides.every(slide => slide.notes && slide.source && Array.isArray(slide.sections)));
+  for (let i = 1; i <= 18; i++) assert.ok(response.body.slides.some(slide => slide.id === `slide-${String(i).padStart(2, "0")}`));
+  app.setCookie("");
+  assert.equal((await app.request("/presentation")).status, 401);
+});
