@@ -38,10 +38,12 @@ import {
 import { Guidelines, GuidelineDialog, ImportDialog } from "./guidelines.jsx";
 import { DependencyMap } from "./map.jsx";
 import { Roadmap } from "./roadmap.jsx";
+import { Presentation } from "./presentation.jsx";
 
 const navigation = [
   ["overview", "Overview", "space_dashboard"],
   ["roadmap", "Project roadmap", "calendar_month"],
+  ["presentation", "Planning presentation", "slideshow"],
   ["guidelines", "Guidelines", "rule"],
   ["map", "Dependency canvas", "account_tree"],
   ["audit", "Website audit", "fact_check"],
@@ -329,6 +331,7 @@ export function App() {
     page = {
       overview: <Overview />,
       roadmap: <Roadmap key={`${dataset}/${session.user.id}`} />,
+      presentation: <Presentation key={`${dataset}/${session.user.id}`} />,
       guidelines: <Guidelines key={dataset} />,
       map: <DependencyMap key={dataset} />,
       audit: <Audit />,

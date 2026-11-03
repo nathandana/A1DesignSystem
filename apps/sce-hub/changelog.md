@@ -4,6 +4,18 @@ Tracks changes to the app’s code, features and interface only. Guideline decis
 
 ## Unreleased
 
+- Replaced slide 21’s effort bars with a proposed phase Gantt chart, including calendar weeks and lead-effort estimates.
+
+- Added Labs-inspired section dividers, a categorized inverse slide, an evidence statement and a proposed-effort comparison to the planning presentation.
+
+- Full-screen presentations now show only the slide, with keyboard and swipe navigation.
+
+- Expanded the planning presentation to all 18 supplied slides, with categorized comparisons, process diagrams, a timeline, speaker notes and source briefs.
+
+- Added full-screen presentation mode with keyboard navigation and an exit control.
+
+- Added a private, five-slide placeholder planning presentation using the Labs slideshow, with speaker notes and keyboard navigation.
+
 - Added vertical week dividers to the roadmap timeline at both zoom levels.
 
 - Matched each phase's color across the roadmap timeline and phase details.
