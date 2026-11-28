@@ -1,3 +1,4 @@
+export { SplitBanner, BackgroundBanner } from "./patterns/banner/Banner.jsx";
 export { Accordion } from "./components/accordion/Accordion.jsx";
 export { ContextMenu } from "./components/context-menu/ContextMenu.jsx";
 export { TreeMenu } from "./components/tree-menu/TreeMenu.jsx";

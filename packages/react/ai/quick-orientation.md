@@ -642,3 +642,9 @@ rendered. The existing token controls provide the keyboard alternative.
 ## Design context
 
 After token or design guidance changes: `npm run build:tokens && npm run build:design-md && npm run build:mcp-index`. `npm run design-md:check` verifies the root document and public downloads. See [Design with A1](design-with-a1.md).
+
+[Labs page layout templates](labs-page-layouts.md) — five responsive layouts with matching React code at `/experiments/page-layouts`.
+
+Labs top navigation starts with Experiments (`/`), followed by Templates (`/templates`). See [the navigation contract](labs-home.md#templates-navigation).
+
+[Categorized page templates](labs-template-categories.md) — 93 individual layout pages, categorized template navigation and preview/code controls.

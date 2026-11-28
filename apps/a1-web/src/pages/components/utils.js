@@ -1,3 +1,4 @@
+import { getPatternManifest } from '../../../../../packages/react/src/patterns/patternPolicies.js'
 import {
   COMPONENT_SEARCH_KEYWORDS,
   COMPONENT_RELATED,
@@ -326,9 +327,10 @@ const parsedRules = ruleSourceFiles.flatMap(parseRuleSource)
 export function getRulesForComponent(component) {
   const ruleName = titleToRuleName(component.title)
   const compactTitle = component.title.toLowerCase().replace(/\s+/g, '')
+  const contractRules = new Set(getPatternManifest(component.id)?.rules.map(rule => rule.id) ?? [])
 
   return parsedRules.filter((rule) => {
     const haystack = `${rule.id} ${rule.component ?? ''} ${rule.requirement ?? ''} ${rule.title ?? ''}`.toLowerCase()
-    return haystack.includes(ruleName) || haystack.includes(compactTitle)
+    return contractRules.has(rule.id) || haystack.includes(ruleName) || haystack.includes(compactTitle)
   })
 }

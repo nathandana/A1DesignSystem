@@ -9,15 +9,24 @@ import "./page-nav.css";
 // container (e.g. a viewport-height PageLayout) rather than the window — in which
 // case window scroll never fires and the progress/active state would freeze.
 function getScrollParent(node) {
+  const doc = node?.ownerDocument;
+  const view = doc?.defaultView;
   let el = node?.parentElement;
-  while (el && el !== document.body && el !== document.documentElement) {
-    const overflowY = getComputedStyle(el).overflowY;
+  while (el && el !== doc.body && el !== doc.documentElement) {
+    const overflowY = view.getComputedStyle(el).overflowY;
     if ((overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight) {
       return el;
     }
     el = el.parentElement;
   }
   return null;
+}
+
+function fixedNavOffset(nav, viewportTop) {
+  const card = nav.closest(".a1-page-nav");
+  return nav.ownerDocument.defaultView.getComputedStyle(card).position === "fixed"
+    ? Math.max(0, card.getBoundingClientRect().bottom - viewportTop)
+    : 0;
 }
 
 export function PageNav({
@@ -28,66 +37,55 @@ export function PageNav({
 }) {
   const [activeId, setActiveId] = useState(sections[0]?.id ?? null);
   const [progress, setProgress] = useState(0);
-  const intersectingIds = useRef(new Set());
+  const navRef = useRef(null);
 
-  // Reading progress: track the scroll position of the actual scroll container
-  // (the window, or a nested scrollable ancestor like a viewport-height layout).
+  // Track the section nearest the top of the actual scroll viewport. Percentage
+  // IntersectionObserver margins are based on width, so a narrow reading band
+  // can collapse completely in wide/short viewports.
   useEffect(() => {
-    const scroller = getScrollParent(sections.length ? document.getElementById(sections[0].id) : null);
-    const target = scroller ?? window;
+    const doc = navRef.current.ownerDocument;
+    const view = doc.defaultView;
+    const scroller = getScrollParent(sections.length ? doc.getElementById(sections[0].id) : null);
+    const target = scroller ?? view;
     function update() {
-      const el = scroller ?? document.documentElement;
+      const el = scroller ?? doc.scrollingElement ?? doc.documentElement;
       const total = el.scrollHeight - el.clientHeight;
       setProgress(total > 0 ? (el.scrollTop / total) * 100 : 0);
+      const targets = sections.flatMap(section => {
+        const node = doc.getElementById(section.id);
+        return node ? [{ id: section.id, node }] : [];
+      });
+      const viewportTop = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+      const viewportHeight = scroller ? scroller.clientHeight : view.innerHeight;
+      const readingLine = viewportTop + Math.max(viewportHeight * 0.08, fixedNavOffset(navRef.current, viewportTop));
+      let current = targets[0]?.id ?? null;
+      for (const section of targets) {
+        if (section.node.getBoundingClientRect().top <= readingLine) current = section.id;
+      }
+      // The last section may be too short to reach the reading line.
+      if (el.scrollTop > 0 && total - el.scrollTop <= 1) current = targets.at(-1)?.id ?? current;
+      setActiveId(current);
     }
     target.addEventListener("scroll", update, { passive: true });
+    view.addEventListener("resize", update);
     update();
-    return () => target.removeEventListener("scroll", update);
-  }, [sections]);
-
-  // Active section: observe each section element entering/leaving the scroll
-  // container (root = the nested scroller, or the viewport when null).
-  useEffect(() => {
-    if (!sections.length) return;
-
-    const scroller = getScrollParent(document.getElementById(sections[0].id));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            intersectingIds.current.add(entry.target.id);
-          } else {
-            intersectingIds.current.delete(entry.target.id);
-          }
-        });
-        // Always pick the first match in document order so the active item
-        // reflects what the reader is seeing at the top of the viewport.
-        const first = sections.find((s) => intersectingIds.current.has(s.id));
-        if (first) setActiveId(first.id);
-      },
-      // -8% top offset keeps the active section stable once it clears the
-      // header; -88% bottom offset means only the top 12% of the scroll area
-      // is treated as "current".
-      { root: scroller ?? null, rootMargin: "-8% 0px -88% 0px", threshold: 0 }
-    );
-
-    sections.forEach(({ id }) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
     return () => {
-      observer.disconnect();
-      intersectingIds.current.clear();
+      target.removeEventListener("scroll", update);
+      view.removeEventListener("resize", update);
     };
   }, [sections]);
 
   function handleClick(id) {
-    // Immediately highlight the clicked item — don't wait for the observer
+    // Immediately highlight the clicked item before scrolling starts.
     setActiveId(id);
-    const el = document.getElementById(id);
+    const view = navRef.current.ownerDocument.defaultView;
+    const el = navRef.current.ownerDocument.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    const scroller = getScrollParent(el);
+    const viewportTop = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+    const offset = fixedNavOffset(navRef.current, viewportTop);
+    const top = (scroller ? scroller.scrollTop : view.scrollY) + el.getBoundingClientRect().top - viewportTop - offset;
+    (scroller ?? view).scrollTo({ top, behavior: "smooth" });
   }
 
   return (
@@ -101,7 +99,7 @@ export function PageNav({
           />
         </div>
 
-        <nav className="a1-page-nav__inner" aria-label={label}>
+        <nav ref={navRef} className="a1-page-nav__inner" aria-label={label}>
           <p className="a1-page-nav__heading">{label}</p>
           <ul className="a1-page-nav__list" role="list">
             {sections.map(({ id, label: itemLabel, level = 1 }) => (

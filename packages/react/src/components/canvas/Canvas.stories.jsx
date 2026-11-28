@@ -10,7 +10,7 @@ import { StickyNote } from '../sticky-note/StickyNote.jsx'
 export default {
   title: 'Components/Canvas',
   component: Canvas,
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', docs: { description: { component: 'Focus the canvas and use the arrow keys to pan; hold Shift for larger steps. Zoom controls are keyboard accessible.' } } },
   argTypes: {
     background: {
       control: 'select',

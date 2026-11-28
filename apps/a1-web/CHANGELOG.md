@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+## 0.40.0 — 2026-11-27
+
 - **Supabase failures** (A1-2805) — use smaller cursor-based backlog reads, retain the last complete list on failure, and show a translated retry banner with diagnostic codes. Failed reads cannot trigger Figma ticket seeding. Make the pending visit-context migration atomic, add a read-only Supabase schema check, and distinguish RPC schema drift from timeouts in correlated diagnostics.
+
+- **Billboard patterns** — adds split and background billboard configurators and editor support for their formal contracts.
+
+## 0.39.1 — 2026-11-27
+
+- **Consistent component preview frames** — all framed component examples now use Button’s small padding and centered placement. Step Tracker’s example starts centered; component-owned alignment and unframed examples retain their own behavior. Public component defaults are unchanged.
 
 ## 0.39.0 — 2026-11-01
 

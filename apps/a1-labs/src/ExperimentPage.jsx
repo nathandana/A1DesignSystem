@@ -1,3 +1,9 @@
+import { DocumentationNavigationExperiment } from './documentation-navigation/DocumentationNavigationExperiment.jsx'
+import { catalogTemplates } from './templates/catalogTemplates.js'
+import { TemplatesExperiment } from './templates/TemplatesExperiment.jsx'
+import { BillboardPatternsExperiment } from './banner-patterns/BannerPatternsExperiment.jsx'
+import { templateCategories } from './template-categories/catalog.js'
+import { PageLayoutsExperiment } from './page-layouts/PageLayoutsExperiment.jsx'
 import { ToolbarGroupExperiment } from './toolbar-group/ToolbarGroupExperiment.jsx'
 import { TabsExperiment } from './tabs/TabsExperiment.jsx'
 import { PaginationTypesExperiment } from './pagination-types/PaginationTypesExperiment.jsx'
@@ -70,7 +76,32 @@ const DataGridExperiment = lazy(() => import('./data-grid/DataGridExperiment.jsx
 
 const TokenHierarchyExperiment = lazy(() => import('./token-hierarchy/TokenHierarchyExperiment.jsx').then(module => ({ default: module.TokenHierarchyExperiment })))
 
+const TemplateCategoryPage = lazy(() => import('./template-categories/TemplateCategoryPage.jsx').then(module => ({ default: module.TemplateCategoryPage })))
+
 const experimentPages = {
+  'documentation-navigation': DocumentationNavigationExperiment,
+  ...Object.fromEntries(catalogTemplates.map(entry => [`template-${entry.slug}`, TemplatesExperiment])),
+  'template-navigation-workspace': TemplatesExperiment,
+  'template-dayline': TemplatesExperiment,
+  'template-haven-house': TemplatesExperiment,
+  'template-juniper-table': TemplatesExperiment,
+  'template-kindred': TemplatesExperiment,
+  'template-motion-yard': TemplatesExperiment,
+  'template-gatherworks': TemplatesExperiment,
+
+  'template-showcase': TemplatesExperiment,
+  'template-relay': TemplatesExperiment,
+  'template-fieldwork-studio': TemplatesExperiment,
+  'template-store-overview': TemplatesExperiment,
+  'template-avery-chen': TemplatesExperiment,
+  'template-still-earth': TemplatesExperiment,
+  'billboard-split': BillboardPatternsExperiment,
+  'billboard-background': BillboardPatternsExperiment,
+  'billboard-editorial': BillboardPatternsExperiment,
+  'billboard-features': BillboardPatternsExperiment,
+
+  ...Object.fromEntries(templateCategories.flatMap(category => category.layouts.map(layout => [`template-layout-${category.key}-${layout.value}`, TemplateCategoryPage]))),
+  'page-layouts': PageLayoutsExperiment,
   'toolbar-group': ToolbarGroupExperiment,
   tabs: TabsExperiment,
   'pagination-types': PaginationTypesExperiment,

@@ -1,0 +1,384 @@
+{
+  "label": {
+    "agentTemplate": {
+      "eyebrow": {
+        "$type": "string",
+        "$value": "A calmer way to get things done",
+        "$description": "Agent template eyebrow.",
+        "locale": {
+          "es": "Una forma más tranquila de hacer las cosas",
+          "fr": "Une façon plus sereine d’avancer",
+          "de": "Gelassener Dinge erledigen",
+          "pt": "Uma maneira mais tranquila de fazer as coisas",
+          "ja": "もっと落ち着いて仕事を進める",
+          "zh": "以更从容的方式完成工作",
+          "ar": "طريقة أكثر هدوءًا لإنجاز الأمور"
+        }
+      },
+      "title": {
+        "$type": "string",
+        "$value": "What can we make easier today?",
+        "$description": "Agent template title.",
+        "locale": {
+          "es": "¿Qué podemos simplificar hoy?",
+          "fr": "Que pouvons-nous simplifier aujourd’hui ?",
+          "de": "Was können wir heute leichter machen?",
+          "pt": "O que podemos facilitar hoje?",
+          "ja": "今日は何を楽にしましょうか？",
+          "zh": "今天有什么可以让工作更轻松？",
+          "ar": "ما الذي يمكننا تسهيله اليوم؟"
+        }
+      },
+      "intro": {
+        "$type": "string",
+        "$value": "Meet Dayline, a place to think through the details and decide what happens next.",
+        "$description": "Agent template introduction.",
+        "locale": {
+          "es": "Conoce Dayline, un espacio para pensar en los detalles y decidir qué sigue.",
+          "fr": "Découvrez Dayline, un espace pour réfléchir aux détails et décider de la suite.",
+          "de": "Dayline ist ein Ort, um Details zu durchdenken und nächste Schritte zu planen.",
+          "pt": "Conheça o Dayline, um espaço para pensar nos detalhes e decidir o próximo passo.",
+          "ja": "Daylineは、詳細を考え、次の行動を決めるための場所です。",
+          "zh": "认识 Dayline，一个梳理细节并决定下一步的空间。",
+          "ar": "تعرّف على Dayline، مساحة للتفكير في التفاصيل وتحديد الخطوة التالية."
+        }
+      },
+      "chat": {
+        "$type": "string",
+        "$value": "Agent conversation",
+        "$description": "Accessible name for the agent conversation.",
+        "locale": {
+          "es": "Conversación con el agente",
+          "fr": "Conversation avec l’agent",
+          "de": "Unterhaltung mit dem Assistenten",
+          "pt": "Conversa com o agente",
+          "ja": "エージェントとの会話",
+          "zh": "智能体对话",
+          "ar": "محادثة المساعد"
+        }
+      },
+      "agent": {
+        "$type": "string",
+        "$value": "Dayline agent",
+        "$description": "Name of the example agent.",
+        "locale": {
+          "es": "Agente Dayline",
+          "fr": "Agent Dayline",
+          "de": "Dayline-Assistent",
+          "pt": "Agente Dayline",
+          "ja": "Daylineエージェント",
+          "zh": "Dayline 智能体",
+          "ar": "مساعد Dayline"
+        }
+      },
+      "you": {
+        "$type": "string",
+        "$value": "You",
+        "$description": "Name for the person in the example conversation.",
+        "locale": {
+          "es": "Tú",
+          "fr": "Vous",
+          "de": "Sie",
+          "pt": "Você",
+          "ja": "あなた",
+          "zh": "你",
+          "ar": "أنت"
+        }
+      },
+      "greeting": {
+        "$type": "string",
+        "$value": "Hello! Tell me what you’re working on. We can turn it into a clear next step together.",
+        "$description": "Initial example agent message.",
+        "locale": {
+          "es": "¡Hola! Cuéntame en qué trabajas y pensemos en el siguiente paso.",
+          "fr": "Bonjour ! Dites-moi sur quoi vous travaillez et réfléchissons à la suite.",
+          "de": "Hallo! Erzählen Sie mir, woran Sie arbeiten, und wir planen den nächsten Schritt.",
+          "pt": "Olá! Conte no que está trabalhando e vamos pensar no próximo passo.",
+          "ja": "こんにちは。取り組んでいることを教えてください。一緒に次の一歩を考えましょう。",
+          "zh": "你好！告诉我你正在做什么，我们一起理清下一步。",
+          "ar": "مرحبًا! أخبرني بما تعمل عليه لنحدد الخطوة التالية معًا."
+        }
+      },
+      "demo": {
+        "$type": "string",
+        "$value": "Interactive demo: replies are examples. No messages are sent or saved.",
+        "$description": "Disclosure for the local agent demonstration.",
+        "locale": {
+          "es": "Demostración interactiva: las respuestas son ejemplos. No se envían ni guardan mensajes.",
+          "fr": "Démo interactive : les réponses sont des exemples. Aucun message n’est envoyé ni enregistré.",
+          "de": "Interaktive Demo: Antworten sind Beispiele. Nachrichten werden nicht gesendet oder gespeichert.",
+          "pt": "Demonstração interativa: as respostas são exemplos. Nenhuma mensagem é enviada ou salva.",
+          "ja": "操作できるデモです。返信はサンプルで、メッセージは送信・保存されません。",
+          "zh": "交互演示：回复仅为示例，消息不会发送或保存。",
+          "ar": "عرض تفاعلي: الردود أمثلة ولا تُرسل الرسائل أو تُحفظ."
+        }
+      },
+      "message": {
+        "$type": "string",
+        "$value": "Message",
+        "$description": "Label for the agent message field.",
+        "locale": {
+          "es": "Mensaje",
+          "fr": "Message",
+          "de": "Nachricht",
+          "pt": "Mensagem",
+          "ja": "メッセージ",
+          "zh": "消息",
+          "ar": "الرسالة"
+        }
+      },
+      "send": {
+        "$type": "string",
+        "$value": "Send message",
+        "$description": "Send the example chat message.",
+        "locale": {
+          "es": "Enviar mensaje",
+          "fr": "Envoyer le message",
+          "de": "Nachricht senden",
+          "pt": "Enviar mensagem",
+          "ja": "メッセージを送信",
+          "zh": "发送消息",
+          "ar": "إرسال الرسالة"
+        }
+      },
+      "reply": {
+        "$type": "string",
+        "$value": "That’s a useful place to start. In a connected experience, I’d help you explore options and prepare a next step for your review.",
+        "$description": "Simulated example reply.",
+        "locale": {
+          "es": "Es un buen comienzo. En una experiencia conectada, te ayudaría a explorar opciones y preparar el siguiente paso.",
+          "fr": "C’est un bon début. Dans une expérience connectée, je vous aiderais à explorer les options et préparer la suite.",
+          "de": "Das ist ein guter Anfang. In einer verbundenen Anwendung würde ich Optionen und nächste Schritte vorbereiten.",
+          "pt": "É um bom começo. Em uma experiência conectada, eu ajudaria a explorar opções e preparar o próximo passo.",
+          "ja": "良い出発点です。接続された環境では、選択肢を検討し、次の一歩を準備します。",
+          "zh": "这是一个好的起点。在已连接的体验中，我会帮助你探索选项并准备下一步。",
+          "ar": "هذه بداية جيدة. في تجربة متصلة، سأساعدك على استكشاف الخيارات وإعداد الخطوة التالية."
+        }
+      },
+      "how": {
+        "$type": "string",
+        "$value": "How it works",
+        "$description": "Navigation to the example workflow.",
+        "locale": {
+          "es": "Cómo funciona",
+          "fr": "Comment ça marche",
+          "de": "So funktioniert es",
+          "pt": "Como funciona",
+          "ja": "使い方",
+          "zh": "使用方式",
+          "ar": "كيف يعمل"
+        }
+      },
+      "trust": {
+        "$type": "string",
+        "$value": "Your call",
+        "$description": "Navigation to review and control information.",
+        "locale": {
+          "es": "Tú decides",
+          "fr": "À vous de décider",
+          "de": "Ihre Entscheidung",
+          "pt": "Você decide",
+          "ja": "あなたが決める",
+          "zh": "由你决定",
+          "ar": "القرار لك"
+        }
+      },
+      "start": {
+        "$type": "string",
+        "$value": "Start a conversation",
+        "$description": "Link to the sample conversation.",
+        "locale": {
+          "es": "Iniciar una conversación",
+          "fr": "Commencer une conversation",
+          "de": "Unterhaltung beginnen",
+          "pt": "Iniciar uma conversa",
+          "ja": "会話を始める",
+          "zh": "开始对话",
+          "ar": "ابدأ محادثة"
+        }
+      },
+      "howEyebrow": {
+        "$type": "string",
+        "$value": "A little help, right where you are",
+        "$description": "Agent template howEyebrow text.",
+        "locale": {
+          "es": "Una ayuda donde estás",
+          "fr": "Un peu d’aide, là où vous êtes",
+          "de": "Hilfe genau dort, wo Sie sind",
+          "pt": "Uma ajuda onde você está",
+          "ja": "あなたのそばに小さな助けを",
+          "zh": "在你身边提供帮助",
+          "ar": "مساعدة صغيرة أينما كنت"
+        }
+      },
+      "howTitle": {
+        "$type": "string",
+        "$value": "Start with a conversation.",
+        "$description": "Agent template howTitle text.",
+        "locale": {
+          "es": "Empieza con una conversación.",
+          "fr": "Commencez par une conversation.",
+          "de": "Beginnen Sie mit einem Gespräch.",
+          "pt": "Comece com uma conversa.",
+          "ja": "会話から始めましょう。",
+          "zh": "从对话开始。",
+          "ar": "ابدأ بمحادثة."
+        }
+      },
+      "howIntro": {
+        "$type": "string",
+        "$value": "Bring a question, a half-formed idea or a task you’ve been putting off.",
+        "$description": "Agent template howIntro text.",
+        "locale": {
+          "es": "Trae una pregunta, una idea o una tarea pendiente.",
+          "fr": "Apportez une question, une idée ou une tâche en attente.",
+          "de": "Bringen Sie eine Frage, Idee oder aufgeschobene Aufgabe mit.",
+          "pt": "Traga uma pergunta, ideia ou tarefa adiada.",
+          "ja": "質問、考えかけのアイデア、後回しにした仕事を持ち寄ってください。",
+          "zh": "带上问题、初步想法或一直拖延的任务。",
+          "ar": "اطرح سؤالًا أو فكرة أو مهمة مؤجلة."
+        }
+      },
+      "step1": {
+        "$type": "string",
+        "$value": "Share what’s on your mind",
+        "$description": "Agent template step1 text.",
+        "locale": {
+          "es": "Comparte lo que piensas",
+          "fr": "Partagez vos idées",
+          "de": "Teilen Sie Ihre Gedanken",
+          "pt": "Compartilhe suas ideias",
+          "ja": "考えていることを共有",
+          "zh": "分享你的想法",
+          "ar": "شارك ما يدور في ذهنك"
+        }
+      },
+      "step1Body": {
+        "$type": "string",
+        "$value": "Describe the situation in your own words.",
+        "$description": "Agent template step1Body text.",
+        "locale": {
+          "es": "Describe la situación con tus propias palabras.",
+          "fr": "Décrivez la situation avec vos mots.",
+          "de": "Beschreiben Sie die Situation mit eigenen Worten.",
+          "pt": "Descreva a situação com suas palavras.",
+          "ja": "状況を自分の言葉で説明してください。",
+          "zh": "用自己的话描述情况。",
+          "ar": "صِف الموقف بكلماتك الخاصة."
+        }
+      },
+      "step2": {
+        "$type": "string",
+        "$value": "Explore a next step",
+        "$description": "Agent template step2 text.",
+        "locale": {
+          "es": "Explora el siguiente paso",
+          "fr": "Explorez la prochaine étape",
+          "de": "Erkunden Sie den nächsten Schritt",
+          "pt": "Explore o próximo passo",
+          "ja": "次の一歩を考える",
+          "zh": "探索下一步",
+          "ar": "استكشف الخطوة التالية"
+        }
+      },
+      "step2Body": {
+        "$type": "string",
+        "$value": "See a useful starting point and make it your own.",
+        "$description": "Agent template step2Body text.",
+        "locale": {
+          "es": "Encuentra un punto de partida y adáptalo.",
+          "fr": "Trouvez un point de départ et appropriez-vous-le.",
+          "de": "Finden Sie einen Ausgangspunkt und passen Sie ihn an.",
+          "pt": "Encontre um ponto de partida e adapte-o.",
+          "ja": "役立つ出発点を見つけ、自分なりに活用しましょう。",
+          "zh": "找到实用的起点并加以调整。",
+          "ar": "اكتشف نقطة بداية مفيدة واجعلها تناسبك."
+        }
+      },
+      "step3": {
+        "$type": "string",
+        "$value": "Keep the decision yours",
+        "$description": "Agent template step3 text.",
+        "locale": {
+          "es": "La decisión es tuya",
+          "fr": "La décision vous appartient",
+          "de": "Sie entscheiden",
+          "pt": "A decisão é sua",
+          "ja": "決定するのはあなたです",
+          "zh": "决定权在你",
+          "ar": "القرار يبقى لك"
+        }
+      },
+      "step3Body": {
+        "$type": "string",
+        "$value": "Review the details before anything moves forward.",
+        "$description": "Agent template step3Body text.",
+        "locale": {
+          "es": "Revisa los detalles antes de continuar.",
+          "fr": "Examinez les détails avant de continuer.",
+          "de": "Prüfen Sie die Details, bevor es weitergeht.",
+          "pt": "Revise os detalhes antes de continuar.",
+          "ja": "進める前に詳細を確認してください。",
+          "zh": "继续之前先查看详情。",
+          "ar": "راجع التفاصيل قبل المضي قدمًا."
+        }
+      },
+      "trustTitle": {
+        "$type": "string",
+        "$value": "Good ideas deserve a human in the loop.",
+        "$description": "Agent template trustTitle text.",
+        "locale": {
+          "es": "Las buenas ideas merecen supervisión humana.",
+          "fr": "Les bonnes idées méritent une présence humaine.",
+          "de": "Gute Ideen brauchen einen Menschen im Prozess.",
+          "pt": "Boas ideias merecem acompanhamento humano.",
+          "ja": "良いアイデアには人の関与が必要です。",
+          "zh": "好主意需要人来把关。",
+          "ar": "الأفكار الجيدة تستحق مشاركة الإنسان."
+        }
+      },
+      "trustBody": {
+        "$type": "string",
+        "$value": "A thoughtful assistant can help organize the work. You stay in charge of what happens next.",
+        "$description": "Agent template trustBody text.",
+        "locale": {
+          "es": "Un asistente puede organizar el trabajo. Tú decides qué pasa después.",
+          "fr": "Un assistant peut organiser le travail. Vous décidez de la suite.",
+          "de": "Ein Assistent hilft beim Organisieren. Sie bestimmen die nächsten Schritte.",
+          "pt": "Um assistente ajuda a organizar o trabalho. Você decide o que acontece depois.",
+          "ja": "アシスタントが仕事の整理を支援します。次に何をするかはあなたが決めます。",
+          "zh": "助手可以帮助整理工作，接下来怎么做由你决定。",
+          "ar": "يمكن للمساعد تنظيم العمل. ويبقى قرار الخطوة التالية بيدك."
+        }
+      },
+      "footer": {
+        "$type": "string",
+        "$value": "Sample content for an A1 template.",
+        "$description": "Agent template footer text.",
+        "locale": {
+          "es": "Contenido de ejemplo para una plantilla A1.",
+          "fr": "Contenu d’exemple pour un modèle A1.",
+          "de": "Beispielinhalt für eine A1-Vorlage.",
+          "pt": "Conteúdo de exemplo para um modelo A1.",
+          "ja": "A1テンプレートのサンプルコンテンツです。",
+          "zh": "A1 模板的示例内容。",
+          "ar": "محتوى تجريبي لقالب A1."
+        }
+      },
+      "top": {
+        "$type": "string",
+        "$value": "Back to top",
+        "$description": "Agent template top text.",
+        "locale": {
+          "es": "Volver arriba",
+          "fr": "Retour en haut",
+          "de": "Nach oben",
+          "pt": "Voltar ao topo",
+          "ja": "トップに戻る",
+          "zh": "返回顶部",
+          "ar": "العودة إلى الأعلى"
+        }
+      }
+    }
+  }
+}

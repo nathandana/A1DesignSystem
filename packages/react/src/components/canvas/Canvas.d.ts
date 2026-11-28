@@ -309,7 +309,7 @@ export interface CanvasProps extends Omit<HTMLAttributes<HTMLDivElement>, 'aria-
   'aria-label'?: string
 }
 
-/** Infinite pan/zoom canvas for visualizing node graphs */
+/** Infinite pan/zoom canvas for visualizing node graphs. Focus the canvas and use arrow keys to pan; hold Shift for larger steps. */
 export declare function Canvas(props: CanvasProps): JSX.Element
 
 /**

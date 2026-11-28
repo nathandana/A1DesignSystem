@@ -59,6 +59,8 @@ import {
   Paragraph,
   OverflowMenu,
   NavigationTree,
+  SplitBanner,
+  BackgroundBanner,
   OverviewCard,
   PageTitle,
   PhoneField,
@@ -181,6 +183,8 @@ export const componentRegistry: Record<ComponentType, ReactComponentType<any>> =
   VerificationDialog: EditorVerificationDialog,
   OverflowMenu,
   NavigationTree,
+  SplitBanner,
+  BackgroundBanner,
   OverviewCard,
   PageTitle,
   // Data

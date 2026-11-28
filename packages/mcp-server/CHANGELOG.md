@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-11-27
+
+- **Billboard patterns** — exposes split and background banner contracts in pattern discovery and page validation.
+
 ## 0.5.1 — 2026-11-01
 
 - **Capitalization checks removed** — validation and preview creation preserve all authored casing without blocking errors or heading warnings. Removed the casing rules and acronym exceptions from discovery; structural and pattern checks remain active.

@@ -275,3 +275,11 @@ For the generated design.md, agent setup page and maintenance checks:
 [Design with A1](packages/react/ai/design-with-a1.md).
 
 [Design document rationale](packages/react/ai/design-md-body.md).
+
+[Page layout templates](packages/react/ai/labs-page-layouts.md).
+
+[Categorized page templates](packages/react/ai/labs-template-categories.md) — eight pages, 57 layouts and layout/preview-only controls.
+
+[Billboard patterns](packages/react/ai/labs-banner-patterns.md).
+
+[Numbered Labs templates](packages/react/ai/labs-templates.md).

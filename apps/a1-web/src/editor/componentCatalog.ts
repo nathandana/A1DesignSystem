@@ -1502,6 +1502,8 @@ export const COMPONENT_CATALOG: CatalogCategory[] = [
         description: 'Nested navigation with optional search and A–Z sorting',
         defaultNode: createPatternNode('NavigationTree') as PartialNode,
       },
+      { type: 'SplitBanner', label: 'Split billboard', icon: 'view_column', description: 'An equal split hero with image and content', defaultNode: createPatternNode('SplitBanner') as PartialNode },
+      { type: 'BackgroundBanner', label: 'Background billboard', icon: 'wallpaper', description: 'A hero with a full background image', defaultNode: createPatternNode('BackgroundBanner') as PartialNode },
       {
         type: 'OverviewCard',
         label: 'Overview card',

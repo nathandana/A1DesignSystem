@@ -2,17 +2,19 @@ import React, { useContext, useState } from 'react'
 import { Heading, Paragraph, SearchField, Stack, TopHeader } from '@gtivr4/a1-design-system-react'
 
 import { AppearanceContext, AppearanceControls } from './AppearanceSettings.jsx'
+import { templates } from './experiments.js'
 import { useLabsSearch } from './useSearchShortcut.js'
-import { experimentMenu } from './experiment-menu.js'
+import { experimentMenu, templateMenu } from './experiment-menu.js'
 
 // The one Labs toolbar, shared by the home gallery, About, release notes and every experiment.
-// `current` marks the active nav item: "home" | "about" | "release-notes".
+// `current` marks the active nav item: "home" | "templates" | "about" | "release-notes".
 export function LabsHeader({ onOpenSettings, current }) {
   const settings = useContext(AppearanceContext)
   const { openSearch } = useLabsSearch()
   const [menuSearch, setMenuSearch] = useState('')
   const path = window.location.pathname.replace(/\/$/, '') || '/'
   const menu = experimentMenu(menuSearch, path)
+  const isTemplate = (path === '/templates' || path.startsWith('/templates/') || path === '/categories/templates') || templates.some(item => item.href === path)
   // At md+ the appearance controls sit inline, inside the header's border.
   return (
     <TopHeader
@@ -21,7 +23,7 @@ export function LabsHeader({ onOpenSettings, current }) {
       logoHref="/"
       navItems={[
         {
-          id: 'experiments', label: 'Experiments', active: current === 'home' || path.startsWith('/experiments/'),
+          id: 'experiments', label: 'Experiments', active: current === 'home' || (!isTemplate && (path.startsWith('/experiments/') || path.startsWith('/categories/'))),
           menuHeader: ({ onClose }) => <Stack gap={8}>
             <SearchField aria-label="Search experiments" name="labs-experiments-menu-search" size="compact"
               autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -37,6 +39,7 @@ export function LabsHeader({ onOpenSettings, current }) {
           </Stack>,
           items: menu.items,
         },
+        { id: 'templates', label: 'Templates', active: isTemplate, items: templateMenu(path) },
         { id: 'about', label: 'About Labs', href: '/about', active: current === 'about' },
         { id: 'release-notes', label: 'Release notes', href: '/release-notes', active: current === 'release-notes' },
       ]}

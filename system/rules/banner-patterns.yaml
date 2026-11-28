@@ -1,0 +1,22 @@
+component: Billboard patterns
+rules:
+  - id: banner-pattern-actions
+    components:
+      - SplitBanner
+      - BackgroundBanner
+    requirement: The billboard actions contain at most four controls and at most one primary action, placed last.
+    do: Use A1 buttons, links or button groups, and keep supporting content in the content area.
+    dont: Add fields to the action zone or rely on multiple primary actions.
+    applies_to:
+      - usability
+      - interaction
+  - id: banner-pattern-image-accessibility
+    components:
+      - SplitBanner
+      - BackgroundBanner
+    requirement: Meaningful images need alternative text and text over an image needs sufficient contrast.
+    do: Supply imageAlt for meaningful split images and verify the image, scrim and text together for every use.
+    dont: Put essential information only in a decorative background image or assume a scrim guarantees contrast.
+    applies_to:
+      - accessibility
+      - content

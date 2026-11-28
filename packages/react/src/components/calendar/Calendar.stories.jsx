@@ -79,6 +79,16 @@ export const PaginatedNarrow = {
   ),
 };
 
+export const PaginatedConstrainedWithToday = {
+  name: "Paginated — constrained with Today button",
+  args: { variant: "paginated", todayButton: true },
+  render: (args) => (
+    <div style={{ width: "500px", maxWidth: "100%" }}>
+      <Calendar {...args} />
+    </div>
+  ),
+};
+
 export const NoHighlightNoFade = {
   name: "No highlight, no fade",
   args: { highlightToday: false, dimPast: false },
@@ -184,4 +194,13 @@ export const DateRange = {
   name: "Date range (min / max)",
   parameters: { controls: { include: [] } },
   render: () => <DateRangeDemo />,
+};
+
+export const DayIndicators = {
+  args: {
+    variant: "paginated",
+    initialMonth: { year: 2026, month: 12 },
+    selectable: true,
+    getDayIndicator: date => date.getFullYear() === 2026 && date.getMonth() === 11 && [12, 14, 20].includes(date.getDate()) ? "Scheduled visit" : undefined,
+  },
 };

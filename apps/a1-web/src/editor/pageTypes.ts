@@ -66,6 +66,8 @@ export type ComponentType =
   | "VerificationDialog"
   | "OverflowMenu"
   | "NavigationTree"
+  | "SplitBanner"
+  | "BackgroundBanner"
   | "OverviewCard"
   | "PageTitle"
   | "TextField"

@@ -22,7 +22,7 @@ import { EDITOR_EXAMPLES, makeBlankPage } from '../editor/examples/index';
 import type { PageDefinition } from '../editor/pageTypes';
 import { remapImportedDefinition } from './projectImportLinks.js';
 import type { ProjectImportBundle } from './projectImportTypes';
-import { LAYOUT_DOC_ID, defaultLayoutDefinition } from './projectLayout';
+import { LAYOUT_DOC_ID, defaultLayoutDefinition, definitionContainsNodeType } from './projectLayout';
 import {
   restaurantProject,
   restaurantPages,
@@ -1066,6 +1066,14 @@ export function importProjectJson(data: unknown): Project {
   if (!norm) throw new Error('Invalid project JSON.');
 
   const project = createProject({ name: norm.name, description: norm.description, icon: norm.icon, theme: norm.theme });
+
+  // A self-contained single page already owns its chrome. Starting it with the
+  // default shared header and footer would duplicate both in the prototype.
+  if (isPageDefinition(data) && definitionContainsNodeType(data as PageDefinition, 'TopHeader')) {
+    const layout = defaultLayoutDefinition(norm.name);
+    layout.page.layout.regions = [{ id: 'main', name: 'Layout', nodes: [{ id: 'page-outlet', type: 'Outlet' }] }];
+    saveProjectLayout(project.id, JSON.stringify(layout, null, 2));
+  }
 
   const keyToId = new Map<string, string>();
   norm.pages.forEach((p) => keyToId.set(p.key, uid('page')));

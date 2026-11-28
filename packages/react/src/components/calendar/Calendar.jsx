@@ -50,6 +50,7 @@ export function Calendar({
   onChange,
   minDate,
   maxDate,
+  getDayIndicator,
   className = "",
   ...props
 }) {
@@ -249,6 +250,7 @@ export function Calendar({
 
                 const isSelected = isSameDay(selected, year, month, day);
                 const isDisabled = isDayDisabled(year, month, day);
+                const indicator = getDayIndicator?.(new Date(year, month, day));
 
                 return (
                   <td
@@ -259,7 +261,9 @@ export function Calendar({
                       isPast     && "a1-calendar__day--past",
                       isSelected && "a1-calendar__day--selected",
                       isDisabled && "a1-calendar__day--disabled",
+                      indicator && "a1-calendar__day--indicated",
                     ].filter(Boolean).join(" ")}
+                    aria-label={indicator ? `${MONTHS[month]} ${day}, ${year}: ${indicator}` : undefined}
                     aria-current={isToday ? "date" : undefined}
                     aria-selected={isSelected ? true : undefined}
                     aria-disabled={isDisabled ? true : undefined}

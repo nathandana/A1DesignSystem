@@ -2,6 +2,140 @@
 // Update by regenerating this file when package prop declarations change.
 
 export const GENERATED_PROP_TABLES = {
+  "split-banner": [
+  {
+    "title": "SplitBanner",
+    "rows": [
+      {
+        "id": "title",
+        "name": "title",
+        "type": "ReactNode",
+        "description": "The hero heading."
+      },
+      {
+        "id": "headingAs",
+        "name": "headingAs",
+        "type": "h1 | h2 | h3",
+        "description": "Heading level in the page outline."
+      },
+      {
+        "id": "eyebrow",
+        "name": "eyebrow",
+        "type": "ReactNode",
+        "description": "Optional introductory label."
+      },
+      {
+        "id": "description",
+        "name": "description",
+        "type": "ReactNode",
+        "description": "Optional supporting text."
+      },
+      {
+        "id": "sectionProps",
+        "name": "sectionProps",
+        "type": "SectionProps",
+        "description": "Properties of the outer A1 Section."
+      },
+      {
+        "id": "imageSrc",
+        "name": "imageSrc",
+        "type": "string",
+        "description": "Image URL."
+      },
+      {
+        "id": "children",
+        "name": "children",
+        "type": "ReactNode",
+        "description": "Open content below the introduction."
+      },
+      {
+        "id": "actions",
+        "name": "actions",
+        "type": "ReactNode",
+        "description": "Up to four A1 actions; one primary last."
+      },
+      {
+        "id": "imageAlt",
+        "name": "imageAlt",
+        "type": "string",
+        "description": "Alternative text for a meaningful image."
+      },
+      {
+        "id": "contentAlign",
+        "name": "contentAlign",
+        "type": "\"left\" | \"center\" | \"right\"",
+        "description": "Alignment of banner content."
+      },
+      {
+        "id": "imagePosition",
+        "name": "imagePosition",
+        "type": "\"left\" | \"right\"",
+        "description": "Image position at wider widths."
+      }
+    ]
+  }
+],
+  "background-banner": [
+  {
+    "title": "BackgroundBanner",
+    "rows": [
+      {
+        "id": "title",
+        "name": "title",
+        "type": "ReactNode",
+        "description": "The hero heading."
+      },
+      {
+        "id": "headingAs",
+        "name": "headingAs",
+        "type": "h1 | h2 | h3",
+        "description": "Heading level in the page outline."
+      },
+      {
+        "id": "eyebrow",
+        "name": "eyebrow",
+        "type": "ReactNode",
+        "description": "Optional introductory label."
+      },
+      {
+        "id": "description",
+        "name": "description",
+        "type": "ReactNode",
+        "description": "Optional supporting text."
+      },
+      {
+        "id": "sectionProps",
+        "name": "sectionProps",
+        "type": "SectionProps",
+        "description": "Properties of the outer A1 Section."
+      },
+      {
+        "id": "imageSrc",
+        "name": "imageSrc",
+        "type": "string",
+        "description": "Image URL."
+      },
+      {
+        "id": "children",
+        "name": "children",
+        "type": "ReactNode",
+        "description": "Open content below the introduction."
+      },
+      {
+        "id": "actions",
+        "name": "actions",
+        "type": "ReactNode",
+        "description": "Up to four A1 actions; one primary last."
+      },
+      {
+        "id": "contentAlign",
+        "name": "contentAlign",
+        "type": "\"left\" | \"center\" | \"right\"",
+        "description": "Alignment of hero content."
+      }
+    ]
+  }
+],
   "navigation-tree": [
   {
     "title": "NavigationTree",

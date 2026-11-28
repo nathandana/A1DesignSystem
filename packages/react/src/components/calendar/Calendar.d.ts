@@ -70,6 +70,8 @@ export interface CalendarProps extends React.HTMLAttributes<HTMLDivElement> {
    * Latest selectable date (inclusive). Days after this are disabled.
    */
   maxDate?: Date;
+  /** Return an accessible description to mark a day, or nothing for unmarked days. */
+  getDayIndicator?: (date: Date) => string | undefined | null;
 }
 
 export declare function Calendar(props: CalendarProps): React.ReactElement;

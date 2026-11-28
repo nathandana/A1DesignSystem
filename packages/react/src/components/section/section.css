@@ -138,6 +138,10 @@
   --a1-section-bg-repeat: no-repeat;
   --a1-section-bg-overlay: transparent;
   --a1-section-bg-overlay-strength: var(--component-section-background-overlay-strength-md);
+}
+
+/* Match the surface shorthand's specificity without overriding modifier variables. */
+.a1-section.a1-section--has-bg-image {
   background-image:
     linear-gradient(var(--a1-section-bg-overlay), var(--a1-section-bg-overlay)),
     var(--a1-section-bg-image);

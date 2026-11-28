@@ -8,9 +8,11 @@
  * order of `pages/components/data.js` so the history miner picks them up.
  */
 
-export const PATTERNS_LAST_UPDATED = '2026-10-28'
+export const PATTERNS_LAST_UPDATED = '2026-11-02'
 
 export const PATTERN_LAST_UPDATED = {
+  'split-banner': '2026-11-02',
+  'background-banner': '2026-11-02',
   'navigation-tree': '2026-10-28',
   'verification-dialog': '2026-10-28',
   'overflow-menu': '2026-10-28',
@@ -39,6 +41,8 @@ export const patternCategories = [
     icon: 'web',
     body: 'The bands that frame a page: its title area now; footers and other page furniture to follow.',
     patterns: [
+      { id: 'split-banner', icon: 'view_column', title: 'Split billboard', body: 'A responsive image and content hero.' },
+      { id: 'background-banner', icon: 'wallpaper', title: 'Background billboard', body: 'A full-background image hero.' },
       { id: 'page-title', icon: 'title', title: 'Page title', body: 'The top band of a page: breadcrumb, eyebrow, heading, metadata badges, description and page actions.' },
     ],
   },
@@ -54,6 +58,8 @@ export const patternCategories = [
 ]
 
 export const PATTERN_SEARCH_KEYWORDS = {
+  'split-banner': ['billboard', 'banner', 'hero', 'image', 'landing page'],
+  'background-banner': ['billboard', 'banner', 'hero', 'image', 'landing page'],
   'verification-dialog': ['confirmation', 'verify', 'confirm action', 'delete', 'cancel'],
   'navigation-tree': ['sidebar', 'navigation', 'tree menu', 'search', 'categories', 'alphabetical', 'A-Z'],
   'overflow-menu': ['more actions', 'more_vert', 'kebab menu', 'edit', 'duplicate', 'delete', 'verification', 'confirmation'],
@@ -62,6 +68,8 @@ export const PATTERN_SEARCH_KEYWORDS = {
 }
 
 export const PATTERN_COVERAGE = {
+  'split-banner': ['React'],
+  'background-banner': ['React'],
   'verification-dialog': ['React'],
   'navigation-tree': ['React'],
   'overflow-menu': ['React'],
@@ -70,6 +78,8 @@ export const PATTERN_COVERAGE = {
 }
 
 export const PATTERN_STATUS = {
+  'split-banner': 'experimental',
+  'background-banner': 'experimental',
   'verification-dialog': 'experimental',
   'navigation-tree': 'experimental',
   'overflow-menu': 'experimental',
@@ -78,6 +88,8 @@ export const PATTERN_STATUS = {
 }
 
 export const PATTERN_RELATED = {
+  'split-banner': ['section', 'figure', 'heading', 'button-container'],
+  'background-banner': ['section', 'figure', 'heading', 'button-container'],
   'verification-dialog': ['dialog', 'button', 'paragraph'],
   'navigation-tree': ['tree-menu', 'side-nav', 'search-field', 'toolbar'],
   'overflow-menu': ['icon-button', 'menu', 'dialog', 'button'],
@@ -86,6 +98,8 @@ export const PATTERN_RELATED = {
 }
 
 export const PATTERN_HISTORY = {
+  'split-banner': [{ date: '2026-11-02', type: 'release', ticket: 'A1-2745', summary: 'Added a responsive split-image hero with governed content and action areas.' }],
+  'background-banner': [{ date: '2026-11-02', type: 'release', ticket: 'A1-2745', summary: 'Added a full-background hero with governed content and action areas.' }],
   'verification-dialog': [{ date: '2026-10-28', type: 'release', summary: 'Added reusable verification as a formal pattern, nested by overflow menu actions.' }],
   'navigation-tree': [{ date: '2026-10-28', type: 'release', summary: 'Reusable nested navigation with optional search and A–Z sorting; used by the Components and Patterns sidebars.' }],
   'overflow-menu': [{ date: '2026-10-28', type: 'release', summary: 'Added a formal overflow menu with structured actions and optional per-action verification dialogs.' }],

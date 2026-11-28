@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Paragraph } from "../paragraph/Paragraph.jsx";
 import { SearchField } from "../field/SearchField.jsx";
 import { SegmentedControl } from "../segmented-control/SegmentedControl.jsx";
 import { TopHeader } from "./TopHeader.jsx";
@@ -302,6 +304,8 @@ export const ActiveInSubmenu = {
               {
                 label: "Reports",
                 href: "/analytics/reports",
+                icon: "assessment",
+                active: true,
                 items: [
                   { label: "Revenue", href: "/analytics/reports/revenue", active: true },
                   { label: "Engagement", href: "/analytics/reports/engagement" },
@@ -446,4 +450,33 @@ export const LogoSlot = {
       {PAGE_CONTENT}
     </div>
   ),
+};
+
+// A portal keeps the React runtime in the host window, while the header belongs
+// to the iframe viewport. Its menu must stay open even on a desktop host.
+function EmbeddedHeaderExample() {
+  const [frameDocument, setFrameDocument] = useState(null);
+  const [selected, setSelected] = useState("Overview");
+  useEffect(() => {
+    if (!frameDocument) return undefined;
+    const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')].map(node => node.cloneNode(true));
+    styles.forEach(node => frameDocument.head.appendChild(node));
+    frameDocument.documentElement.className = document.documentElement.className;
+    return () => styles.forEach(node => node.remove());
+  }, [frameDocument]);
+  return <>
+    <iframe title="Phone header preview" width="390" height="640"
+      srcDoc={'<!doctype html><html lang="en"><head><title>Phone header preview</title></head><body></body></html>'}
+      onLoad={event => setFrameDocument(event.currentTarget.contentDocument)} />
+    {frameDocument && createPortal(<>
+      <TopHeader logoText="Preview" logoHref="#"
+        navItems={["Overview", "Details"].map(label => ({ id: label, label, onClick: () => setSelected(label) }))} />
+      <main><Paragraph>{selected}</Paragraph></main>
+    </>, frameDocument.body)}
+  </>;
+}
+
+export const EmbeddedPhoneViewport = {
+  name: "Embedded phone viewport",
+  render: () => <EmbeddedHeaderExample />,
 };

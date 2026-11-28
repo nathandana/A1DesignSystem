@@ -469,6 +469,7 @@ export function Canvas({
   onAddNode,
   onAddEdge,
   onNodeDoubleClick,
+  onKeyDown,
   focusNodeId,
   focusZoom,
   'aria-label': ariaLabel = 'Canvas',
@@ -916,6 +917,16 @@ export function Canvas({
         aria-label={ariaLabel}
         tabIndex={0}
         onMouseDown={onContainerMouseDown}
+        onKeyDown={(event) => {
+          onKeyDown?.(event)
+          if (event.defaultPrevented || event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return
+          const directions = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
+          const direction = directions[event.key]
+          if (!direction) return
+          event.preventDefault()
+          const step = event.shiftKey ? FOCUS_PADDING * 3 : FOCUS_PADDING
+          setPan(previous => ({ x: previous.x + direction[0] * step, y: previous.y + direction[1] * step }))
+        }}
         onDoubleClick={(e) => {
           if (modeRef.current !== 'edit' || !onAddNodeRef.current || connectingRef.current) return
           const rect = containerRef.current?.getBoundingClientRect()

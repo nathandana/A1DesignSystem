@@ -528,10 +528,10 @@ do not add a keyboard toggle or persist an enable/disable preference.
 ## Sidebar category contract
 
 `src/experiments.js` owns `experimentCategories`, each experiment’s required
-`category`, and `experimentTree(search)`. Categories are the tree's top level,
-with no parent item, in this order: AI (`ai`), Page loading (`loading`), Controls and interaction
-(`interaction`), Layout and surfaces (`layout`), Data and visualization (`data`).
-Experiment order within each group follows the registry. Category tree IDs use
+`category`, and `experimentTree(search)`. Templates (`templates`) is pinned first;
+the remaining categories and all their entries sort alphabetically. `listedEntries`
+feeds the shared navigation and sitewide search; `templates` and `experiments`
+partition visible entries into separate galleries and header menus. Category tree IDs use
 `category-<id>` so they cannot collide with experiment IDs.
 
 The initial expansion is the current experiment’s category. The Labs header
@@ -548,6 +548,9 @@ of sidebar group order. Category/type filter controls are retired.
 
 ## Preserve shared behavior
 
+- Templates follows Experiments in the shared desktop/mobile header, with `/templates`
+  and links derived from the template registry. Keep templates out of the
+  Experiments menu and gallery; preserve their existing detail addresses.
 - The shared header’s Experiments menu uses A1 TopHeader `menuHeader` search and
   category submenus, as in A1 Web’s Components menu. Generate it through
   `experiment-menu.js` from `experimentTree`; never maintain a separate list.
@@ -662,6 +665,12 @@ changes. Regenerate component history when its source entries change.
 
 ## Validate and hand off
 
+Keep routine Labs verification lightweight, as requested by the user: a build
+and a focused check of the changed behavior are enough for small changes. Do
+not run extensive screen-by-screen or full theme/breakpoint sweeps for routine
+Labs adjustments. Expand testing only for meaningful logic changes or a known
+regression; the broader guidance below applies when warranted by that scope.
+
 - For code changes, run `npm test --workspace=a1-labs` and
   `npm run build --workspace=a1-labs`. Rebuild tokens first when tokens or themes
   change, following the central workflow.
@@ -722,3 +731,7 @@ Labs deployment commands and verify direct routes on a draft before publishing.
 Read [Hover state and selected](labs-toolbar-group.md). Keep current styling identical to A1 and scope experimental hover paint to `HoverToolbar`. Preserve native toggle/radio semantics, selection, focus rings and tooltips. Selected radio items remain unchanged on hover except in Pause after click. No-hover suppresses visual hover only, not focus or selection. Hover when off retains the current subtle hover only for enabled off/unselected items; selected toggles stay unchanged too. Distinct hover when off follows the same state rules with the existing semantic action background/foreground pair. Pause after click swaps resting state colors on hover/press: off items use the selected surface/foreground, and selected toggles and radios become transparent with the ordinary foreground. Preserve selection semantics and shadows, and leave disabled items unchanged. After a pointer click actually changes selection in this treatment, pause hover until the pointer leaves that item; do not pause for an unchanged selected radio or keyboard activation.
 
 The checkbox example uses the real A1 CheckboxGroup with five notification preferences. Keep all labels and checkmarks visible, scope row treatments to `.a1-checkbox-hover`, and share post-click pause behavior through `useHoverPause`. Keep the `toolbar-group` route stable when changing the display title.
+
+[Page layout templates](labs-page-layouts.md) — standalone template source, responsive behavior and copyable snippets.
+
+[Categorized page templates](labs-template-categories.md) — eight pages, 56 layouts and layout/preview-only controls.

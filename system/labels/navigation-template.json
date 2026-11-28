@@ -1,0 +1,76 @@
+{
+  "label": {
+    "navigationTemplate": {
+      "documentation": {
+        "$type": "string",
+        "$value": "Documentation",
+        "$description": "Documentation navigation template variation.",
+        "locale": {
+          "es": "Documentación",
+          "fr": "Documentation",
+          "de": "Dokumentation",
+          "pt": "Documentação",
+          "ja": "ドキュメント",
+          "zh": "文档",
+          "ar": "الوثائق"
+        }
+      },
+      "navigation": {
+        "$type": "string",
+        "$value": "Page navigation",
+        "$description": "Accessible label for the template navigation tree.",
+        "locale": {
+          "es": "Navegación de la página",
+          "fr": "Navigation de la page",
+          "de": "Seitennavigation",
+          "pt": "Navegação da página",
+          "ja": "ページナビゲーション",
+          "zh": "页面导航",
+          "ar": "التنقل في الصفحة"
+        }
+      },
+      "open": {
+        "$type": "string",
+        "$value": "Open page navigation",
+        "$description": "Open the template navigation drawer on smaller screens.",
+        "locale": {
+          "es": "Abrir navegación de la página",
+          "fr": "Ouvrir la navigation de la page",
+          "de": "Seitennavigation öffnen",
+          "pt": "Abrir navegação da página",
+          "ja": "ページナビゲーションを開く",
+          "zh": "打开页面导航",
+          "ar": "فتح التنقل في الصفحة"
+        }
+      },
+      "search": {
+        "$type": "string",
+        "$value": "Search page navigation",
+        "$description": "Accessible label for the template navigation search field.",
+        "locale": {
+          "es": "Buscar en la navegación de la página",
+          "fr": "Rechercher dans la navigation de la page",
+          "de": "Seitennavigation durchsuchen",
+          "pt": "Pesquisar na navegação da página",
+          "ja": "ページナビゲーションを検索",
+          "zh": "搜索页面导航",
+          "ar": "البحث في تنقل الصفحة"
+        }
+      },
+      "sample": {
+        "$type": "string",
+        "$value": "Sample content for an A1 template.",
+        "$description": "Footer note for the navigation template.",
+        "locale": {
+          "es": "Contenido de ejemplo para una plantilla A1.",
+          "fr": "Contenu d’exemple pour un modèle A1.",
+          "de": "Beispielinhalt für eine A1-Vorlage.",
+          "pt": "Conteúdo de exemplo para um modelo A1.",
+          "ja": "A1テンプレートのサンプルコンテンツです。",
+          "zh": "A1 模板的示例内容。",
+          "ar": "محتوى تجريبي لقالب A1."
+        }
+      }
+    }
+  }
+}
