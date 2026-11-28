@@ -57,6 +57,7 @@ import {
   ToolbarMenu,
   ToolbarToggle,
 } from '@gtivr4/a1-design-system-react'
+import { PatternAiDialog } from './PatternAiDialog.jsx'
 import { Toggle } from './detail/Toggle.jsx'
 import { ConfigHelpContext } from './detail/configKit.jsx'
 import { useT } from '../../labels/useT'
@@ -2972,6 +2973,7 @@ function ConfigurationPanel({
   showHelp,
   onToggleHelp,
   projectId,
+  aiDetail,
 }) {
   const utilityType = componentUtilityType(component)
   const setUtilities = (utilities) => {
@@ -3000,6 +3002,7 @@ function ConfigurationPanel({
           )}
           <ConfigHelpContext.Provider value={{ showHelp }}>
             <Stack gap="sm">
+              {aiDetail && <PatternAiDialog key={component.id} detail={aiDetail} config={config} setConfig={setConfig} />}
               <Controls component={component} config={config} setConfig={setConfig} viewAs={viewAs} projectId={projectId} />
               <UtilityControls
                 type={utilityType}
@@ -3444,6 +3447,7 @@ export function ComponentDetailPage({ catalog = componentsCatalog, component, ca
             showHelp={showHelp}
             onToggleHelp={setShowHelp}
             projectId={projectId}
+            aiDetail={catalog.kind === 'pattern' && detail.toJson && detail.fromJson ? detail : null}
           />,
           asideNode,
         )}
