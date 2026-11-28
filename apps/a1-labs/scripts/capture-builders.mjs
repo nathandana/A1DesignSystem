@@ -1,6 +1,60 @@
+import { catalogTemplates } from '../src/templates/catalogTemplates.js'
+import { templates } from '../src/experiments.js'
+const layoutTemplates = templates.filter(item => item.layout)
+
 export async function captureBuilders(page, origin, output, only) {
-  for (const id of only ? [only] : ['automation-builder', 'token-styling', 'token-hierarchy', 'data-tables', 'pagination-types', 'avatars', 'tabs', 'code-highlighting', 'button-configurator-menu', 'text-selection', 'touch-card', 'toolbar-group']) {
-    await page.goto(`${origin}/experiments/${id}`)
+  for (const id of only === 'template-categories' ? layoutTemplates.map(item => item.id) : only ? [only] : [...layoutTemplates.map(item => item.id), ...['documentation-navigation', ...catalogTemplates.map(entry => `template-${entry.slug}`), 'template-navigation-workspace', 'template-dayline', 'template-haven-house', 'template-juniper-table', 'template-kindred', 'template-motion-yard', 'template-gatherworks', 'template-showcase', 'template-relay', 'template-fieldwork-studio', 'template-store-overview', 'template-avery-chen', 'template-still-earth', 'billboard-split', 'billboard-background', 'billboard-editorial', 'billboard-features', 'automation-builder', 'token-styling', 'token-hierarchy', 'data-tables', 'pagination-types', 'avatars', 'tabs', 'code-highlighting', 'button-configurator-menu', 'text-selection', 'touch-card', 'toolbar-group'], 'page-layouts']) {
+    const layoutTemplate = layoutTemplates.find(item => item.id === id)
+    await page.goto(`${origin}${layoutTemplate?.href ?? `/experiments/${id}`}`)
+    if (id === 'page-layouts' || layoutTemplate) {
+      await page.frameLocator('iframe').locator(id === 'page-layouts' ? '#page-title' : '.a1-template-catalog').waitFor()
+      // Static template: clone the rendered page, not its iframe or Labs chrome.
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        const frame = document.querySelector('iframe')
+        await Promise.all([...frame.contentDocument.images].map(img => img.decode().catch(() => {})))
+        const source = frame.contentDocument.querySelector('.a1-page-layout').cloneNode(true)
+        const stage = document.createElement('div')
+        stage.id = 'builder-capture'
+        // Export dimensions only; all page styling comes from A1.
+        Object.assign(stage.style, { position: 'fixed', inset: '0 auto auto 0', width: '640px', height: '360px', overflow: 'hidden', background: 'var(--semantic-color-surface-page)' })
+        Object.assign(source.style, { position: 'absolute', left: '32px', top: '0', width: '1280px', minHeight: '800px', transformOrigin: 'top left', transform: 'scale(0.45)' })
+        stage.appendChild(source)
+        document.body.appendChild(stage)
+        document.getElementById('root').style.visibility = 'hidden'
+      })
+      await page.locator('#builder-capture').screenshot({ path: new URL(`${id}.png`, output).pathname })
+      continue
+    }
+    if (id === 'documentation-navigation') {
+      await page.getByRole('radio', { name: 'Light', exact: true }).press('Space')
+      await page.getByRole('radio', { name: 'LG', exact: true }).press('Space')
+    }
+    if (id.startsWith('template-') || id === 'documentation-navigation') {
+      await page.getByRole('radio', { name: 'Light', exact: true }).press('Space')
+      const frame = page.frameLocator('iframe')
+      await frame.locator('.a1-template').waitFor()
+      await frame.locator('.a1-template').evaluate(async node => {
+        await node.ownerDocument.fonts.ready
+        const background = node.querySelector('.a1-showcase__tile, .a1-service-template .a1-section--has-bg-image, .a1-catalog-template .a1-section--has-bg-image')?.style.getPropertyValue('--a1-section-bg-image')
+        const backgroundUrl = background?.match(/^url\(["']?(.*?)["']?\)$/)?.[1]
+        if (backgroundUrl) {
+          const image = new Image()
+          image.src = backgroundUrl
+          await image.decode().catch(() => {})
+        }
+        await Promise.all([...node.querySelectorAll('img')].filter(image => image.getBoundingClientRect().top < node.ownerDocument.defaultView.innerHeight).map(image => image.decode().catch(() => {})))
+      })
+      const bounds = await page.locator('iframe').boundingBox()
+      await page.screenshot({ path: new URL(`${id}.png`, output).pathname, clip: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.width * 9 / 16 } })
+      continue
+    }
+    if (id.startsWith('billboard-') && id !== 'billboard-actions') {
+      const frame = page.frameLocator('iframe')
+      await frame.locator('.a1-banner-patterns-study').waitFor()
+      await frame.locator('.a1-banner-patterns-study').screenshot({ path: new URL(`${id}.png`, output).pathname })
+      continue
+    }
     if (id === 'text-selection') {
       const study = page.locator('.a1-selection-study')
       await study.waitFor()

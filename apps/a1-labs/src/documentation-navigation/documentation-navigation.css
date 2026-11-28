@@ -1,0 +1,57 @@
+/* Local trigger placements; the A1 NavigationTree controls the drawer itself. */
+.a1-documentation-trigger-floating-icon,
+.a1-documentation-trigger-floating,
+.a1-documentation-trigger-bottom,
+.a1-documentation-trigger-edge {
+  position: fixed;
+  z-index: 1;
+}
+.a1-documentation-trigger-floating-icon {
+  inset-inline-start: var(--base-spacing-16);
+  inset-block-end: var(--base-spacing-16);
+}
+.a1-documentation-trigger-round {
+  inline-size: var(--component-button-large-height);
+  block-size: var(--component-button-large-height);
+  padding: 0;
+  --a1-button-border-radius: var(--base-radius-pill);
+}
+.a1-documentation-trigger-floating {
+  inset-inline-end: var(--base-spacing-16);
+  inset-block-end: var(--base-spacing-16);
+}
+.a1-documentation-trigger-bottom {
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  justify-content: center;
+  padding: var(--base-spacing-8) var(--base-spacing-16);
+  border-block-start: var(--component-card-border-width) solid var(--semantic-color-border-subtle);
+  background: var(--semantic-color-surface-panel);
+}
+.a1-documentation-trigger-edge {
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+.a1-documentation-trigger--floating-icon .a1-page-layout__footer,
+.a1-documentation-trigger--bottom .a1-page-layout__footer,
+.a1-documentation-trigger--floating .a1-page-layout__footer {
+  padding-block-end: var(--base-spacing-64);
+}
+
+/* Keep the PageTitle band flush while placing the trigger alongside its heading. */
+.a1-documentation-title-trigger > .a1-section__inner > .a1-stack {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.a1-documentation-title-trigger > .a1-section__inner > .a1-stack > * { grid-column: 1 / -1; }
+.a1-documentation-title-trigger > .a1-section__inner > .a1-stack > .a1-heading {
+  grid-column: 2;
+  grid-row: 1;
+}
+.a1-documentation-title-trigger > .a1-section__inner > .a1-stack > #template-navigation-open {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+}

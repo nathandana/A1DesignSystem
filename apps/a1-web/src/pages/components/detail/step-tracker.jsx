@@ -33,7 +33,7 @@ export function getDefaultConfig() {
   return {
     steps: 5,
     currentStep: 2,
-    align: 'left',
+    align: 'center',
   }
 }
 

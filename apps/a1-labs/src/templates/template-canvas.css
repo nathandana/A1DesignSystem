@@ -1,0 +1,9 @@
+/* A full-height page iframe sits inside A1 CanvasFrame; Canvas owns pan and zoom. */
+.a1-template-canvas-stage { display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; }
+.a1-template-canvas { flex: 1 1 auto; min-block-size: 0; }
+.a1-template-canvas__iframe { display: block; border: 0; }
+
+/* Keep the canvas controls above the collapsed mobile configuration sheet. */
+@media (--bp-sm-down) {
+  .a1-template-canvas-stage { block-size: calc(100% - var(--component-bottom-sheet-header-height)); }
+}

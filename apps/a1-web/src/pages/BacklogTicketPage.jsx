@@ -1,3 +1,4 @@
+import { BacklogLoadError } from '../backlog/BacklogLoadError'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '../labels/useT'
 import {
@@ -89,6 +90,17 @@ export function BacklogTicketPage({ onNavigate }) {
     )
   }
 
+  if (backlog?.loadError && !item) {
+    return (
+      <Section padding="md" contentWidth="xl">
+        <Stack gap="md">
+          <PageTitle breadcrumb={breadcrumb} title={ticketNumber ? `A1-${ticketNumber}` : t('app.page.backlog', 'Backlog')} />
+          <BacklogLoadError />
+        </Stack>
+      </Section>
+    )
+  }
+
   if (!item) {
     return (
       <PageTitle
@@ -173,6 +185,7 @@ export function BacklogTicketPage({ onNavigate }) {
 
   return (
     <>
+      <BacklogLoadError />
       {/* ── Header ─────────────────────────────────────────────────────── */}
       {/* The ticket's own badge components fill the metadata row below the title. */}
       <PageTitle

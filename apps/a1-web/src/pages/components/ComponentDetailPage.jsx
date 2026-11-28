@@ -354,26 +354,9 @@ function mergeAnatomySpec(component, category) {
   }
 }
 
-// Components with a natural (content-sized) width — buttons, badges, etc. — look
-// best centered in the display Section. Flexible/full-width components (Paragraph,
-// fields, tables) must stay full-width, so they default to no alignment; the
-// Section's `align` (justify-items) would otherwise shrink them to their content.
-function componentHasNaturalWidth(component, category) {
-  // Both content-sized and fixed-width controls (e.g. Icon Button) don't stretch,
-  // so they should be centered rather than pinned to the start.
-  const width = mergeAnatomySpec(component, category).sizing.width
-  return width === 'Content-sized' || width === 'Fixed'
-}
-
-// Default display alignment for a component: center natural-width controls, leave
-// flexible components full-width (overridable either way via the Display tab).
-function defaultDisplayAlign(component, category) {
-  return componentHasNaturalWidth(component, category) ? 'center' : ''
-}
-
-function defaultDisplayConfig(component, category) {
+function defaultDisplayConfig() {
   return {
-    align: defaultDisplayAlign(component, category),
+    align: 'center',
     inverse: false,
     containerQuery: 'auto',
     viewport: 'fit',
@@ -3228,7 +3211,7 @@ function ComponentConfigureSurface({
       ) : (
         <Section
           align={displayConfig.align}
-          padding={component.id === 'button' || component.id === 'split-button' || component.id === 'card' ? 'sm' : 'none'}
+          padding="sm"
           inverse={displayConfig.inverse}
           gap="lg"
           borderSize={component.id === 'card' ? undefined : displayConfig.borderSize}
@@ -3320,7 +3303,7 @@ export function ComponentDetailPage({ catalog = componentsCatalog, component, ca
   // Per-property helper text under each control. Off by default; toggled from the
   // config panel footer and shared with every control via ConfigHelpContext.
   const [showHelp, setShowHelp] = useState(false)
-  const [displayConfig, setDisplayConfig] = useState(() => defaultDisplayConfig(component, category))
+  const [displayConfig, setDisplayConfig] = useState(() => defaultDisplayConfig())
   const [asideNode, setAsideNode] = useState(null)
   const wasExamplePage = useRef(isExamplePage)
   const statusKey = catalog.statusOf(component.id)
@@ -3337,7 +3320,7 @@ export function ComponentDetailPage({ catalog = componentsCatalog, component, ca
     setViewAs('react')
     // Re-apply the per-component display alignment default (center for
     // natural-width components, none for flexible ones) on navigation.
-    setDisplayConfig(defaultDisplayConfig(component, category))
+    setDisplayConfig(defaultDisplayConfig())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [component.id, component.title, category.icon])
 
@@ -3352,7 +3335,7 @@ export function ComponentDetailPage({ catalog = componentsCatalog, component, ca
   useEffect(() => {
     if (wasExamplePage.current && !isExamplePage) {
       setConfig(detail.getDefaultConfig(component, category))
-      setDisplayConfig(defaultDisplayConfig(component, category))
+      setDisplayConfig(defaultDisplayConfig())
     }
     wasExamplePage.current = isExamplePage
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3418,7 +3401,7 @@ export function ComponentDetailPage({ catalog = componentsCatalog, component, ca
       return
     }
     setConfig(detail.getDefaultConfig(component, category))
-    setDisplayConfig(defaultDisplayConfig(component, category))
+    setDisplayConfig(defaultDisplayConfig())
   }
 
   // Mount the configuration panel into the PageLayout aside slot (right rail).

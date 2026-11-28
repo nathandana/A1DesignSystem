@@ -1,0 +1,42 @@
+.a1-template {
+  min-inline-size: 0;
+  background: var(--semantic-color-surface-page);
+  color: var(--semantic-color-text-default);
+}
+.a1-template a:not(.a1-button) { color: inherit; }
+.a1-template__footer {
+  padding: var(--base-spacing-24) var(--base-spacing-32);
+  border-block-end: var(--component-card-border-width) solid var(--semantic-color-border-subtle);
+}
+.a1-template__footer { border-block-start: var(--component-card-border-width) solid var(--semantic-color-border-subtle); }
+.a1-template a:focus-visible { outline: var(--component-field-focus-ring-width) solid var(--component-field-focus-ring-color); outline-offset: var(--base-spacing-2); }
+.a1-template__center { text-align: center; }
+.a1-template__accent { color: var(--semantic-color-text-accent); }
+.a1-template--agency, .a1-template--market { background: var(--semantic-color-surface-panel); }
+.a1-template__announcement { background: var(--semantic-color-text-default); color: var(--semantic-color-surface-page); text-align: center; padding: var(--base-spacing-8); }
+.a1-template__chart { block-size: var(--base-spacing-128); color: var(--semantic-color-text-accent); border-block-end: var(--component-card-border-width) solid var(--semantic-color-border-subtle); }
+.a1-template__chart svg { inline-size: 100%; block-size: 100%; }
+.a1-template__table-wrap { overflow-x: auto; }
+.a1-template__table-wrap table { width: 100%; border-collapse: collapse; text-align: start; }
+.a1-template__table-wrap :is(th, td) { text-align: start; padding: var(--base-spacing-12); border-block-end: var(--component-card-border-width) solid var(--semantic-color-border-subtle); }
+
+/* Full-width, image-led promotions and the paired tiles share the same A1 spacing. */
+.a1-showcase__copy { padding: var(--base-spacing-64) var(--base-spacing-24) var(--base-spacing-32); text-align: center; }
+.a1-showcase__grid { padding-inline: var(--base-spacing-12); }
+
+
+/* Limit line length over wide photographic hero backgrounds. */
+.a1-service-template__hero-copy { max-inline-size: var(--base-content-width-sm); }
+
+/* The action remains available in the mobile navigation. */
+@media (--bp-sm-down) {
+  .a1-template-header .a1-top-header__end-content { display: none; }
+}
+
+/* Keep the desktop tree below the documentation header as the page scrolls. */
+@media (--bp-lg-up) {
+  .a1-template--documentation .a1-page-layout__sidebar .a1-side-nav {
+    top: var(--component-top-header-height);
+    height: calc(100vh - var(--component-top-header-height));
+  }
+}

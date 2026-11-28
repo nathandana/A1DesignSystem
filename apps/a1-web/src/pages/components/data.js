@@ -1,3 +1,4 @@
+import bannerPatternRules from '../../../../../system/rules/banner-patterns.yaml?raw'
 import buttonRules from '../../../../../system/rules/button.yaml?raw'
 import actionTileRules from '../../../../../system/rules/action-tile.yaml?raw'
 import chipRules from '../../../../../system/rules/chip.yaml?raw'
@@ -754,6 +755,7 @@ export const COMPONENT_RELATED = {
 }
 
 export const ruleSourceFiles = [
+  { file: 'system/rules/banner-patterns.yaml', raw: bannerPatternRules },
   { file: 'system/rules/custom-block.yaml', raw: customBlockRules },
   { file: 'system/rules/button.yaml', raw: buttonRules },
   { file: 'system/rules/action-tile.yaml', raw: actionTileRules },

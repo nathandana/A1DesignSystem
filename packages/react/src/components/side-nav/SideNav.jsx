@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, forwardRef, useCallback, useContext, useEffect, useRef, useState } from "react";
 import "./scrim.css";
 import "./side-nav.css";
 import { Icon } from "../icon/Icon.jsx";
@@ -133,14 +133,20 @@ export function SideNavGroup({ icon, label, defaultOpen = false, open: controlle
  * @param {"start"|"end"} [props.placement="start"] - Side of the viewport/layout where the nav appears
  * @param {string} [props.className]
  */
-export function SideNav({
+export const SideNav = forwardRef(function SideNav({
   header, footer, children,
   open = false, onClose,
   collapsed: controlledCollapsed, defaultCollapsed = false, onCollapsedChange,
   collapseButtonPlacement = "header",
   placement = "start",
   className = "", ...props
-}) {
+}, forwardedRef) {
+  const navRef = useRef(null);
+  const setNavRef = useCallback((node) => {
+    navRef.current = node;
+    if (typeof forwardedRef === "function") forwardedRef(node);
+    else if (forwardedRef) forwardedRef.current = node;
+  }, [forwardedRef]);
   const isCollapsedControlled = controlledCollapsed !== undefined;
   const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed);
   const isCollapsed = isCollapsedControlled ? controlledCollapsed : internalCollapsed;
@@ -158,8 +164,9 @@ export function SideNav({
   useEffect(() => {
     if (!open) return;
     const handler = (e) => { if (e.key === "Escape") onClose?.(); };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
+    const doc = navRef.current?.ownerDocument ?? document;
+    doc.addEventListener("keydown", handler);
+    return () => doc.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
   const resolvedHeader = typeof header === "function" ? header(isCollapsed) : header;
@@ -185,7 +192,7 @@ export function SideNav({
         aria-hidden="true"
         onClick={onClose}
       />
-      <nav className={navClasses} {...props}>
+      <nav ref={setNavRef} className={navClasses} {...props}>
         {/* Header row: logo/content + inline close or collapse button */}
         <div className="a1-side-nav__header-row">
           {resolvedHeader && (
@@ -227,4 +234,4 @@ export function SideNav({
       </nav>
     </>
   );
-}
+});

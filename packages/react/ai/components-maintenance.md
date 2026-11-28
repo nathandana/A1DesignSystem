@@ -1,5 +1,361 @@
 # A1 Design System — Component Maintenance Log
 
+- 2026-11-27: TopHeader selected flyout parents use action foreground and matching selected backgrounds in all interaction states.
+
+- 2026-11-27: Integrated the A1-2745 SplitBanner and BackgroundBanner patterns, Section image/surface behavior, Canvas keyboard panning, and embedded navigation fixes from the Labs worktree.
+
+- 2026-11-27: Calendar switches paginated navigation to icon buttons at constrained widths to prevent label wrapping and fills centered grid tracks to keep controls accessible.
+
+## 2026-11-27 — Activity content width
+
+Labs 0.90.5 aligns the Activity introduction, event articles and footer to the
+same sm content width. EventStream supports unnumbered article entries, removing
+native list indentation on this page. Shell accepts footerContentWidth and footerPadding; other
+consumers retain their existing defaults. Snippet and guidance match. No custom
+CSS or shared component API changes.
+
+- 2026-11-27: Calendar adds `getDayIndicator` for labeled date markers.
+
+## 2026-11-27 — Account settings tree panel
+
+Labs 0.90.3 shares a local TreeWorkspace composition between master-detail and
+Account and settings. Profile, Notifications and Privacy use a left SideNav
+TreeMenu and a constrained form region. Mobile selection, Escape, inert state
+and focus restoration share the existing behavior. Layout snippets and guidance
+match. No shared component API changes or custom CSS.
+
+## 2026-11-27 — Master-detail tree panel
+
+Labs 0.90.2 replaces the record-list Card with TreeMenu in a PageLayout SideNav
+panel. Controlled selection updates the detail summary; native tree keyboard
+behavior and SideNav mobile overlay provide navigation. The template handles
+preview-document Escape, focus restoration and closed-panel inert state. The
+workspace omits the footer and keeps the two supporting Cards. Snippet and
+guidance match. No shared API changes or custom CSS.
+
+## 2026-11-27 — Mobile comparison cards
+
+Labs 0.90.1 uses stacked A1 Cards at xs/sm, with plan descriptions, prices,
+current-plan badges, expandable feature lists and full-width actions. The
+preview owner window supplies the sm breakpoint; billing and plan selection
+persist between cards and the md+ matrix. Layout guidance and snippets reflect
+both presentations. No custom CSS or shared API changes.
+
+## 2026-11-27 — Pricing comparison reference
+
+Labs 0.90.0 replaces the simple comparison DataTable with a native pricing
+matrix: four plan headers, eleven feature rows, current-plan highlight and
+local billing/selection. A1 components provide typography and controls. The
+user authorized scoped token-based CSS for table geometry, aligned headers,
+badge placement, horizontal overflow containment and sticky feature labels.
+Focused checks cover billing, selection and mobile scrolling. No shared API changes.
+
+## 2026-11-27 — Master-detail reference layout
+
+Labs 0.89.1 follows the supplied master-detail reference with a left record-list
+Card, default selected record, right-side summary and two supporting Cards. Uses
+a 1:3 A1 Grid at lg with existing mobile list/detail view behavior. Focused checks
+cover selection and phone Back navigation. Snippet matches. No custom CSS.
+
+## 2026-11-27 — Expanded searchable Data table template
+
+Labs 0.89.0 adds 100 shared visit records to the Data table template and enables
+A1 DataTable’s built-in search and status/location filters through column flags.
+Adds location and sortable visitor counts, retaining all matching rows without
+pagination. Dashboard keeps its six-row summary. Shared visits generation has
+stable IDs, deterministic size prefixes and complete booking fields, covered by
+sample-data tests. Focused browser coverage checks combined search/filter behavior.
+No custom CSS or shared component changes.
+
+## 2026-11-27 — Original API Gateway example
+
+Labs 0.88.1 replaces the adapted queue with the source API Gateway / Incident
+Recovery example from a1-web: original copy, 1:4 layout, latency bars, card/status
+badge tones, recovery target and simulated incident cycle. The original 18-point
+window updates every 1.2 seconds. A focused clock-driven check verifies degraded,
+incident and recovery states. No custom CSS or shared component changes.
+
+## 2026-11-27 — Live queue chart and reference layout
+
+Labs 0.88.0 uses A1’s chart title/description, Tickets series and main-column
+placement for Queue by status. Local simulated values update every three seconds
+with Pause/Resume, live state and update counter. Reduced-motion sessions begin
+paused and preference changes can pause updates. Regression coverage verifies
+updates, pause and resume. No custom CSS or shared component changes.
+
+## 2026-11-27 — Dashboard per-row tones example
+
+Labs 0.87.0 adds a Queue by status Card based on a1-web’s Per-row tones example.
+A1 BarChart uses the six source data rows’ tone values (neutral/info/accent/warn/
+error/success), retaining categorical labels and tooltips. The snippet marks the
+new chart area. No custom CSS or shared component changes.
+
+## 2026-11-27 — Single recent activity card
+
+Labs 0.86.5 combines dashboard recent activity in one Card, including its heading,
+with two A1 Dividers between the three unnumbered entries. Other event streams
+retain their ordered presentation. Layout snippet matches. No custom CSS.
+
+## 2026-11-27 — Visits market-card composition
+
+Labs 0.86.4 adapts a1-web’s CryptoMarketCards example for Visits this week:
+A1 LineChart, change badges, location rows and StatusBar meters inside Card.
+Removes the old custom chart SVG. Dashboard activity uses unnumbered article
+Cards instead of numbered list items; other event streams remain ordered.
+Layout snippets match. No custom CSS or shared component changes.
+
+## 2026-11-27 — Dashboard Stat and activity cards
+
+Labs 0.86.3 uses A1 Stat inside dashboard metric Cards and individual Cards for
+recent activity. Shared RecordsTable shows all six bookings without search or
+pagination, in both Dashboard and Data table layouts. Snippets match. No custom
+CSS or shared component changes.
+
+## 2026-11-27 — Documentation inline navigation toggle
+
+Labs 0.86.2 places the documentation overlay navigation toggle and h1 in one
+A1 Stack row, with the description below. Existing open/Escape focus behavior
+is preserved. No custom CSS or shared component changes.
+
+## 2026-11-27 — Mobile PageNav heading offset
+
+Labs 0.86.1 fixes linked headings hiding under the fixed mobile PageNav bar.
+PageNav measures the bar’s bottom edge, offsets its target scroll position and
+uses that offset in active-section tracking. It scrolls the target viewport
+directly. Focused regression coverage checks XS and SM heading visibility.
+No custom CSS or API changes.
+
+## 2026-11-27 — Documentation configuration panel
+
+Labs 0.86.0 replaces the documentation example’s right contents list with
+Document settings: alignment ToolbarGroup, reading-width ChoiceGroup tiles,
+and Switches for code and response examples. Changes apply locally via A1
+text alignment and Section width props plus conditional content. The mobile sheet shares the tools/state;
+left SideNav retains anchor navigation. Layout-only snippet labels match.
+No custom CSS or shared component changes.
+
+## 2026-11-27 — PageNav active-section scrolling fix
+
+Labs 0.85.8 fixes stale article contents highlighting. PageNav now uses section
+positions within the actual scroll viewport, replacing percentage observer
+margins that could collapse the reading region on wide screens. Updates on
+scroll/resize and selects the last section at the end. The regression check
+scrolls through multiple desktop sections and both directions on mobile.
+No API or custom CSS changes.
+
+## 2026-11-27 — FAQ question spacing
+
+Labs 0.85.7 wraps each topic’s accordions in Stack gap 0, removing inter-question
+space while retaining topic spacing. The snippet matches. No custom CSS.
+
+## 2026-11-27 — Documentation center-only anchor scrolling
+
+Labs 0.85.6 scrolls the viewport-height template’s main-scroll panel directly
+instead of calling scrollIntoView on its targets. This preserves the header,
+right rail and surrounding iframe position. Focus still moves with preventScroll.
+The documentation browser check covers these positions and mobile contents.
+No custom CSS or shared component changes.
+
+## 2026-11-27 — Rich-media article width
+
+Labs 0.85.5 widens the rich-media article text Section from xs to sm content
+width and updates its layout snippet. No custom CSS or shared component changes.
+
+## 2026-11-27 — Article sidebar cards and grid spacing
+
+Labs 0.85.4 wraps all four article sidebar groups in A1 Cards and increases the
+article/sidebar Grid gap from lg to xxl (two sizes). The layout-only snippet
+includes the cards and updated gap. No custom CSS or shared component changes.
+
+## 2026-11-27 — Article PageNav and embedded-document support
+
+Labs 0.85.3 uses A1 PageNav to the right of the article (9:3 at lg), replacing
+custom desktop contents and mobile accordion navigation. The snippet matches.
+PageNav now resolves sections, scroll parents, listeners and IntersectionObserver
+from its own document/window so preview navigation/progress works. Stories
+describe the behavior; a focused browser test covers desktop keyboard activation,
+reading progress and mobile navigation. No API or CSS changes.
+
+## 2026-11-27 — Expanded editorial content
+
+Labs 0.85.2 fills all six editorial layouts with longer examples: six article
+chapters, extended supporting resources, additional rich-media figures/quotes,
+seven documentation sections and 18 FAQs. Contents navigation stays synchronized.
+Uses existing A1 components; no custom CSS or shared component changes.
+
+## 2026-11-27 — Card form section surface correction
+
+Labs 0.85.1 changes the card form’s parent Section from page to raised surface,
+so selecting the variant visibly changes the surrounding background. The code
+snippet matches. Uses the existing Section prop and theme tokens; no custom CSS.
+
+## 2026-11-27 — Short form card variant
+
+Labs 0.85.0 adds Short form in a card alongside the original Short form. The
+complete form and submit action sit inside Card; the introduction stays above.
+Section uses the semantic page surface behind the lighter card. The catalog now
+has 57 layouts, including eight form layouts, with matching layout-only code.
+No custom CSS or shared component changes.
+
+## 2026-11-27 — Form layouts and all template breakpoints
+
+Labs 0.84.0 narrows Long form from md to xs and uses DateField’s natural width.
+Multi-column adds phone/address fields and ButtonContainer submit/reset actions.
+Contextual guidance switches between a side Card and a collapsed Accordion above
+the form using the preview’s sm.max query, preserving entered values. All template
+configurators expose XS–XL; template SM previews use the 640px token boundary.
+Layout snippets reflect the changes. No custom CSS or shared component changes.
+
+## 2026-11-27 — Template eyebrow removal
+
+Labs 0.83.8 removes eyebrow labels from shared template introductions, the
+Page layouts article and search result cards. Functional progress, bylines and
+event metadata remain. No custom CSS or shared component API changes.
+
+## 2026-11-27 — Template code dialog
+
+Labs 0.83.7 adds Show code to every template page’s right panel and mobile
+configuration sheet. The preview workspace no longer includes a code section;
+an A1 Dialog presents the current layout snippet with copying and standard
+close/Escape behavior. No custom CSS or shared component changes.
+
+## 2026-11-27 — Layout-only template snippets
+
+Labs 0.83.6 shares structural A1 JSX with inline content-area comments across
+all nine template pages. Snippets omit demo content, state, event handlers,
+CSS and assets. The original playground resolves its selected section props
+and responsive grid spans into the snippet. Removes stylesheet/photo downloads
+from code sections. Live examples remain populated and interactive. No CSS added.
+
+## 2026-11-27 — Downtracker-style form navigation
+
+Labs 0.83.5 follows the Downtracker onboarding reference: centered StepTracker
+inside StickyActions, above a large filling primary action and square Back
+IconButton from step two onward. Next actions name their destination. Native
+validation and five-step state preservation remain intact. No custom CSS or
+shared component changes.
+
+## 2026-11-27 — Template information panel
+
+Labs 0.83.4 places the selected template title and description at the top of the
+configuration panel for all nine template pages. The preview column starts with
+the device frame; mobile uses the same configuration-sheet content. No CSS
+or shared component changes.
+
+## 2026-11-27 — Multi-step template Sticky Actions
+
+Labs 0.83.3 expands the booking example to five steps and uses A1 StickyActions
+for form navigation, with matching xs content width. StepTracker retains the
+one-based current position. The multi-step shell has no footer or dangling
+footer link; entered group/access details persist and appear in Review. No CSS
+or shared component changes.
+
+## 2026-11-27 — Shared component preview spacing
+
+A1 Web 0.39.1 uses small Section padding and centered display alignment for all
+framed component examples, matching Button. Step Tracker’s example configuration
+starts centered. Bare previews bypass the shared frame as before. No component
+API/default changes or CSS changes.
+
+## 2026-11-27 — Multi-step template Step Tracker
+
+Labs 0.83.2 replaces the multi-step booking form’s StatusBar with A1 StepTracker,
+using the one-based current step and total step count. Forward/back navigation
+and copied code stay synchronized. No CSS or shared component changes.
+
+## 2026-11-27 — Documentation template side panels
+
+Labs 0.83.1 gives the documentation template the Labs PageLayout/SideNav panel
+structure and a small-screen contents BottomSheet. The preview reads its own
+breakpoint tokens and restores navigation-trigger focus on Escape. The scoped
+right-rail CSS matches Labs using existing tokens; no shared component changes.
+
+## 2026-11-27 — Labs template categories
+
+Labs 0.83.0 adds eight category pages and 56 layouts from the supplied brief,
+while retaining the original Page layouts playground. The right panel contains
+layout tiles and Preview size only. Examples have local interactions and portable
+React/CSS source. Scoped layout/print CSS uses existing tokens; no shared A1
+component or token changes. See [Template categories](labs-template-categories.md).
+
+## 2026-11-27 — Labs page layout tiles
+
+Labs 0.82.4 uses two-column A1 ChoiceGroup tiles with icons and visible labels
+for the page layout selector. No CSS or shared component changes.
+
+## 2026-11-27 — Labs Section gap scope
+
+Labs 0.82.3 limits the page template gap control to the main Section. Grid
+gutters, nested Sections and article/card Stacks no longer receive that value.
+The preview and copied source share this behavior. No CSS changes.
+
+## 2026-11-27 — Shared Section size controls
+
+Labs 0.82.2 and the A1 Web Section configurator share `SectionSizeControl`,
+including compact/subtle Slider presentation, ordered size stops and the
+unset stop. Labs maps unset width to full width and unset gap to zero across
+its Grid and content Stack. No CSS or public component API changes.
+
+## 2026-11-27 — Labs header navigation order
+
+Labs 0.82.1 moves Templates after Experiments in the shared desktop/mobile
+header. Routine Labs checks stay lightweight per user preference. No CSS or
+shared component changes.
+
+## 2026-11-27 — Fraction-based Labs template grids
+
+Labs 0.82.0 adds reduced-fraction presets for two- and three-column templates,
+including sidebars, with per-layout state and matching exported configuration.
+Existing Grid columns and GridItem spans implement the proportions; responsive
+span resets preserve stacking. Browser coverage checks all 12 presets, grid
+geometry, mobile behavior and clipboard output. No shared API, CSS or token
+changes. See [Page layouts](labs-page-layouts.md).
+
+## 2026-11-27 — Configurable Labs page template content
+
+Labs 0.81.0 adds gap/contentWidth controls and independent article/cards content
+for each column. One portable PageTemplate replaces the duplicated template
+files; snippets use its source with current configuration and downloadable local
+photos. Reuses A1 layouts, typography, Blockquote, Figure and Card without shared
+API, token or CSS changes. See [Page layouts](labs-page-layouts.md).
+
+## 2026-11-27 — A1 header and footer in Labs page templates
+
+Labs 0.80.1 uses TopHeader and the A1 footer composition in all five page layout
+templates. Section links work in the device preview and exported source, with
+focusable destinations and no nested Labs navigation. TopHeader now reads its
+owner document for responsive mode, mobile dismissal, scroll locking and Escape
+focus restoration, fixing phone previews within desktop hosts. A Storybook
+embedded-phone example covers the context. No API, CSS or token changes. See [the template contract](labs-page-layouts.md).
+
+## 2026-11-27 — Separate Labs Templates navigation
+
+Labs 0.80.0 places Templates before Experiments in the main header and workspace
+tree. Its `/templates` gallery and menu own Page layouts, while sitewide search
+keeps both collections. Existing detail addresses remain valid. No shared
+component, CSS or token changes. See [Labs home](labs-home.md#templates-navigation).
+
+## 2026-11-27 — Labs page layout templates
+
+Labs 0.79.0 adds five standalone page templates with a single-column default,
+responsive device previews and snippets imported from each rendered source file.
+Reuses existing A1 components; no shared API, CSS or token changes.
+See [Page layout templates](labs-page-layouts.md).
+
+## 2026-11-02 — Supabase timeout and RPC schema drift (A1-2805)
+
+The supplied expanded timeout identifies `backlog_items` ordered by number/id with LIMIT/OFFSET. The cloud backend now reads 100 rows at a time using the existing unique number index as a descending cursor, and throws structured errors instead of returning an empty list on failure. BacklogProvider retains its last complete snapshot, exposes an error state, invalidates stale auth requests, and only seeds from a successfully loaded snapshot for the current user. The shared local BacklogLoadError composition uses A1 Banner, Stack, Paragraph and Button on the board and ticket page; it adds no CSS or component APIs. Three new labels have English descriptions and all seven locale translations. Existing loading, alert and button behavior provide keyboard, focus, motion and touch-target defaults.
+
+Read-only production inspection found the seven-argument `a1_record_site_visit` RPC and no `visitor_context` column. The app already sends eight arguments. The existing pending `20260801_a1_site_visit_context.sql` migration now runs atomically and notifies PostgREST to reload its schema. `npm run check:a1-web:supabase` checks the exposed RPC/column contract without recording visits. Visit failures expose only operation, action, SQLSTATE/PostgREST code, HTTP status and Netlify request ID; raw database details, IPs and credentials are excluded. Timeouts no longer receive incorrect migration advice. Service regressions now run in the full web release gate.
+
+A1-2805 and A1-2806 should ship together: failed reads previously enabled duplicate seeding, while A1-2806 supplies cleanup and the database uniqueness guard. Production migrations remain unapplied for branch review. No timeout limits or access policies were relaxed. The reason the historical query exceeded its limit cannot be established from a SQL statement alone; bounded reads address its workload and failed-read recovery prevents the duplicate feedback loop.
+
+Verification: `A1_WEB_QA_PORT=4184 npm run release:a1-web:check` passed lint (one existing KitchenSink primary-button warning), 30 pattern tests, 18 JSON tests, 54 service tests, 49 main browser tests covering 291 routes, and 24 authenticated backlog/preview tests. The new backlog error state passed keyboard recovery, focused WCAG checks and overflow checks across core themes at xs–xl, plus Spanish and Arabic narrow-screen checks. A local PGlite/PostgreSQL rehearsal upgraded the legacy visit schema twice, preserved historical visits, merged new context, recorded end times and confirmed anonymous/authenticated direct access remains denied. The read-only production preflight correctly fails on the still-missing argument/column. Production load under the historical timeout conditions was not reproduced; applying migrations and hosted verification remain deployment steps. The Playwright main server port is now configurable to isolate worktree tests from an already-running preview; no baselines or thresholds were relaxed.
+
+## 2026-11-02 — SCE project roadmap
+
+Added an independent, read-only SCE AI-readiness roadmap with Overview, Timeline and Phases. The tokenized timeline provides zoom, week dividers and color-coded phase bars; all content and planning assumptions are maintained in code. See [SCE project workspace](sce-workspace.md#project-roadmap) for accessibility and limitations. No shared component or token API changed.
+
 ## 2026-11-01 — General starter prompt and canonical PageTitle placement rule
 
 Simplified the Design with A1 React prompt in all eight languages. The `page-title-flush-placement` rule now owns the existing placement requirement in `system/rules/page-title.yaml`, surfaced by the Rules editor, component rule panel and MCP. Starter prompts refer to shared rules instead of embedding component-specific instructions. No component behavior, CSS or tokens changed.

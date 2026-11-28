@@ -177,7 +177,7 @@ function PageContent({ project, page, pages, layoutDef, colorMode, resolvedColor
       ? combinePageIntoLayout(layoutDef, definition, { navItems, logoFallback: project.name ?? '' })
       : definition
   ), [definition, layoutDef, navItems, project.name])
-  const fallbackHeader = !layoutDef || !definitionContainsNodeType(layoutDef, 'TopHeader')
+  const fallbackHeader = !definitionContainsNodeType(composed, 'TopHeader')
 
   return (
     <ProjectThemeScope theme={project.theme} colorMode={colorMode} resolvedColorScheme={resolvedColorScheme}>

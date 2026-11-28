@@ -125,6 +125,7 @@ export function useFrameDocument(iframeEl, { print = false, colorMode, viewportH
         // Mirrors section.css (100svh / 90svh − header) and page-layout.css.
         pin.textContent = `
           .a1-section--height-screen { min-block-size: ${viewportHeight}px; }
+          .a1-template .a1-page-layout__sidebar .a1-side-nav { height: ${viewportHeight}px; }
           .a1-section--height-hero { min-block-size: calc(${viewportHeight * 0.9}px - var(--component-top-header-height)); }
           .a1-page-layout--viewport-height, .a1-page-layout--viewport-height .a1-page-layout__body,
           .a1-page-layout--viewport-height .a1-page-layout__main, .a1-page-layout--viewport-height .a1-page-layout__main-scroll { block-size: auto; overflow: visible; }

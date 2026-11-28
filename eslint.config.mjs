@@ -46,6 +46,8 @@ export default [
       '**/storybook-static/**', '**/coverage/**', 'packages/pure/dist/**',
       // Vendored / generated / tooling — not design-system UI code.
       '.design-sync/**', '.tools/**', 'packages/eslint-plugin-a1/**', 'scripts/**',
+      // SCE's git-ignored local workspace stores data and Figma runner snippets.
+      'apps/sce-hub/data/**',
       '**/*.min.js',
       // Out of scope for this gate (a follow-up): React Native (JSX in .js) needs its own
       // parser config; examples + other apps aren't the enforced surface yet.

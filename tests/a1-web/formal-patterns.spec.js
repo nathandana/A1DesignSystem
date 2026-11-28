@@ -30,14 +30,18 @@ test.beforeEach(async ({ context }) => {
 })
 
 async function readJson(page, type) {
-  return JSON.parse(await page.locator('textarea').evaluateAll((nodes, name) =>
-    nodes.map((node) => node.value).find((value) => value.includes(`"type": "${name}"`)), type))
+  const value = () => page.locator('textarea').evaluateAll((nodes, name) =>
+    nodes.map((node) => node.value).find((text) => text.includes(`"type": "${name}"`)), type)
+  await expect.poll(value).toBeTruthy()
+  return JSON.parse(await value())
 }
 
 test('formal pattern starters export area definitions without sample children', async ({ page }) => {
   for (const [slug, type, areas] of [
     ['page-title', 'PageTitle', ['meta', 'actions', 'content']],
     ['overview-card', 'OverviewCard', ['content', 'actions']],
+    ['split-banner', 'SplitBanner', ['content', 'actions']],
+    ['background-banner', 'BackgroundBanner', ['content', 'actions']],
   ]) {
     await page.goto(`/pattern-library/${slug}`)
     await page.getByRole('radio', { name: 'JSON', exact: true }).click()
@@ -231,5 +235,29 @@ test('long content wraps inside independently sized parents without widening the
     const link = await card.getByRole('link', { name: 'Billing history' }).boundingBox()
     const icon = await card.getByRole('button', { name: 'Account options' }).boundingBox()
     if (width <= 400) expect(Math.abs(link.x - icon.x)).toBeLessThan(1)
+  }
+})
+
+
+test('banner configurators retain authored content and action areas through JSON edits', async ({ page }) => {
+  for (const [slug, type] of [['split-banner', 'SplitBanner'], ['background-banner', 'BackgroundBanner']]) {
+    const node = {
+      id: 'banner', type, props: { title: 'A banner', headingAs: 'h2', contentAlign: 'center', sectionProps: { height: 'screen', radius: 'lg' } },
+      children: [
+        { id: 'banner-content', type: 'Slot', props: { area: 'content' }, children: [{ id: 'copy', type: 'Paragraph', content: { fallback: 'Extra context' } }] },
+        { id: 'banner-actions', type: 'Slot', props: { area: 'actions', zone: true }, children: [{ id: 'go', type: 'Button', props: { variant: 'primary' }, content: { fallback: 'Get started' } }] },
+      ],
+    }
+    await page.goto(`/pattern-library/${slug}?json=${encodeURIComponent(JSON.stringify(node))}`)
+    await expect(page.getByText('Extra context', { exact: true })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Updated banner')
+    await page.getByRole('radio', { name: 'JSON', exact: true }).click()
+    const output = await readJson(page, type)
+    expect(output.props.title).toBe('Updated banner')
+    expect(output.props.headingAs).toBe('h2')
+    expect(output.props.contentAlign).toBe('center')
+    expect(output.props.sectionProps).toEqual({ height: 'screen', radius: 'lg' })
+    expect(output.children[0].children[0]).toEqual(node.children[0].children[0])
+    expect(output.children[1].children[0]).toEqual(node.children[1].children[0])
   }
 })

@@ -2,6 +2,20 @@
 
 Generated from `system/patterns/*.json`. Edit those manifests, then run `npm run build:patterns`.
 
+## Background billboard
+
+Type: `BackgroundBanner` · Version: `1.0.0` · Status: experimental.
+
+A full-background image hero with a contrast scrim.
+
+| Area | Kind | Destination | Rules |
+| --- | --- | --- | --- |
+| Content (`content`) | open | `children` | Additional content below the introduction. |
+| Actions (`actions`) | zone | `actions` | Up to 4 buttons, split buttons, links, icon buttons, button groups, toolbars or segmented controls. One primary button, shown last. |
+
+
+Props schema and examples: [background-banner.json](../../../system/patterns/background-banner.json).
+
 ## Navigation tree
 
 Type: `NavigationTree` · Version: `1.0.0` · Status: experimental.
@@ -56,6 +70,20 @@ The standard page heading band with metadata, actions and open content. PageTitl
 
 
 Props schema and examples: [page-title.json](../../../system/patterns/page-title.json).
+
+## Split billboard
+
+Type: `SplitBanner` · Version: `1.0.0` · Status: experimental.
+
+A responsive 50/50 text and image hero.
+
+| Area | Kind | Destination | Rules |
+| --- | --- | --- | --- |
+| Content (`content`) | open | `children` | Additional content below the introduction. |
+| Actions (`actions`) | zone | `actions` | Up to 4 buttons, split buttons, links, icon buttons, button groups, toolbars or segmented controls. One primary button, shown last. |
+
+
+Props schema and examples: [split-banner.json](../../../system/patterns/split-banner.json).
 
 ## Verification dialog
 

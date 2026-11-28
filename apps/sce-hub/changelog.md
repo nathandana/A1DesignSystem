@@ -2,6 +2,28 @@
 
 Tracks changes to the app’s code, features and interface only. Guideline decisions, metadata edits, uploads and other workspace actions do not belong here.
 
+## Unreleased
+
+- Replaced slide 21’s effort bars with a proposed phase Gantt chart, including calendar weeks and lead-effort estimates.
+
+- Added Labs-inspired section dividers, a categorized inverse slide, an evidence statement and a proposed-effort comparison to the planning presentation.
+
+- Full-screen presentations now show only the slide, with keyboard and swipe navigation.
+
+- Expanded the planning presentation to all 18 supplied slides, with categorized comparisons, process diagrams, a timeline, speaker notes and source briefs.
+
+- Added full-screen presentation mode with keyboard navigation and an exit control.
+
+- Added a private, five-slide placeholder planning presentation using the Labs slideshow, with speaker notes and keyboard navigation.
+
+- Added vertical week dividers to the roadmap timeline at both zoom levels.
+
+- Matched each phase's color across the roadmap timeline and phase details.
+
+- Added timeline zoom controls and calendar week ranges, based on an explicitly assumed project start date maintained in code.
+
+- Simplified the independent Project roadmap to three read-only views: Overview, Timeline and Phases. Roadmap content and dates are maintained in code; previously saved browser-local scenarios are no longer applied or changed.
+
 ## 0.1.1 — Oct. 31, 2026
 
 - Published to `sce.a1design.app` on Netlify with Supabase persistence.

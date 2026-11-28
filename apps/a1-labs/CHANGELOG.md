@@ -2,6 +2,331 @@
 
 ## Unreleased
 
+## 0.101.1 — Nov. 27, 2026
+
+- **Shopping details** uses Northstar product copy, local reviews and fulfillment information.
+- **Checkout flow** opens on the number-transfer step with an applied promotion and itemized order summary. The form and summary share the desktop width and stack on smaller screens.
+
+## 0.101.0 — Nov. 27, 2026
+
+- **Shopping details** adds an apparel product gallery, size and color selection, fulfillment choices and a local cart.
+
+## 0.100.0 — Nov. 27, 2026
+
+- **Checkout flow** — adds a responsive, interactive checkout template with an order summary and promotion code.
+
+## 0.99.0 — Nov. 27, 2026
+
+- **Line usage dashboard** — adds a headerless account dashboard with plan details, cycle metrics, usage controls and billing.
+
+## 0.98.1 — Nov. 27, 2026
+
+- **Templates** — removes numbers from gallery cards, navigation, search and page titles.
+
+## 0.98.0 — Nov. 27, 2026
+
+- **Template navigation** — gives each of the 90 categorized layouts its own page and preview image, groups all templates by purpose, and separates template navigation from experiment navigation. Existing links redirect to their new destinations.
+
+## 0.97.0 — Nov. 27, 2026
+
+- **Billboard studies** — adds split, background, editorial and feature billboard experiments with configurable layouts and section controls.
+- **Page templates** — brings in 33 numbered page examples, device and canvas previews, section variations and copyable page JSON.
+- **Documentation navigation** — adds a study of responsive navigation triggers.
+- **Category galleries** — adds category pages and integrates the imported work with the existing Templates gallery.
+
+## 0.96.0 — Nov. 27, 2026
+
+- **Feature overview** — adds a multi-section landing template based on A1 Web’s Figma plugin foundation page.
+
+## 0.95.0 — Nov. 27, 2026
+
+- **Gridded cards** — adds a responsive navigation-card template based on A1 Web’s Foundations page.
+
+## 0.94.3 — Nov. 27, 2026
+
+- **Dashboard templates** — uses the A1 PageTitle pattern for each dashboard heading and description.
+
+## 0.94.2 — Nov. 27, 2026
+
+- **Dashboard templates** — removes example disclaimers from dashboard content.
+
+## 0.94.1 — Nov. 27, 2026
+
+- **Dashboard templates** — varies the page compositions, introduces contrasting section surfaces and expands chart presentations to bar, line, area, pie, radial and funnel charts.
+
+## 0.94.0 — Nov. 27, 2026
+
+- **Dashboard templates** — adds 20 dashboard examples with responsive A1 metrics, charts, tables and local workspace controls. Revenue and traffic chart data follow the A1 Web chart examples.
+
+## 0.93.2 — Nov. 27, 2026
+
+- **Event templates** — varies heroes with inverse and accent split sections, centered editorial content and full-bleed photographic treatments.
+
+## 0.93.1 — Nov. 27, 2026
+
+- **Event templates** — narrows registration forms and replaces the multi-location selector with location tabs.
+
+## 0.93.0 — Nov. 27, 2026
+
+- **Event templates** — adds ten event landing examples to the template browser, with responsive previews, local registration, program tabs, FAQs and location selection.
+
+## 0.92.7 — Nov. 27, 2026
+
+- **Event landing** — adds a second section separator below the event details.
+
+## 0.92.6 — Nov. 27, 2026
+
+- **Event landing** — adds a shaped section separator between the introduction and event details.
+
+## 0.92.5 — Nov. 27, 2026
+
+- **Event landing** — uses a centered extra-small raised introduction with a top highlight gradient.
+
+## 0.92.4 — Nov. 27, 2026
+
+- **Event landing** — centers the introduction and calendar banner within a narrower accent-surface section.
+
+## 0.92.3 — Nov. 27, 2026
+
+- **Service update landing** — splits the centered hero title into a prominent heading and smaller supporting line.
+
+## 0.92.2 — Nov. 27, 2026
+
+- **Service update landing** — centers the inverse hero and follows A1 Web’s constrained, gradient-backed hero arrangement.
+
+## 0.92.1 — Nov. 27, 2026
+
+- **Service update landing** — uses an inverse introduction with display-sized heading and removes the hero image.
+
+## 0.92.0 — Nov. 27, 2026
+
+- **Landing and discovery** — replaces Category landing, Card directory and Split feature with service update, event and visitor information layouts using A1 system, calendar and inline banners.
+
+## 0.91.6 — Nov. 27, 2026
+
+- **Homepage** — adds an inverse billboard, expanded local knowledge content and statistics, ways to participate and a closing action.
+
+## 0.91.5 — Nov. 27, 2026
+
+- **Landing and discovery** — gives the homepage an action billboard and the hero landing page a display headline, prominent action and responsive media split.
+
+## 0.91.4 — Nov. 27, 2026
+
+- **Welcome and onboarding** — uses the multi-step form’s sticky progress tracker and large navigation buttons, with Back navigation and a Finish action.
+
+## 0.91.3 — Nov. 27, 2026
+
+- **Split-screen login** — extends both panels across the page body, including the right-hand surface to the page edge.
+
+## 0.91.2 — Nov. 27, 2026
+
+- **Split-screen login** — stretches both panels to fill their grid columns and match heights.
+
+## 0.91.1 — Nov. 27, 2026
+
+- **Login templates** — uses comfortable-sized email and password fields.
+
+## 0.91.0 — Nov. 27, 2026
+
+- **Login in a card** — adds a centered card on a raised section to the authentication templates.
+
+## 0.90.7 — Nov. 27, 2026
+
+- **Login templates** — uses a large Sign in button and a tertiary Forgot password action.
+
+## 0.90.6 — Nov. 27, 2026
+
+- **Calendar and schedule** — prevents selection of dates before today.
+
+## 0.90.5 — Nov. 27, 2026
+
+- **Calendar and schedule** — adds a Today navigation button and explicitly dims past dates.
+
+- **Activity content alignment** — applies the same sm content width to the introduction, activity entries and footer. Entries use unnumbered articles without browser list indentation. The layout snippet matches.
+
+## 0.90.4 — Nov. 27, 2026
+
+- **Calendar and schedule** — marks dates with scheduled visits and gives the calendar and agenda equal desktop widths.
+
+## 0.90.3 — Nov. 27, 2026
+
+- **Account settings tree panel** — uses the same left TreeMenu and SideNav workspace as master-detail for Profile, Notifications and Privacy. Back to settings opens the mobile panel; selection or Escape closes it and restores focus. Both templates share their navigation implementation.
+
+## 0.90.2 — Nov. 27, 2026
+
+- **Master-detail navigation panel** — replaces record buttons in a Card with A1 TreeMenu in a left SideNav panel. The viewport workspace retains the selected record and supporting Cards. On smaller screens, Back to bookings opens the panel; choosing a record or pressing Escape closes it.
+
+## 0.90.1 — Nov. 27, 2026
+
+- **Mobile plan comparison** — replaces the scrolling matrix at xs and sm with stacked plan cards, full-width actions and expandable feature details. Billing and current-plan selection persist when resizing; md and larger retain the matrix.
+
+## 0.90.0 — Nov. 27, 2026
+
+- **Plan comparison matrix** — follows the supplied reference with Personal, Pro, Team and Business plan headers, aligned prices/actions, yearly billing, a highlighted current-plan column and eleven feature rows. Billing and plan selection work locally. Phones scroll the matrix horizontally with sticky feature labels; scoped token-based CSS handles the table geometry. Layout-only code marks the header and feature areas.
+
+## 0.89.1 — Nov. 27, 2026
+
+- **Master-detail structure** — follows the supplied reference with a record-list Card on the left, the first record selected by default, a summary on the right and two supporting detail Cards. Selecting another record updates its summary and current-list treatment. Mobile retains separate list/detail views with Back navigation; the layout snippet reflects the composition.
+
+## 0.89.0 — Nov. 27, 2026
+
+- **Searchable booking table** — expands the Data table template to 100 bookings with built-in column search (reference, visit and contact), status/location filters, location and visitor columns, and sorting. All matching rows remain visible without pagination. The dashboard retains its six-row summary table.
+- **Shared visit records** — adds a deterministic visits dataset with the original six bookings as its stable prefix, supporting the standard Small/Medium/Large presets.
+
+## 0.88.1 — Nov. 27, 2026
+
+- **API Gateway example** — replaces the adapted queue with A1 Web’s API Gateway / Incident Recovery content and composition: live latency bars, Operational/Degraded/Incident badges, status-colored card and recovery target. Uses the original 18-point window and 1.2-second simulated incident/recovery cycle.
+
+## 0.88.0 — Nov. 27, 2026
+
+- **Live queue example** — brings the queue chart closer to A1’s example with its own chart title/description, Tickets series and compact placement below Visits in the main dashboard column. Simulated ticket counts update every three seconds, with a live indicator, update counter and Pause/Resume control. Reduced-motion sessions start paused.
+
+## 0.87.0 — Nov. 27, 2026
+
+- **Dashboard per-row tones** — adds a Queue by status Card using a1-web’s Per-row tones BarChart example. Six request stages supply their own neutral, info, accent, warn, error and success tones. The layout snippet includes the new card.
+
+## 0.86.5 — Nov. 27, 2026
+
+- **Recent activity card** — combines the dashboard’s activity heading and entries in one Card, with a Divider between each activity and no list numbering. The layout snippet matches.
+
+## 0.86.4 — Nov. 27, 2026
+
+- **Visits market-card composition** — adapts a1-web’s Crypto market cards for Visits this week, with a compact A1 LineChart, change badges, location rows and progress meters. Recent activity Cards no longer have list numbers.
+
+## 0.86.3 — Nov. 27, 2026
+
+- **Dashboard stats and activity** — uses A1 Stat inside each metric Card and gives each recent activity event its own Card.
+- **All booking rows** — removes search and pagination from the shared bookings table in Dashboard and Data table layouts, displaying all six records. Layout snippets match the simplified structure.
+
+## 0.86.2 — Nov. 27, 2026
+
+- **Documentation title toggle** — places the left-navigation icon button inline with the page title when the panel uses its overlay layout. The introductory description remains below the title row.
+
+## 0.86.1 — Nov. 27, 2026
+
+- **Mobile article navigation offset** — positions linked headings below the fixed PageNav bar using its measured bottom edge. Active-section tracking uses the same offset so the selected item remains synchronized with the visible heading.
+
+## 0.86.0 — Nov. 27, 2026
+
+- **Documentation configuration tools** — replaces the right-hand contents links with Document settings: an alignment toolbar, reading-width tiles, and switches for code and response examples. Controls update the document locally and move into the mobile settings sheet; left navigation still links to document sections.
+
+## 0.85.8 — Nov. 27, 2026
+
+- **Article contents tracking** — fixes PageNav’s active item when scrolling the article. Section positions now follow the scroll viewport rather than an intersection band that could collapse on wide screens; the last section becomes active at the end of the page.
+
+## 0.85.7 — Nov. 27, 2026
+
+- **FAQ accordion spacing** — removes the gap between questions within each topic using Stack gap 0. Topic-group spacing remains, and the layout snippet matches.
+
+## 0.85.6 — Nov. 27, 2026
+
+- **Documentation contents scrolling** — scrolls anchor targets within the center document panel directly, keeping the header, right panel and surrounding preview in place. Target focus still moves without scrolling ancestors; mobile contents navigation retains the same behavior.
+
+## 0.85.5 — Nov. 27, 2026
+
+- **Rich-media text width** — widens the article text region one step, from xs to sm content width, with a matching layout snippet.
+
+## 0.85.4 — Nov. 27, 2026
+
+- **Article sidebar cards** — places each of the four supporting groups in its own Card and increases the article/sidebar Grid gap two sizes, from lg to xxl. The layout snippet matches.
+
+## 0.85.3 — Nov. 27, 2026
+
+- **Article Page Nav** — replaces the article’s custom contents list with A1 PageNav to the right of the content in a 9:3 grid. The component supplies active-section tracking, reading progress and mobile pill navigation. Navigation resolves targets inside the preview document, and the layout snippet matches the new order.
+
+## 0.85.2 — Nov. 27, 2026
+
+- **Fuller editorial examples** — expands all six Content & editorial layouts: six substantial article sections, richer sidebar resources, additional rich-media figures and quotations, seven documentation sections with illustrative requests and responses, and 18 FAQs across five topics. Contents navigation follows the expanded sections.
+
+## 0.85.1 — Nov. 27, 2026
+
+- **Card form section background** — uses the raised neutral surface for Short form in a card. The previous page surface matched the existing background, so selecting the variant did not visibly change the parent Section. The layout snippet now uses the same surface.
+
+## 0.85.0 — Nov. 27, 2026
+
+- **Short form in a card** — adds a separate layout with the complete short form and submit action inside an A1 Card, against the darker page surface of its Section. The title and description stay above the card, and Show code includes the new layout structure.
+
+## 0.84.0 — Nov. 27, 2026
+
+- **Form template refinements** — narrows Long form from md to xs content width and uses a naturally sized A1 DateField. Multi-column form adds phone and address fields with a left-aligned ButtonContainer and secondary Reset action.
+- **Responsive contextual guidance** — shows guidance in a Card beside the form at md and above, or a collapsed Accordion above the form in single-column layouts. Entered values survive preview resizing.
+- **Every template breakpoint** — adds SM and XL to category preview controls. All templates offer XS–XL; the SM preview uses A1’s 640px breakpoint boundary rather than the shared 740px landscape-phone device.
+
+## 0.83.8 — Nov. 27, 2026
+
+- **Template headings without eyebrows** — removes eyebrow labels from template introductions, the Page layouts article and search result cards. Titles and descriptions lead each example directly.
+
+## 0.83.7 — Nov. 27, 2026
+
+- **Show template code on demand** — hides snippets from the preview workspace and adds Show code to the right panel on all template pages. The button opens a copyable layout snippet in an A1 dialog and is also available in the mobile configuration sheet.
+
+## 0.83.6 — Nov. 27, 2026
+
+- **Layout-only template snippets** — replaces full example source with concise A1 layout JSX and inline comments identifying content areas across all template pages. Playground snippets retain the selected section spacing, width and column proportions. Removes CSS and photo downloads from code sections; populated previews remain available.
+
+## 0.83.5 — Nov. 27, 2026
+
+- **Multi-step form navigation** — follows the Downtracker example: a centered Step Tracker inside Sticky Actions, above a large primary button that fills the available width and a square Back button from step two onward. Next buttons name the upcoming step; native validation and entered values remain intact.
+
+## 0.83.4 — Nov. 27, 2026
+
+- **Template information in the right panel** — moves the selected layout title and description above its configuration controls across the eight category pages and original Page layouts playground. The information moves with the controls into the mobile sheet.
+
+## 0.83.3 — Nov. 27, 2026
+
+- **Five-step form with Sticky Actions** — expands the example to Your details, Visit details, Your group, Access and support, and Review. A1 StepTracker follows the current page, and A1 StickyActions keeps Back, Continue and Submit at the bottom of the preview. The multi-step layout omits the footer and retains all entered values through navigation.
+
+## 0.83.2 — Nov. 27, 2026
+
+- **Multi-step form position** — uses A1 StepTracker for the current page, synchronized with Continue and Back. The current step name remains visible, and copied code includes the tracker.
+
+## 0.83.1 — Nov. 27, 2026
+
+- **Documentation side panels** — replaces the documentation grid with the Labs-style PageLayout shell: left SideNav, a separate right contents panel, independently scrolling content and an On this page bottom sheet on phones. Breakpoints use the preview viewport; links and Escape preserve keyboard focus.
+
+## 0.83.0 — Nov. 27, 2026
+
+- **Eight template categories** — adds Content & editorial, Landing & discovery, Search & results, Forms & transactions, Authentication & onboarding, Application & data, Panels & workspaces, and Utility & system. The original Page layouts page remains available.
+- **56 populated layouts** — adds appropriate example articles, place searches, booking forms, account flows, dashboards, workspaces and system states, with local interactions and copyable React/CSS. Photos and stylesheet downloads accompany each example.
+- **Focused configuration** — new category pages expose only layout tiles and Preview size in the right panel, with shared mobile configuration behavior.
+- **Gallery and documentation** — includes eight captured previews, searchable navigation entries and a reusable template catalog contract.
+
+## 0.82.4 — Nov. 27, 2026
+
+- **Page layout tiles** — presents the five layouts as a two-column A1 ChoiceGroup with layout icons and visible labels. Selection retains native radio semantics.
+
+## 0.82.3 — Nov. 27, 2026
+
+- **Section-only gap** — the gap control now updates only the main Section. Column gutters and article/card spacing retain their own values in the preview and copied template.
+
+## 0.82.2 — Nov. 27, 2026
+
+- **A1 Section controls** — shares the Section configurator’s compact, subtle sliders for gap and content width. The first stop clears the gap or width constraint; preview and copied code retain the selected values.
+
+## 0.82.1 — Nov. 27, 2026
+
+- **Header navigation order** — places Templates immediately after Experiments in the shared desktop and mobile top navigation.
+
+## 0.82.0 — Nov. 27, 2026
+
+- **Fraction-based column proportions** — adds five two-column splits using halves, thirds and quarters, plus seven three-column splits using thirds, halves, quarters and sixths. The control appears for every multi-column layout, including sidebars. Each layout remembers its choice, responsive stacking stays intact and copied code includes the selected proportions.
+
+## 0.81.0 — Nov. 27, 2026
+
+- **Configurable page template content** — adds Section gap (XS–XL) and content width (XS–2XL or full width) controls. Each column independently shows an example article with headings, body text, a blockquote and captioned photographs, or three populated A1 cards. Choices survive layout changes and mobile configuration. Copied React code reflects the current layout, spacing, width and column content; photo downloads accompany the snippet.
+
+## 0.80.1 — Nov. 27, 2026
+
+- **A1 page template header and footer** — replaces the placeholder header in all five layouts with TopHeader, including section navigation and its mobile menu. The PageLayout footer now uses A1 Section, Stack, Paragraph and Link for copyright and Back to top. Preview section links scroll and focus their destination without loading Labs inside the iframe; copied code uses native fragment links. Shared TopHeader now reads its own viewport so phone menus stay open inside desktop previews.
+
+## 0.80.0 — Nov. 27, 2026
+
+- **Separate Templates navigation** — puts Templates before Experiments in the desktop and mobile main menus and at the top of the workspace tree. Page layouts moves into Templates, with its own gallery at `/templates`; the Experiments menu and gallery exclude templates. Sitewide search still finds both, and existing template links keep working.
+
+## 0.79.0 — Nov. 27, 2026
+
+- **Page layouts** — adds five responsive page templates: Single column (the default), Two columns, Three columns, Left sidebar and Right sidebar. Each has a device preview and copyable React code taken directly from the rendered template source. Existing A1 components provide all layout, styling and controls.
+
 ## 0.78.1 — Oct. 30, 2026
 
 - **Shorter hover treatment label** — renames Hover matches selection (pause after click) to Pause after click. Behavior is unchanged.

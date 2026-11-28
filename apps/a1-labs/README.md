@@ -82,7 +82,7 @@ tokens to exist. After token or theme changes, follow the repository workflow:
 
 ## Explore experiments
 
-The home page is a vertically scrolling gallery, newest experiments first. A1 Grid
+The home page is a vertically scrolling experiment gallery, newest experiments first. The separate `/templates` gallery uses the same layout and sorting. A1 Grid
 uses one column at xs (through 480px), two at sm/md (481–1024px), three at lg
 (1025–1440px), and four at xl (1441px and up). Cards fit the available width;
 there is no canvas, horizontal panning or drag gesture.
@@ -110,7 +110,7 @@ on the left, the experiment in the center and configuration on the right. The
 tree becomes an overlay at 1024 px and below. Configuration moves into a
 resizable bottom sheet at 640 px and below, using the shared A1 breakpoints.
 
-The tree groups experiments into **AI**, **Page loading**, **Controls and
+The tree pins **Templates** first, then groups experiments into **AI**, **Page loading**, **Controls and
 interaction**, **Layout and surfaces**, **Forms**, and **Data and visualization**. It opens
 the current experiment’s group by default. Click a group or use the arrow keys
 to expand/collapse it. Search uses the same title, description, category, type and keyword matcher as
@@ -1053,7 +1053,7 @@ functional form/status content remain in their appropriate panels.
 
 ## Experiments header menu
 
-The shared header’s Experiments menu follows A1 Web’s Components menu: a search
+The shared header starts with **Experiments**, followed by **Templates**, linking to its own gallery at `/templates` and Page layouts. Templates are separate from the Experiments gallery and menu, while sitewide search includes both. The Experiments menu follows A1 Web’s Components menu: a search
 field, All experiments gallery link, and alphabetical categories with every
 visible experiment. Search shows matching experiment links using the same
 vocabulary as the sidebar, including tags such as Drag. Enter opens the first
@@ -1075,3 +1075,145 @@ controls use a settled selection so the static preview stays clear.
 The reusable `HoverToolbar` accepts `treatment` (`current`, `none`, `distinct`, `off-only`, `distinct-off-only`, `match-active`) plus A1 Toolbar props and children. See the [hover study contract](../../packages/react/ai/labs-toolbar-group.md) for scope and validation. Refresh its gallery image with `npm run capture:previews --workspace=a1-labs -- http://127.0.0.1:5187 --toolbar-group-only`.
 
 `HoverCheckboxGroup` accepts the same treatment plus controlled A1 CheckboxGroup props (`value`, `onChange`, `options` and standard field props). Both wrappers share the click-pause hook; checkbox label clicks count as activation, and the pause lasts until the pointer leaves the whole row.
+
+## Page layouts
+
+[Page layouts](http://127.0.0.1:5187/templates/page-layouts) starts with a single
+column and offers two columns, three columns and left/right sidebars. Gap and
+content width use the shared A1 Section configurator sliders. Choose layouts
+from a two-column grid of labeled A1 tiles with layout icons. Each
+standalone React template includes A1 TopHeader, a page title, content and a
+footer composed from A1 Section, Stack, Paragraph and Link in the PageLayout
+footer slot. Section navigation, the mobile menu and Back to top work in the preview.
+Choose a device to inspect responsive behavior. Show code in the right panel
+opens a dialog that copies only layout JSX with the selected section settings and responsive column spans.
+Inline comments mark the areas for your content.
+Choose Gap (none or XS–XL), Content width (XS–2XL or full width), and Example article or
+Cards independently for each column. Gap adjusts only the main Section; column
+gutters and content spacing keep their own values. Choices survive layout and viewport changes.
+Multi-column layouts also offer Column proportions using familiar fractions:
+`1/2 | 1/2`, `2/3 | 1/3`, `3/4 | 1/4` and their reversals, plus three-column
+combinations. Each layout remembers its choice. Three-column proportions apply
+at lg and above; md keeps two equal columns and small screens stack.
+The article includes realistic prose, headings, a blockquote and two captioned
+photographs; Cards shows three populated A1 cards. Sample content stays in the
+preview. Two-column and sidebar
+layouts stack below md; three columns become two at md and three at lg.
+
+See [the template contract](../../packages/react/ai/labs-page-layouts.md).
+Refresh its gallery image with `npm run capture:previews --workspace=a1-labs -- http://127.0.0.1:5187 --page-layouts-only`.
+
+Check template header/footer navigation with `node --test apps/a1-labs/tests/page-layouts.browser.mjs` against the running Labs server.
+
+
+## Imported Labs studies
+
+The Billboards category includes split, background, editorial and feature studies. Templates also includes 33 numbered page examples with device and full-page canvas previews and copyable page JSON. Documentation navigation compares responsive triggers. See [Billboard patterns](../../packages/react/ai/labs-banner-patterns.md) and [Labs templates](../../packages/react/ai/labs-templates.md).
+
+## Categorized page templates
+
+Templates includes 93 individual categorized layout pages based on the supplied
+brief: Content & editorial (6), Landing & discovery (7), Search & results (8),
+Forms & transactions (10), Authentication & onboarding (7), Application & data
+(9), Panels & workspaces (7), and Utility & system (8), Events (10), and Dashboards (21).
+
+The Page layouts playground stays available. Each layout has its own route, gallery image, Preview size control and copyable code; the template gallery, menu and sidebar group pages by purpose. Appropriate Northstar sample
+content and local interactions appear in each preview. Copyable snippets contain
+only A1 layout JSX with inline comments marking content areas. Show code in the
+right panel (or mobile configuration sheet) opens the snippet in a dialog;
+snippets are hidden by default and omit sample
+content, behavior, CSS and assets. Their renderer modules are independent of Labs.
+
+See [the category contract](../../packages/react/ai/labs-template-categories.md).
+Run the focused smoke with `node --test apps/a1-labs/tests/template-categories.browser.mjs`.
+Capture category previews with `node apps/a1-labs/scripts/capture-previews.mjs http://127.0.0.1:5187 --template-categories-only`.
+
+The Documentation page uses the same side-panel structure as Labs: left
+SideNav, central document, right settings panel and a mobile settings BottomSheet.
+Left navigation links scroll only the center panel, keeping the header and side panels in place.
+
+The Multi-step form has five pages: Your details, Visit details, Your group,
+Access and support, and Review. Following the Downtracker example, A1 StickyActions
+holds a centered StepTracker above a large, filling primary button and a square
+Back button from step two onward. Next buttons name the upcoming step; Review
+shows Submit request. This layout has no page footer.
+
+All template pages place the selected layout title and description above the
+controls in the right panel (or the mobile configuration sheet).
+
+Template introductions and content cards omit eyebrow labels; headings lead the content.
+
+Form templates: Long form uses xs content width and a naturally sized DateField.
+Multi-column form includes phone and address fields, with left-aligned Submit and
+Reset actions. Contextual guidance is a side Card from md upward and a collapsed
+Accordion above the form at xs/sm. All template previews expose XS–XL; SM uses
+A1’s 640px breakpoint boundary.
+
+Short form in a card adds a second short-form option: the fields and submit button
+sit inside an A1 Card, with the introduction above and a stronger raised neutral section surface behind it.
+
+Content & editorial examples include six substantial article sections, extended
+sidebar resources, a rich-media article with four figures, seven documentation
+sections and 18 FAQs across five topics. Contents links follow the expanded text.
+
+Article with table of contents uses A1 PageNav on the right of the article in a
+9:3 grid, with reading progress and active-section tracking. On small screens it
+uses PageNav’s fixed pill navigation.
+
+Article with side column groups its supporting content into four Cards and uses
+a two-step larger Grid gap (`lg` to `xxl`).
+
+The Rich media article uses sm content width for its text region.
+
+FAQ questions have zero gap between accordions within each topic group.
+
+Article PageNav updates its active item as sections pass the viewport’s reading line, including the final section at the end of the page.
+
+The documentation’s Document settings panel demonstrates an alignment toolbar,
+reading-width tiles and switches for code/response examples. These tools update
+the document locally and retain their selections in the mobile settings sheet.
+
+On mobile, Article PageNav offsets linked sections below its fixed bar so headings remain visible.
+
+The documentation navigation toggle sits inline with the page title on overlay layouts.
+
+The application Dashboard uses A1 Stat inside metric Cards and one Card with dividers
+for recent activity. Its summary bookings table shows six records. The Data table layout shows 100
+bookings with built-in search, filters and sorting; neither table uses pagination.
+
+Dashboard’s Visits this week card follows a1-web’s Crypto market cards example:
+compact LineChart, change badges and location rows with StatusBar meters. Recent
+activity uses one unnumbered Card with dividers between entries.
+
+Dashboard also includes A1 Web’s API Gateway / Incident Recovery example with
+its original content, layout, 18 latency bars, status badge and Recovery target.
+Local simulated readings update every 1.2 seconds through operational, degraded
+and incident states before recovering.
+
+The Data table template uses the shared Medium visits dataset (100 bookings).
+A1 DataTable supplies search across reference, visit and contact, status/location
+filter chips and sortable columns. All matching rows display without pagination.
+
+Master-detail uses a TreeMenu in the left SideNav panel of a viewport-height
+workspace, alongside the selected record’s summary and two supporting Cards.
+The first record is selected initially. Arrow keys navigate records; Enter
+selects one. Through md, Back to bookings opens the panel as an overlay;
+selection or Escape closes it.
+
+Comparison page follows the supplied pricing reference: four plan columns with
+descriptions, prices and actions; a yearly billing switch; a highlighted current
+plan; and eleven feature rows. At xs and sm, each plan becomes a stacked A1 Card
+with its description, price, current-plan badge, expandable feature list and
+full-width action. Billing and selection persist across breakpoint changes.
+The matrix remains at md and above. Existing scoped, token-based CSS aligns the
+native table; mobile uses A1 components without additional CSS.
+
+Account and settings shares master-detail’s TreeMenu/SideNav workspace. Profile,
+Notifications and Privacy appear in the left panel; the selected form stays in
+a constrained content region. Through md, Back to settings opens the overlay.
+Selection and Escape close it with focus restored to the trigger. Resizing or
+opening navigation preserves edits in the active form. No custom CSS.
+
+Activity and timeline aligns its introduction, event articles and footer to one
+`contentWidth="sm"` column. The event stack uses unnumbered articles so native
+list padding does not indent the content.

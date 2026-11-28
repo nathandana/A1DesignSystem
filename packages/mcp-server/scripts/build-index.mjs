@@ -73,6 +73,9 @@ function main() {
     examples: manifest.examples.map(example => createPatternNode(manifest.type, { ...example, id: `${manifest.id}-${example.id}` })),
   }));
   for (const pattern of patterns) {
+    if (!components.some(component => component.exports.some(entry => entry.exportedName === pattern.type))) {
+      throw new Error(`Missing component registry entry for pattern ${pattern.type}`);
+    }
     if (!componentTypes.includes(pattern.type)) throw new Error(`Unregistered pattern ${pattern.type}`);
     for (const rule of pattern.rules) if (!rules.some(r => r.id === rule.id)) throw new Error(`Unknown rule ${rule.id}`);
     for (const example of [pattern.starter, ...pattern.examples]) {

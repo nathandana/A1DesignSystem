@@ -17,7 +17,7 @@ import { normalizeTicketType } from './types';
 // for the Virtual Team) never breaks reads on a DB that hasn't run that migration yet —
 // `itemFromRow` defaults any missing field. The full field list lives in `itemFromRow`.
 const ITEM_COLS = '*';
-const ITEM_PAGE_SIZE = 1000;
+const ITEM_PAGE_SIZE = 100;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function itemFromRow(r: any): BacklogItem {
@@ -97,18 +97,22 @@ export function createSupabaseBackend(getUser: () => BacklogUser | null): Backlo
     async listItems() {
       const rows: any[] = [];
 
-      // Supabase/PostgREST caps un-ranged selects at 1000 rows by default. Page
-      // explicitly so older/released tickets remain visible as the backlog grows.
-      for (let from = 0; ; from += ITEM_PAGE_SIZE) {
-        const { data, error } = await sb
-          .from('backlog_items')
-          .select(ITEM_COLS)
-          .order('number', { ascending: false })
-          .order('id', { ascending: true })
-          .range(from, from + ITEM_PAGE_SIZE - 1);
-        if (error) { console.warn('[backlog] listItems failed', error); return []; }
+      // Use the unique number index as a cursor: bounded JSON aggregation per
+      // request, no growing OFFSET scan and no page shifts when tickets arrive.
+      let before: number | null = null;
+      for (;;) {
+        let query = sb.from('backlog_items').select(ITEM_COLS)
+          .order('number', { ascending: false }).limit(ITEM_PAGE_SIZE);
+        if (before !== null) query = query.lt('number', before);
+        const { data, error, status } = await query;
+        if (error) {
+          throw Object.assign(new Error(error.message), {
+            code: error.code || 'BACKLOG_READ_FAILED', status, operation: 'backlog_items.list', before,
+          });
+        }
         rows.push(...(data ?? []));
         if (!data || data.length < ITEM_PAGE_SIZE) break;
+        before = data[data.length - 1].number;
       }
 
       return rows.map(itemFromRow);

@@ -1,0 +1,433 @@
+{
+  "schemaVersion": "1.0.0",
+  "version": "1.0.0",
+  "kind": "pattern",
+  "status": "experimental",
+  "coverage": {
+    "react": true,
+    "native": false,
+    "pure": false,
+    "webComponents": false,
+    "figma": false
+  },
+  "compatibility": {
+    "unversioned": "1.0.0",
+    "pageSchemaVersions": [
+      "0.1.0",
+      "1.0.0",
+      "1.1.0"
+    ]
+  },
+  "migrations": [
+    {
+      "from": "unversioned",
+      "to": "1.0.0",
+      "operations": [
+        {
+          "op": "adoptAreas"
+        }
+      ]
+    }
+  ],
+  "id": "background-banner",
+  "type": "BackgroundBanner",
+  "name": "Background billboard",
+  "description": "A full-background image hero with a contrast scrim.",
+  "propsSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": [
+      "title"
+    ],
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "eyebrow": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "imageSrc": {
+        "type": "string"
+      },
+      "contentAlign": {
+        "enum": [
+          "left",
+          "center",
+          "right"
+        ],
+        "default": "left"
+      },
+      "headingAs": {
+        "enum": [
+          "h1",
+          "h2",
+          "h3"
+        ],
+        "default": "h1"
+      },
+      "sectionProps": {
+        "type": "object",
+        "description": "Serializable properties of the outer A1 Section.",
+        "properties": {
+          "as": {
+            "enum": [
+              "section",
+              "div",
+              "main",
+              "header",
+              "footer"
+            ]
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "xs": {
+                    "enum": [
+                      "none",
+                      "xs",
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  },
+                  "sm": {
+                    "enum": [
+                      "none",
+                      "xs",
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  },
+                  "md": {
+                    "enum": [
+                      "none",
+                      "xs",
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  },
+                  "lg": {
+                    "enum": [
+                      "none",
+                      "xs",
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  },
+                  "xl": {
+                    "enum": [
+                      "none",
+                      "xs",
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "surface": {
+            "type": "string"
+          },
+          "gap": {
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "contentWidth": {
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl"
+            ]
+          },
+          "height": {
+            "enum": [
+              "hero",
+              "screen"
+            ]
+          },
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "xs": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "sm": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "md": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "lg": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "xl": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "gradient": {
+            "enum": [
+              "accent",
+              "highlight",
+              "info",
+              "success",
+              "warn"
+            ]
+          },
+          "gradientPosition": {
+            "enum": [
+              "center",
+              "top",
+              "top-right",
+              "right",
+              "bottom-right",
+              "bottom",
+              "bottom-left",
+              "left",
+              "top-left"
+            ]
+          },
+          "backgroundImage": {
+            "type": "string",
+            "not": {
+              "pattern": "^\\s*([jJ][aA][vV][aA][sS][cC][rR][iI][pP][tT]|[vV][bB][sS][cC][rR][iI][pP][tT]):"
+            }
+          },
+          "backgroundFit": {
+            "enum": [
+              "cover",
+              "contain",
+              "tile"
+            ]
+          },
+          "backgroundPosition": {
+            "enum": [
+              "center",
+              "top",
+              "top-right",
+              "right",
+              "bottom-right",
+              "bottom",
+              "bottom-left",
+              "left",
+              "top-left"
+            ]
+          },
+          "backgroundOverlay": {
+            "enum": [
+              "darken",
+              "lighten"
+            ]
+          },
+          "backgroundOverlayStrength": {
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "inverse": {
+            "type": "boolean"
+          },
+          "borderSize": {
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "borderStyle": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted"
+            ]
+          },
+          "borderVariant": {
+            "enum": [
+              "subtle",
+              "strong",
+              "accent"
+            ]
+          },
+          "borderSides": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "top",
+                    "right",
+                    "bottom",
+                    "left"
+                  ]
+                },
+                "uniqueItems": true
+              }
+            ]
+          },
+          "radius": {
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "additionalProperties": true
+  },
+  "lockedProps": {},
+  "areas": [
+    {
+      "id": "content",
+      "label": "Content",
+      "hint": "Additional content below the introduction.",
+      "placement": "after:description",
+      "kind": "open",
+      "destination": "children",
+      "layout": {
+        "columns": 1,
+        "gap": "sm"
+      }
+    },
+    {
+      "id": "actions",
+      "label": "Actions",
+      "hint": "Actions after the content.",
+      "placement": "after:content",
+      "kind": "zone",
+      "destination": "actions",
+      "allow": [
+        "Button",
+        "Link",
+        "IconButton",
+        "ButtonContainer",
+        "Toolbar",
+        "SegmentedControl"
+      ],
+      "max": 4,
+      "count": "direct-items",
+      "ruleId": "banner-pattern-actions",
+      "rules": "Up to 4 buttons, split buttons, links, icon buttons, button groups, toolbars or segmented controls. One primary button, shown last.",
+      "policies": {
+        "ordering": "primary-last",
+        "primary": {
+          "types": [
+            "Button",
+            "SplitButton"
+          ],
+          "defaultVariant": "primary",
+          "max": 1,
+          "overflowVariant": "secondary"
+        },
+        "groups": {
+          "ButtonContainer": [
+            "Button",
+            "Link",
+            "IconButton",
+            "ButtonContainer"
+          ]
+        },
+        "variants": {
+          "IconButton": {
+            "allow": [
+              "tertiary",
+              "secondary",
+              "destructive",
+              "success"
+            ],
+            "fallback": "tertiary"
+          }
+        }
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "banner-pattern-actions",
+      "severity": "error"
+    },
+    {
+      "id": "banner-pattern-image-accessibility",
+      "severity": "warning"
+    }
+  ],
+  "starter": {
+    "props": {
+      "title": "A heading for your audience",
+      "description": "Introduce the message and the next step."
+    }
+  },
+  "examples": []
+}

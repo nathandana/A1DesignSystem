@@ -227,6 +227,22 @@
   color: var(--semantic-color-text-muted);
 }
 
+/* Selected flyout parents retain the action foreground and background in every
+   state, including when the pointer or focus is inside the child menu. */
+.a1-top-header__flyout-trigger.a1-menu-item--active,
+.a1-top-header__flyout-trigger.a1-menu-item--active:hover,
+.a1-top-header__flyout-trigger.a1-menu-item--active:active,
+.a1-top-header__flyout-trigger.a1-menu-item--active[aria-expanded="true"],
+.a1-top-header__flyout-wrap:hover > .a1-top-header__flyout-trigger.a1-menu-item--active,
+.a1-top-header__flyout-wrap:focus-within > .a1-top-header__flyout-trigger.a1-menu-item--active {
+  color: var(--semantic-color-action-foreground);
+  background: var(--semantic-color-action-background);
+}
+
+.a1-top-header__flyout-trigger.a1-menu-item--active .a1-top-header__flyout-chevron {
+  color: currentColor;
+}
+
 .a1-top-header__flyout-menu {
   position: absolute;
   z-index: calc(var(--component-menu-z-index, 1000) + 1);

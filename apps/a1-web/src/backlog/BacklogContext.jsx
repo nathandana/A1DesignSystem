@@ -28,6 +28,8 @@ export function BacklogProvider({ children }) {
   const [notifications, setNotifications] = useState([])
   const [votedSet, setVotedSet] = useState(() => new Set())
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [loadedUserId, setLoadedUserId] = useState(undefined)
   const [createScope, setCreateScope] = useState(null) // null = closed
   const [createOpen, setCreateOpen] = useState(false)
   const [toast, setToast] = useState(null)
@@ -38,20 +40,34 @@ export function BacklogProvider({ children }) {
 
   const refresh = useCallback(async () => {
     const id = ++reqId.current
-    const [nextItems, nextNotifs, voted] = await Promise.all([
-      store.listItems(), store.listNotifications(), store.votedItemIds(),
-    ])
-    if (id !== reqId.current) return // a newer refresh superseded this one
-    setItems(nextItems)
-    setNotifications(nextNotifs)
-    setVotedSet(new Set(voted))
-    setLoading(false)
-  }, [])
+    try {
+      const [nextItems, nextNotifs, voted] = await Promise.all([
+        store.listItems(), store.listNotifications(), store.votedItemIds(),
+      ])
+      if (id !== reqId.current) return false
+      setItems(nextItems)
+      setNotifications(nextNotifs)
+      setVotedSet(new Set(voted))
+      setLoadError(null)
+      setLoadedUserId(user?.id ?? null)
+      return true
+    } catch (error) {
+      if (id !== reqId.current) return false
+      // Keep the last complete snapshot. A failed read must never seed tickets.
+      setLoadError(error)
+      console.warn('[backlog] refresh failed', error)
+      return false
+    } finally {
+      if (id === reqId.current) setLoading(false)
+    }
+  }, [user?.id])
 
   // Point the store at the cloud (signed in) or local backend, then (re)load and
   // subscribe. Re-runs when the signed-in user changes so we resubscribe to the new
   // backend and pick up that user's notifications / votes.
   useEffect(() => {
+    setLoadError(null)
+    setLoadedUserId(undefined)
     if (!hasBacklogAccess) {
       store.setBacklogUser(null)
       setItems([])
@@ -65,11 +81,11 @@ export function BacklogProvider({ children }) {
     refresh()
     const unsub = store.subscribe(refresh)
     const unregister = registerSyncSource('backlog', refresh)
-    return () => { unsub(); unregister() }
+    return () => { reqId.current += 1; unsub(); unregister() }
   }, [hasBacklogAccess, user?.id, refresh]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!hasBacklogAccess || loading) return
+    if (!hasBacklogAccess || loading || loadError || loadedUserId !== (user?.id ?? null)) return
     const seedKey = `${store.isCloudBacklog() ? 'cloud' : 'local'}:${user?.id ?? 'anonymous'}`
     if (figmaSeededRef.current.has(seedKey)) return
     figmaSeededRef.current.add(seedKey)
@@ -84,7 +100,7 @@ export function BacklogProvider({ children }) {
     }
     seedFigmaTickets()
     return () => { cancelled = true }
-  }, [hasBacklogAccess, items, loading, refresh, user?.id])
+  }, [hasBacklogAccess, items, loading, loadError, loadedUserId, refresh, user?.id])
 
   const openCreate = useCallback((scope) => {
     if (!hasBacklogAccess) return
@@ -227,12 +243,12 @@ export function BacklogProvider({ children }) {
   const me = user ? { id: user.id, email: user.email } : null
 
   const value = useMemo(() => ({
-    items, notifications, unreadCount, votedSet, loading, threadVersion,
+    items, notifications, unreadCount, votedSet, loading, loadError, threadVersion,
     isCloud: store.isCloudBacklog(),
     user: me,
     openCreate, create: handleCreate, update, remove, comment, answer, vote, merge, link, unlink, markRead, loadComments, refresh,
     reviewWithPersona, reviewItem, reviewItemWithCodex, cleanupStatus, setLabelResolver,
-  }), [items, notifications, unreadCount, votedSet, loading, me,
+  }), [items, notifications, unreadCount, votedSet, loading, loadError, me,
     threadVersion, openCreate, handleCreate, update, remove, comment, answer, vote, merge, link, unlink, markRead, loadComments, refresh, reviewWithPersona, reviewItem, reviewItemWithCodex, cleanupStatus, setLabelResolver])
 
   return (

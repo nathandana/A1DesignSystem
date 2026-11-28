@@ -136,3 +136,27 @@ test('refuses to record an IP supplied by an untrusted runtime', async () => {
   assert.equal(response.status, 503)
   assert.equal(client.calls.length, 0)
 })
+
+test('reports missing schema and timeouts separately with safe request correlation', async () => {
+  for (const code of ['PGRST202', '57014', '42501']) {
+    const client = makeClient()
+    client.rpc = async () => ({ status: code === 'PGRST202' ? 404 : 500, error: {
+      code, message: 'private database detail', details: 'visitor IP: 203.0.113.42', hint: 'private hint',
+    } })
+    const logs = []
+    const response = await handleVisitAnalyticsRequest(request({ action: 'heartbeat', sessionId: SESSION_ID }), {
+      ...dependencies(client), netlifyContext: { requestId: 'request-2805' }, logger: { error: (...args) => logs.push(args) },
+    })
+    const body = await response.json()
+    assert.equal(response.status, 503)
+    assert.equal(body.code, code)
+    assert.equal(body.requestId, 'request-2805')
+    assert.equal(body.operation, 'a1_record_site_visit')
+    assert.equal(body.action, 'heartbeat')
+    assert.equal(logs.length, 1)
+    if (code === 'PGRST202') assert.match(body.error, /20260801_a1_site_visit_context.sql/)
+    else assert.doesNotMatch(body.error, /migration|schema/i)
+    if (code === '57014') assert.match(body.error, /timed out/)
+    assert.doesNotMatch(JSON.stringify({ body, logs }), /private|203\.0\.113|server-secret/)
+  }
+})

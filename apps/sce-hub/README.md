@@ -4,6 +4,8 @@ Nathan Dana’s private design-system working hub. This is an independent projec
 
 Project context, architecture, source coverage, setup, verification and deployment instructions are maintained in [the SCE workspace guide](../../packages/react/ai/sce-workspace.md).
 
+The private Planning presentation contains the 18 proposed planning slides and four visual section and comparison slides using the Labs slideshow, including a full-screen presentation mode; slide content and speaker notes are maintained in the authenticated server.
+
 App development changes are tracked in [changelog.md](changelog.md); workspace actions are not logged there.
 
 Quick start, from the repository root:

@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.35.0 — 2026-11-27
+
+- **TopHeader nested navigation** — keeps the selected parent’s text, icon and chevron on the action foreground across default, hover, focus and open states.
+
+- **Billboard patterns (A1-2745)** — adds SplitBanner and BackgroundBanner with formal content and action contracts, and supports Section background images with surfaces.
+- **Canvas and embedded navigation** — adds keyboard panning and owner-document-aware SideNav and TopHeader behavior.
+
+- **Calendar navigation** — switches to labeled icon buttons at constrained container widths before navigation text wraps. Calendar fills its container when centered in a grid so month controls retain separate hit targets.
+
+- **Calendar day indicators** — adds an optional accessible marker for dates with associated content.
+
+- **PageNav fixed-bar offset** — measures the fixed mobile navigation bar when scrolling to sections so headings remain visible below it. Scrolls only the target’s scroll viewport and uses the same offset for active-section tracking. No API or CSS changes.
+
+- **PageNav active section while scrolling** — replaces percentage IntersectionObserver margins with section-position tracking in the actual scroll viewport. This fixes stale active items in wide/short viewports, updates on resize, and activates the final section at the bottom. No API or CSS changes.
+
+- **PageNav in embedded documents** — resolves section targets, scroll containers and intersection observation against the component’s own document/window, so navigation and reading progress work inside iframe previews. No API or CSS changes.
+
+- **TopHeader in embedded viewports** — resolves responsive navigation and mobile-menu dismissal against its own document, so a phone preview inside a desktop page keeps its menu open. Scroll locking and Escape focus restoration also stay inside the rendered document. No API or CSS changes.
+
 ## 0.34.2 — 2026-11-01
 
 - **PageTitle placement rule** — registered flush placement in the shared rule catalog so consumers discover it through component rules instead of the general starter prompt.

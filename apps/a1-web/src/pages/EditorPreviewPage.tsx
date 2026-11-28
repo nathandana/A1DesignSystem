@@ -269,7 +269,6 @@ export function EditorPreviewPage() {
   // composed into it by replacing the Outlet. Falls back to the bare auto header
   // for a standalone (no-project) preview.
   const layoutDef = useMemo(() => (projectId ? parseDef(loadProjectLayout(projectId)) : null), [projectId]);
-  const layoutHasTopHeader = definitionContainsNodeType(layoutDef, 'TopHeader');
   const firstProjectPageId = projectPages[0]?.id ?? null;
   const projectHomeHref = firstProjectPageId
     ? (publishedRouteFromUrl() && project ? getPublishedProjectPath(project) : urlForScreen(firstProjectPageId))
@@ -287,7 +286,7 @@ export function EditorPreviewPage() {
     return pageDefinition;
   }, [pageDefinition, layoutDef, navItems, projectName, projectHomeHref]);
 
-  const fallbackHeader = !useSidebarNav && projectPages.length && (!layoutDef || !layoutHasTopHeader) ? (
+  const fallbackHeader = !useSidebarNav && projectPages.length && !definitionContainsNodeType(composed, 'TopHeader') ? (
     <TopHeader
       className="a1-web-generated-header"
       logo={projectName ? <span className="a1-web-logo">{projectName}</span> : undefined}

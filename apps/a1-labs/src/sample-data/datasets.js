@@ -1,4 +1,5 @@
 import { datasetCount } from './sizes.js'
+import { buildVisits } from './visits.js'
 import { buildInventory } from './inventory.js'
 
 const names = ['Alex Morgan', 'Sam Rivera', 'Jordan Chen', 'Taylor Brooks', 'Casey Patel', 'Riley James', 'Avery Kim', 'Cameron Reed']
@@ -8,6 +9,7 @@ const date = index => new Date(Date.UTC(2026, 9, 1 + index)).toISOString().slice
 export function createDataset(type, size = 'medium') {
   const count = datasetCount(size)
   if (type === 'inventory') return buildInventory(count)
+  if (type === 'visits') return buildVisits(count)
   if (!['directory', 'invoices', 'requests'].includes(type)) throw new RangeError(`Unknown dataset: ${type}`)
   return Array.from({ length: count }, (_, i) => {
     const id = `${type}-${i + 1}`

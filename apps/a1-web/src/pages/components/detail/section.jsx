@@ -23,14 +23,13 @@ import { ImageLibraryDialog } from './ImageLibraryDialog.jsx'
 import { CustomColorDialog } from './CustomColorDialog.jsx'
 import { isImageRef, resolveSrc } from '../../../lib/imageLibrary.ts'
 import { useImageLibraryVersion } from '../../../editor/ImageLibraryContext.jsx'
+import { SectionSizeControl, GAP_VALUES, CONTENT_WIDTH_VALUES } from '../../../configurator/SectionSizeControl.jsx'
 
 const BORDER_SIDES = ['top', 'right', 'bottom', 'left']
 
 // Spacing/size scales shown as compact Sliders. The slider works in index space;
 // map the index back to the string value (the lowest stop is '' or 'none').
 const PADDING_VALUES = ['none', 'xs', 'sm', 'md', 'lg']
-const GAP_VALUES = ['', 'xs', 'sm', 'md', 'lg', 'xl']
-const CONTENT_WIDTH_VALUES = ['', 'xs', 'sm', 'md', 'lg', 'xl', '2xl']
 const BORDER_SIZE_VALUES = ['', 'xs', 'sm', 'md', 'lg']
 const RADIUS_VALUES = ['none', 'sm', 'md', 'lg', 'xl']
 
@@ -81,8 +80,6 @@ function surfaceItems(surface) {
 // Slider detents (index space). The lowest/none stop renders as "--".
 const sliderDetents = (values) => values.map((value, index) => ({ value: index, label: (value && value !== 'none') ? optionLabel(value) : '--' }))
 const PADDING_DETENTS = sliderDetents(PADDING_VALUES)
-const GAP_DETENTS = sliderDetents(GAP_VALUES)
-const CONTENT_WIDTH_DETENTS = sliderDetents(CONTENT_WIDTH_VALUES)
 const BORDER_SIZE_DETENTS = sliderDetents(BORDER_SIZE_VALUES)
 const RADIUS_DETENTS = sliderDetents(RADIUS_VALUES)
 
@@ -430,8 +427,8 @@ export function Controls({ config, setConfig, projectId }) {
           <ResponsiveControl label="Padding" prop="padding" value={config.padding} onChange={(padding) => set({ padding })} defaultValue="md">
             {(val, setVal) => <DetentSlider aria-label="Padding" values={PADDING_VALUES} detents={PADDING_DETENTS} value={val} onChange={setVal} />}
           </ResponsiveControl>
-          <DetentSlider label="Gap" prop="gap" values={GAP_VALUES} detents={GAP_DETENTS} value={config.gap} onChange={(gap) => set({ gap })} />
-          <DetentSlider label="Content width" prop="contentWidth" values={CONTENT_WIDTH_VALUES} detents={CONTENT_WIDTH_DETENTS} value={config.contentWidth} onChange={(contentWidth) => set({ contentWidth })} />
+          <Lockable prop="gap"><SectionSizeControl property="gap" value={config.gap} onChange={(gap) => set({ gap })} /></Lockable>
+          <Lockable prop="contentWidth"><SectionSizeControl property="contentWidth" value={config.contentWidth} onChange={(contentWidth) => set({ contentWidth })} /></Lockable>
         </Stack>
       </Accordion>
 

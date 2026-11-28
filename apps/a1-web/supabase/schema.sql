@@ -461,6 +461,10 @@ alter table public.backlog_items add constraint backlog_items_type_check
 -- only the very earliest DBs need this).
 --   alter table public.backlog_items add column if not exists duplicate_of uuid references public.backlog_items(id) on delete set null;
 
+-- On existing databases apply the A1-2806 migration before installing this index.
+create unique index if not exists backlog_items_figma_scope_canonical_idx
+  on public.backlog_items (scope_ref)
+  where scope_kind = 'component' and scope_ref like 'figma:%' and status <> 'duplicate';
 create index if not exists backlog_items_status_idx   on public.backlog_items (status);
 create index if not exists backlog_items_created_idx   on public.backlog_items (created_by);
 create index if not exists backlog_items_assignee_idx  on public.backlog_items (assignee_id);

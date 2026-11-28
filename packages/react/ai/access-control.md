@@ -175,6 +175,30 @@ IP addresses are personal data in many jurisdictions. Before production use,
 publish the appropriate privacy notice and define a retention/deletion policy;
 this implementation does not automatically expire records.
 
+## Supabase error verification (A1-2805)
+
+Before deploying visit analytics, run `npm run check:a1-web:supabase` with the
+server-side Supabase URL and service-role key configured in the local environment.
+The check reads PostgREST's OpenAPI metadata only; it never records a visit or
+prints credentials. A missing `p_visitor_context` argument or `visitor_context`
+column requires `apps/a1-web/supabase/migrations/20260801_a1_site_visit_context.sql`.
+Apply that migration, then rerun the check before deployment. The migration is
+transactional, preserves old visits, and reloads PostgREST's schema cache.
+
+The visit endpoint returns a safe operation/action/code/status/request-ID record
+on database failure. Correlate the request ID with Netlify logs. A `PGRST202`
+indicates a missing or stale RPC signature; `57014` is a statement timeout, not
+proof of missing migrations. For a timeout, retain the expanded PostgreSQL log's
+query, role, timestamp and query ID before changing indexes or timeout settings.
+See [PostgREST errors](https://docs.postgrest.org/en/v14/references/errors.html)
+and [Supabase timeouts](https://supabase.com/docs/guides/database/postgres/timeouts).
+
+Backlog reads use 100-row pages and the existing unique number index. A failed
+page rejects the whole load, preserves the last complete snapshot, and blocks
+Figma seeding until a successful retry. The board and ticket page reuse an A1
+error Banner and retry Button with translated labels. Deploy with A1-2806's
+migration to clean existing duplicates and enforce uniqueness across sessions.
+
 ## Remaining slices
 
 Sequence follow-up tickets in this order. Ticket references should be added when
