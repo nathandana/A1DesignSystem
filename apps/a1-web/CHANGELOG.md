@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.40.1 — 2026-11-27
+
 - **Configure patterns with AI** (A1-2811) — administrators can describe a pattern configuration in a dialog; GPT-6 Luna consults A1 MCP and receives the local contract; the proposed result is validated before applying.
 
 ## 0.40.0 — 2026-11-27
