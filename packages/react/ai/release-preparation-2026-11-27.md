@@ -31,3 +31,11 @@ Pushing the release branch starts npm publication. After production prerequisite
 - The private SCE unit suite passed all 20 tests. Its production build and all five browser tests passed.
 - Reviewed and refreshed 23 Web screenshot baselines for the new component preview spacing and centering. The first route run also caught an overlapping Calendar toolbar. The component now takes the available inline width in centered grid frames. Its focused visual and accessibility regression passed.
 - The full `npm run release:a1-web:check` passed on the corrected candidate. It covered 31 pattern tests, 18 JSON tests, 54 service tests, 51 main browser tests and 24 isolated browser tests. All 293 release routes passed visual and blocking accessibility checks. Lint reported one existing Kitchen Sink story warning. The CSS gate passed.
+
+## Production rollout
+
+Both Web prerequisites were completed on Nov. 27. The production analytics schema check passed after the visit-context migration. The [A1-2806 migration](../../../apps/a1-web/supabase/migrations/20261127_a1_2806_figma_story_duplicates.sql) was rehearsed with rollback before application. All 662 Figma tickets remain. The 564 redundant tickets link to their canonical stories, leaving 98 canonical tickets. The unique index rejected a second canonical ticket in the rehearsal.
+
+The Web, Labs and MCP drafts above were promoted to production. Both billboard configurators and the Calendar target-size check passed on A1 Web. Labs passed all 11 browser checks, covering all 93 template pages. MCP reported 0.6.0, returned both billboard contracts and React 0.35.0 setup, and stored and returned an exact starter-page snapshot.
+
+The release workflow and main integration are tracked in [PR 62](https://github.com/nathandana/A1DesignSystem/pull/62).
