@@ -20,12 +20,12 @@ const BP_QUERIES = {
 
 // Resolve a scalar or responsive { xs?, sm?, md?, lg?, xl? } navIconPosition
 // value to the mode active at the current viewport: "start" | "above" | "hidden".
-function resolveNavMode(prop) {
+function resolveNavMode(prop, view) {
   if (!prop || typeof prop === "string") return prop ?? "start";
   // Cascade xs → sm → md → lg → xl, carrying forward the last explicit value.
   let resolved = prop.xs ?? "start";
   for (const [bp, query] of Object.entries(BP_QUERIES)) {
-    if (typeof window !== "undefined" && window.matchMedia(query).matches) {
+    if (view?.matchMedia(query).matches) {
       resolved = prop[bp] ?? resolved;
     }
   }
@@ -567,14 +567,25 @@ function ActionMenu({ action, isOpen, onToggle }) {
 
 // ── MobileDrawer ───────────────────────────────────────────────────────────────
 
-function MobileDrawer({ navItems, onClose }) {
+function MobileDrawer({ navItems, onClose, ownerDocument, trigger }) {
   const [openSubId, setOpenSubId] = useState(null);
 
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, []);
+    const doc = ownerDocument;
+    if (!doc) return undefined;
+    const prev = doc.body.style.overflow;
+    doc.body.style.overflow = "hidden";
+    const handleEscape = (event) => {
+      if (event.key !== "Escape") return;
+      onClose();
+      trigger?.focus();
+    };
+    doc.addEventListener("keydown", handleEscape);
+    return () => {
+      doc.body.style.overflow = prev;
+      doc.removeEventListener("keydown", handleEscape);
+    };
+  }, [ownerDocument, onClose, trigger]);
 
   return (
     <SideNav open onClose={onClose}>
@@ -626,6 +637,8 @@ export function TopHeader({
   className = "",
   ...rest
 }) {
+  const headerRef = useRef(null);
+  const triggerRef = useRef(null);
   const [navMode, setNavMode] = useState(() => resolveInitialNavMode(navIconPosition));
   const [openSubmenu, setOpenSubmenu] = useState(null);
   const [openAction, setOpenAction] = useState(null);
@@ -633,9 +646,10 @@ export function TopHeader({
   // SideNav handles its own Escape key; Menu handles its own Escape + outside click.
 
   useEffect(() => {
-    if (!mobileNavOpen || typeof window === "undefined" || !window.matchMedia) return undefined;
+    const view = headerRef.current?.ownerDocument.defaultView;
+    if (!mobileNavOpen || !view?.matchMedia) return undefined;
 
-    const desktopQuery = window.matchMedia("(min-width: 769px)");
+    const desktopQuery = view.matchMedia("(min-width: 769px)");
     const closeAtDesktop = (event) => {
       if (event.matches) setMobileNavOpen(false);
     };
@@ -656,11 +670,12 @@ export function TopHeader({
 
   // Re-resolve navMode whenever navIconPosition or the viewport changes.
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const view = headerRef.current?.ownerDocument.defaultView;
+    if (!view?.matchMedia) return undefined;
 
-    const update = () => setNavMode(resolveNavMode(navIconPosition));
+    const update = () => setNavMode(resolveNavMode(navIconPosition, view));
     const listeners = Object.values(BP_QUERIES).map((q) => {
-      const mq = window.matchMedia(q);
+      const mq = view.matchMedia(q);
       mq.addEventListener("change", update);
       return [mq, update];
     });
@@ -672,6 +687,7 @@ export function TopHeader({
   return (
     <>
       <header
+        ref={headerRef}
         className={[
           "a1-top-header",
           navMode === "above" && "a1-top-header--nav-icon-above",
@@ -682,6 +698,7 @@ export function TopHeader({
       >
         <button
           type="button"
+          ref={triggerRef}
           className="a1-top-header__hamburger"
           aria-label="Open navigation menu"
           aria-expanded={mobileNavOpen}
@@ -744,6 +761,8 @@ export function TopHeader({
 
       {mobileNavOpen && navMode !== "hidden" && (
         <MobileDrawer
+          ownerDocument={headerRef.current?.ownerDocument}
+          trigger={triggerRef.current}
           navItems={navItems}
           onClose={() => setMobileNavOpen(false)}
         />

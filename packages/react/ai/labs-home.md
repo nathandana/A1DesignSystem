@@ -8,7 +8,7 @@ new CSS or tokens. Sitewide search reuses a1-web's `GlobalSearchDialog`.
 
 `src/experiments.js` owns categories, type definitions and experiment metadata.
 Every experiment needs one valid `category` and a nonempty `types` array with
-unique IDs from `experimentTypes`. Categories power card metadata, text search and the side tree. Category/type
+unique IDs from `experimentTypes`. Categories power card metadata, text search and the side tree. Templates uses the reserved `templates` category and is pinned first. Category/type
 filter controls are retired. Every experiment also needs `addedIn`, its first
 numbered Labs release, for chronological sorting.
 Types overlap categories and each other; choose by the experiment's purpose:
@@ -44,13 +44,13 @@ visible label — `aria-label="Sort experiments"` names it — so its options ar
 self-describing: Name, A–Z; Name, Z–A; Oldest first; Newest first (default).
 There is no gallery filter field, Category/Type filter or empty state; sitewide
 search replaces them. Categories and types remain card metadata, search
-keywords and sidebar groups.
+keywords and sidebar groups. The home page links to a parent gallery for each category at `/categories/<id>`. Each parent page shares the experiment sidebar and lists only its category’s visible experiments, sorted by name. Category labels in the tree link to the parent; the separate expand controls open and close the children. The header menu and sitewide search also link to these pages.
 
 Chronological order compares numeric `addedIn` release components, with registry
 order as a stable tie-breaker within a release; editing an experiment must not
 change its first release. Alphabetical order uses an English numeric,
 case-insensitive collator. Sorting never mutates the registry or sidebar order.
-Card numbers retain their original registry positions.
+Experiment cards retain their original registry positions. Template cards, sidebar entries, search and titles do not display numbers; template groups retain their icons.
 
 The URL stores `sort`. Changes replace the URL; reload/popstate restores it.
 Unknown sort values fall back to newest. The retired `q`, `category` and `type`
@@ -138,9 +138,15 @@ that page; only ReleaseNotesPage renders the changelog history. Legacy
 `LabsHeader` composes A1 TopHeader’s `menuHeader` slot and nested `items`, the
 same pattern as A1 Web’s Components menu. `experiment-menu.js` derives categories
 and links from `experimentTree` (the single search vocabulary and hidden-item
-filter), with alphabetical direct links while searching. Keep All experiments
+filter), with alphabetical direct links while searching. Each category submenu starts with a link to its parent gallery. Keep All experiments
 as the first link to `/`. Enter navigates only for a nonempty query with a match;
 no-results feedback uses a polite status. TopHeader owns desktop flyouts, mobile
 groups, dismissal and focus handling. Do not add a separate menu implementation
 or duplicate the experiment registry. The menu is active on the gallery and
 experiment routes; the active experiment/category is marked in its items.
+
+## Templates navigation
+
+Templates has a separate gallery and header menu. `/templates` displays templates grouped under category headings, and `/templates/category/<group>` filters by purpose. The 93 catalog layouts and 33 numbered templates have individual `/templates/...` routes. Page layouts lives at `/templates/page-layouts`. Old experiment-style template and category routes redirect to these destinations.
+
+Template pages use a category-grouped template-only sidebar tree; experiment pages use an experiment-only tree. The header menus follow the same separation. Sitewide search includes both collections and template category links. `template-groups.js` provides shared group metadata; `templateTree` and `experimentTree` keep the navigation collections distinct. The original templates retain historical number metadata but display unnumbered names. Gallery and sidebar previews are individual to each catalog layout.

@@ -1,3 +1,4 @@
+import { PageLayout } from "../page-layout/PageLayout.jsx";
 import { PageNav } from "./PageNav.jsx";
 import { Heading } from "../heading/Heading.jsx";
 import { Paragraph } from "../paragraph/Paragraph.jsx";
@@ -6,7 +7,10 @@ import { Stack } from "../stack/Stack.jsx";
 const meta = {
   title: "Components/Navigation/PageNav",
   tags: ["autodocs"],
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    docs: { description: { component: "In-page navigation with reading progress. Section lookup, scroll and active-section tracking use the rendered document, including embedded iframe previews." } },
+  },
   argTypes: {
     sections: {
       description: "List of page sections to link to ({ id, label, level? }[]).",
@@ -36,7 +40,7 @@ const PARAGRAPHS = {
   overview:
     "PageNav provides in-page navigation for long-form content. It tracks the reader's scroll position, highlights the active section, and shows a reading-progress bar.",
   installation:
-    "Add unique ids to each section heading in your content, then pass a matching sections array to PageNav. The component observes those elements with an IntersectionObserver.",
+    "Add unique ids to each section heading in your content, then pass a matching sections array to PageNav. The component follows their position within the scroll viewport.",
   usage:
     "Place PageNav alongside your article content. As the reader scrolls, the active item updates to reflect the section nearest the top of the viewport.",
   "basic-example":
@@ -44,7 +48,7 @@ const PARAGRAPHS = {
   "advanced-example":
     "Use level: 2 to indent nested sections under their parent, mirroring the heading hierarchy of the page.",
   accessibility:
-    "The nav uses an accessible label, marks the active link with aria-current=\"location\", and remains keyboard operable. Clicking an item smooth-scrolls to the target section.",
+    "The nav uses an accessible label, marks the active link with aria-current=\"location\", and remains keyboard operable. Clicking an item smooth-scrolls to the target section. On mobile, the fixed bar’s measured height offsets the target so its heading remains visible.",
   props:
     "sections takes { id, label, level? }[]; label sets the heading and accessible name. See the table below for full details.",
 };
@@ -128,4 +132,14 @@ export const CustomLabel = {
     sections: SECTIONS,
   },
   render: (args) => <PageNavLayout sections={args.sections} label={args.label} />,
+};
+
+export const NestedScrollContainer = {
+  name: "Nested scroll container",
+  args: { sections: SECTIONS, label: "On this page" },
+  render: (args) => (
+    <PageLayout viewportHeight header={<Heading as="h1" size="md">Developer guide</Heading>}>
+      <PageNavLayout sections={args.sections} label={args.label} />
+    </PageLayout>
+  ),
 };

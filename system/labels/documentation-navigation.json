@@ -1,0 +1,132 @@
+{
+  "label": {
+    "documentationNavigation": {
+      "label": {
+        "$type": "string",
+        "$value": "Navigation trigger",
+        "$description": "Documentation navigation trigger study: label.",
+        "locale": {
+          "es": "Activador de navegación",
+          "fr": "Déclencheur de navigation",
+          "de": "Navigationsauslöser",
+          "pt": "Acionador de navegação",
+          "ja": "ナビゲーションの起動方法",
+          "zh": "导航触发方式",
+          "ar": "زر فتح التنقل"
+        }
+      },
+      "title": {
+        "$type": "string",
+        "$value": "Page title button",
+        "$description": "Documentation navigation trigger study: title.",
+        "locale": {
+          "es": "Botón en título de página",
+          "fr": "Bouton dans le titre de page",
+          "de": "Schaltfläche im Seitentitel",
+          "pt": "Botão no título da página",
+          "ja": "ページタイトルのボタン",
+          "zh": "页面标题按钮",
+          "ar": "زر عنوان الصفحة"
+        }
+      },
+      "header": {
+        "$type": "string",
+        "$value": "Header menu icon",
+        "$description": "Documentation navigation trigger study: header.",
+        "locale": {
+          "es": "Icono de menú en cabecera",
+          "fr": "Icône de menu dans l’en-tête",
+          "de": "Menüsymbol im Kopfbereich",
+          "pt": "Ícone de menu no cabeçalho",
+          "ja": "ヘッダーのメニューアイコン",
+          "zh": "页眉菜单图标",
+          "ar": "أيقونة القائمة في الرأس"
+        }
+      },
+      "floating": {
+        "$type": "string",
+        "$value": "Floating button",
+        "$description": "Documentation navigation trigger study: floating.",
+        "locale": {
+          "es": "Botón flotante",
+          "fr": "Bouton flottant",
+          "de": "Schwebende Schaltfläche",
+          "pt": "Botão flutuante",
+          "ja": "フローティングボタン",
+          "zh": "悬浮按钮",
+          "ar": "زر عائم"
+        }
+      },
+      "bottom": {
+        "$type": "string",
+        "$value": "Bottom bar",
+        "$description": "Documentation navigation trigger study: bottom.",
+        "locale": {
+          "es": "Barra inferior",
+          "fr": "Barre inférieure",
+          "de": "Untere Leiste",
+          "pt": "Barra inferior",
+          "ja": "下部バー",
+          "zh": "底部栏",
+          "ar": "شريط سفلي"
+        }
+      },
+      "edge": {
+        "$type": "string",
+        "$value": "Edge tab",
+        "$description": "Documentation navigation trigger study: edge.",
+        "locale": {
+          "es": "Pestaña lateral",
+          "fr": "Onglet latéral",
+          "de": "Seitlicher Reiter",
+          "pt": "Aba lateral",
+          "ja": "端のタブ",
+          "zh": "边缘标签",
+          "ar": "علامة تبويب جانبية"
+        }
+      },
+      "help": {
+        "$type": "string",
+        "$value": "Choose a trigger. Each option opens the same navigation tree.",
+        "$description": "Documentation navigation trigger study: help.",
+        "locale": {
+          "es": "Elige un activador. Todas las opciones abren el mismo árbol de navegación.",
+          "fr": "Choisissez un déclencheur. Chaque option ouvre le même arbre de navigation.",
+          "de": "Wählen Sie einen Auslöser. Alle Optionen öffnen denselben Navigationsbaum.",
+          "pt": "Escolha um acionador. Todas as opções abrem a mesma árvore de navegação.",
+          "ja": "起動方法を選んでください。どの方法も同じナビゲーションツリーを開きます。",
+          "zh": "选择触发方式。每个选项都会打开相同的导航树。",
+          "ar": "اختر زر الفتح. تفتح جميع الخيارات شجرة التنقل نفسها."
+        }
+      },
+      "title-icon": {
+        "$type": "string",
+        "$value": "Icon beside page title",
+        "$description": "Icon button to the left of the documentation page title.",
+        "locale": {
+          "es": "Icono junto al título de página",
+          "fr": "Icône à côté du titre de page",
+          "de": "Symbol neben dem Seitentitel",
+          "pt": "Ícone ao lado do título da página",
+          "ja": "ページタイトル横のアイコン",
+          "zh": "页面标题旁的图标",
+          "ar": "أيقونة بجانب عنوان الصفحة"
+        }
+      },
+      "floating-icon": {
+        "$type": "string",
+        "$value": "Floating round icon",
+        "$description": "A round primary icon button at the bottom left of the documentation page.",
+        "locale": {
+          "es": "Icono flotante redondo",
+          "fr": "Icône flottante ronde",
+          "de": "Schwebendes rundes Symbol",
+          "pt": "Ícone flutuante redondo",
+          "ja": "丸いフローティングアイコン",
+          "zh": "圆形悬浮图标",
+          "ar": "أيقونة دائرية عائمة"
+        }
+      }
+    }
+  }
+}

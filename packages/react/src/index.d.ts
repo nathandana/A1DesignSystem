@@ -1,3 +1,5 @@
+export { SplitBanner, BackgroundBanner } from "./patterns/banner/Banner";
+export type { BannerProps, SplitBannerProps, BackgroundBannerProps } from "./patterns/banner/Banner";
 // Aggregated type entry — mirrors index.js so TS consumers (and design-sync)
 // see the component exports. Keep in sync with index.js when exports change;
 // `npm run pack:check` fails on drift.

@@ -133,6 +133,7 @@ import { Controls as StickyNoteControls, getDefaultConfig as stickyNoteDefaults 
 import { Controls as VerificationDialogControls, configFromProps as verificationDialogConfigFromProps, propsFromConfig as verificationDialogPropsFromConfig } from '../pages/components/detail/verification-dialog.jsx'
 import { Controls as OverflowMenuControls, configFromProps as overflowMenuConfigFromProps, propsFromConfig as overflowMenuPropsFromConfig } from '../pages/components/detail/overflow-menu.jsx'
 import { Controls as NavigationTreeControls, configFromProps as navigationTreeConfigFromProps, propsFromConfig as navigationTreePropsFromConfig } from '../pages/components/detail/navigation-tree.jsx'
+import { splitBanner, backgroundBanner } from '../pages/components/detail/hero-banner.jsx'
 import { Controls as OverviewCardControls, configFromProps as overviewCardConfigFromProps, propsFromConfig as overviewCardPropsFromConfig } from '../pages/components/detail/overview-card.jsx'
 import { Controls as PageTitleControls, configFromProps as pageTitleConfigFromProps, propsFromConfig as pageTitlePropsFromConfig } from '../pages/components/detail/page-title.jsx'
 
@@ -1006,6 +1007,8 @@ export const propsToConfig = {
   VerificationDialog: (props) => verificationDialogConfigFromProps(props ?? {}),
   OverflowMenu: (props) => overflowMenuConfigFromProps(props ?? {}),
   NavigationTree: (props) => navigationTreeConfigFromProps(props ?? {}),
+  SplitBanner: (props) => splitBanner.configFromProps(props ?? {}),
+  BackgroundBanner: (props) => backgroundBanner.configFromProps(props ?? {}),
   OverviewCard: (props) => overviewCardConfigFromProps(props ?? {}),
   Notification: (props) => ({ ...notificationDefaults(), ...(props ?? {}) }),
   BottomSheet: (props) => ({ ...bottomSheetDefaults(), ...(props ?? {}) }),
@@ -1872,6 +1875,8 @@ export const configToNodeUpdate = {
   VerificationDialog: (config) => ({ props: verificationDialogPropsFromConfig(config) }),
   OverflowMenu: (config) => ({ props: overflowMenuPropsFromConfig(config) }),
   NavigationTree: (config) => ({ props: navigationTreePropsFromConfig(config) }),
+  SplitBanner: (config) => ({ props: splitBanner.propsFromConfig(config) }),
+  BackgroundBanner: (config) => ({ props: backgroundBanner.propsFromConfig(config) }),
   OverviewCard: (config) => ({ props: overviewCardPropsFromConfig(config) }),
   Notification: (config) => ({ props: { ...config } }),
   BottomSheet: (config) => ({ props: { ...config } }),
@@ -2313,6 +2318,8 @@ const CONTROLS_BY_TYPE = {
   StickyNote: StickyNoteControls,
   PageTitle: PageTitleControls,
   NavigationTree: NavigationTreeControls,
+  SplitBanner: splitBanner.Controls,
+  BackgroundBanner: backgroundBanner.Controls,
   OverviewCard: OverviewCardControls,
   OverflowMenu: OverflowMenuControls,
   VerificationDialog: VerificationDialogControls,

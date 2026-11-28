@@ -1,9 +1,14 @@
+import { templateGroupFor, templateGroupHref, templateGroups } from './template-categories/template-groups.js'
+import { catalogTemplates } from './templates/catalogTemplates.js'
+import { templateCategories } from './template-categories/catalog.js'
 // Categories organize the sidebar; first release and title drive gallery sorting.
 export const experimentCategories = [
+  { id: 'templates', label: 'Templates', icon: 'view_quilt' },
   { id: 'ai', label: 'AI', icon: 'auto_awesome' },
   { id: 'loading', label: 'Page loading', icon: 'progress_activity' },
   { id: 'interaction', label: 'Controls and interaction', icon: 'touch_app' },
   { id: 'layout', label: 'Layout and surfaces', icon: 'view_quilt' },
+  { id: 'billboards', label: 'Billboards', icon: 'view_carousel' },
   { id: 'forms', label: 'Forms', icon: 'list_alt' },
   { id: 'data', label: 'Data and visualization', icon: 'account_tree' },
 ]
@@ -20,7 +25,92 @@ export const experimentTypes = [
 
 // Every registered experiment. Set `hidden: true` to keep one out of the
 // gallery, sidebar and search while its address keeps working.
-export const allExperiments = [
+const rawEntries = [
+  {
+    id: 'documentation-navigation', addedIn: '0.91.0', category: 'layout', types: ['page-layout'],
+    tags: ['documentation', 'navigation', 'mobile', 'drawer', 'dialog'], title: 'Documentation navigation',
+    href: '/experiments/documentation-navigation', icon: 'account_tree',
+    description: 'Compare controls that open the same documentation navigation tree on smaller screens.',
+    preview: '/previews/documentation-navigation.png', previewAlt: 'Documentation page with a navigation tree.',
+  },
+  {
+    id: 'template-haven-house', templateNumber: 7, addedIn: '0.82.0', template: 'haven',
+    tags: ['template', 'homes', 'property', 'real estate'], types: ['page-layout'], category: 'templates',
+    title: 'Haven House', href: '/experiments/template-haven-house', icon: 'real_estate_agent',
+    description: 'Real estate homepage with a sample property filter.', preview: '/previews/template-haven-house.png',
+    previewAlt: 'Haven House page preview.',
+  },
+  {
+    id: 'template-juniper-table', templateNumber: 8, addedIn: '0.82.0', template: 'juniper',
+    tags: ['template', 'restaurant', 'dining', 'menu'], types: ['page-layout'], category: 'templates',
+    title: 'Juniper Table', href: '/experiments/template-juniper-table', icon: 'restaurant',
+    description: 'Restaurant homepage with a sample menu and visit details.', preview: '/previews/template-juniper-table.png',
+    previewAlt: 'Juniper Table page preview.',
+  },
+  {
+    id: 'template-kindred', templateNumber: 9, addedIn: '0.82.0', template: 'kindred',
+    tags: ['template', 'health', 'dental', 'clinic'], types: ['page-layout'], category: 'templates',
+    title: 'Kindred Dental', href: '/experiments/template-kindred', icon: 'dentistry',
+    description: 'Dental practice homepage with care information.', preview: '/previews/template-kindred.png',
+    previewAlt: 'Kindred Dental page preview.',
+  },
+  {
+    id: 'template-motion-yard', templateNumber: 10, addedIn: '0.82.0', template: 'motion',
+    tags: ['template', 'fitness', 'gym', 'classes'], types: ['page-layout'], category: 'templates',
+    title: 'Motion Yard', href: '/experiments/template-motion-yard', icon: 'fitness_center',
+    description: 'Fitness studio homepage with a sample class schedule.', preview: '/previews/template-motion-yard.png',
+    previewAlt: 'Motion Yard page preview.',
+  },
+  {
+    id: 'template-gatherworks', templateNumber: 11, addedIn: '0.82.0', template: 'gatherworks',
+    tags: ['template', 'event', 'conference', 'program'], types: ['page-layout'], category: 'templates',
+    title: 'Gatherworks', href: '/experiments/template-gatherworks', icon: 'event',
+    description: 'Conference homepage with a sample program and speakers.', preview: '/previews/template-gatherworks.png',
+    previewAlt: 'Gatherworks page preview.',
+  },
+  {
+    id: 'template-showcase', templateNumber: 6, addedIn: '0.81.0', template: 'showcase',
+    tags: ['template', 'product', 'promotions', 'website'], types: ['page-layout'], category: 'templates',
+    title: 'Product showcase', href: '/experiments/template-showcase', icon: 'view_carousel',
+    description: 'An image-led product page with alternating full-width and paired promotions.',
+    preview: '/previews/template-showcase.png', previewAlt: 'Centered product promotion above a wide laptop photograph.',
+  },
+  {
+    id: 'template-relay', templateNumber: 1, addedIn: '0.80.0', template: 'launch',
+    tags: ['template', 'planning', 'website'], types: ['page-layout'], category: 'templates',
+    title: 'Relay', href: '/templates/relay', icon: 'rocket_launch',
+    description: 'SaaS product landing page.', preview: '/previews/template-relay.png',
+    previewAlt: 'Relay template preview.',
+  },
+  {
+    id: 'template-fieldwork-studio', templateNumber: 2, addedIn: '0.80.0', template: 'agency',
+    tags: ['template', 'creative studio', 'website'], types: ['page-layout'], category: 'templates',
+    title: 'Fieldwork studio', href: '/templates/fieldwork-studio', icon: 'design_services',
+    description: 'Creative studio and portfolio landing page.', preview: '/previews/template-fieldwork-studio.png',
+    previewAlt: 'Fieldwork studio template preview.',
+  },
+  {
+    id: 'template-store-overview', templateNumber: 3, addedIn: '0.80.0', template: 'dashboard',
+    tags: ['template', 'analytics', 'website'], types: ['page-layout'], category: 'templates',
+    title: 'Store overview', href: '/templates/store-overview', icon: 'dashboard',
+    description: 'Commerce dashboard with metrics and recent orders.', preview: '/previews/template-store-overview.png',
+    previewAlt: 'Store overview template preview.',
+  },
+  {
+    id: 'template-avery-chen', templateNumber: 4, addedIn: '0.80.0', template: 'folio',
+    tags: ['template', 'designer', 'website'], types: ['page-layout'], category: 'templates',
+    title: 'Avery Chen', href: '/templates/avery-chen', icon: 'person',
+    description: 'Product designer portfolio landing page.', preview: '/previews/template-avery-chen.png',
+    previewAlt: 'Avery Chen template preview.',
+  },
+  {
+    id: 'template-still-earth', templateNumber: 5, addedIn: '0.80.0', template: 'market',
+    tags: ['template', 'ceramics', 'website'], types: ['page-layout'], category: 'templates',
+    title: 'Still Earth', href: '/templates/still-earth', icon: 'storefront',
+    description: 'Handmade homeware storefront landing page.', preview: '/previews/template-still-earth.png',
+    previewAlt: 'Still Earth template preview.',
+  },
+
   {
     id: 'ai-image-generation', addedIn: '0.2.0',
     tags: ["image", "generative AI", "render", "progress", "discs", "blob", "reveal"],
@@ -217,7 +307,7 @@ export const allExperiments = [
     id: 'billboard-actions', addedIn: '0.23.0',
     tags: ["hero", "landing page", "banner", "call to action", "CTA", "action tiles"],
     types: ['page-layout'],
-    category: 'layout',
+    category: 'billboards',
     title: 'Billboard with actions',
     href: '/experiments/billboard-actions',
     icon: 'view_quilt',
@@ -482,7 +572,7 @@ export const allExperiments = [
     id: 'flip-billboard', addedIn: '0.34.0',
     tags: ["hero", "headline", "split flap", "train station", "letters", "landing page", "3D", "three.js"],
     types: ['page-layout', 'motion'],
-    category: 'layout',
+    category: 'billboards',
     title: 'Flip billboard',
     href: '/experiments/flip-billboard',
     icon: 'view_carousel',
@@ -634,16 +724,93 @@ export const allExperiments = [
     description: 'Compare six hover treatments on toolbar toggles, checkboxes and single-selection groups, including feedback that pauses after a click.',
     preview: '/previews/toolbar-group.png', previewAlt: 'Formatting toggles and five notification checkboxes with both selected and unselected items.',
   },
+  {
+    id: 'page-layouts', addedIn: '0.79.0', category: 'templates', types: ['page-layout'],
+    tags: ['template', 'single column', 'two columns', 'three columns', 'sidebar', 'responsive', 'grid', 'fractions', 'proportions', 'code snippet'],
+    title: 'Page layouts', href: '/experiments/page-layouts', icon: 'view_quilt',
+    description: 'Five responsive page templates with adjustable column proportions, spacing and width, article or card content in each column and copyable React code.',
+    preview: '/previews/page-layouts.png', previewAlt: 'A single-column journal article with a site header, realistic text and a black-and-white landscape photograph.',
+  },
+  {
+    id: 'billboard-split', addedIn: '0.79.0', category: 'billboards', types: ['page-layout', 'design-tool'], billboardGroup: 'split',
+    tags: ['billboard', 'hero', 'banner', 'landing page', 'split'],
+    title: 'Split billboards', href: '/experiments/billboard-split', icon: 'view_column',
+    description: 'Compare 50/50, portrait, framed and asymmetric image-and-content billboards.',
+    preview: '/previews/billboard-split.png', previewAlt: 'A split billboard with a headline and landscape image.',
+  },
+  {
+    id: 'billboard-background', addedIn: '0.79.0', category: 'billboards', types: ['page-layout', 'design-tool'], billboardGroup: 'background',
+    tags: ['billboard', 'hero', 'banner', 'landing page', 'background'],
+    title: 'Background billboards', href: '/experiments/billboard-background', icon: 'wallpaper',
+    description: 'Compare full-background billboards and image-backed content panels.',
+    preview: '/previews/billboard-background.png', previewAlt: 'A billboard with headline and actions over a background photograph.',
+  },
+  {
+    id: 'billboard-editorial', addedIn: '0.79.0', category: 'billboards', types: ['page-layout', 'design-tool'], billboardGroup: 'editorial',
+    tags: ['billboard', 'hero', 'banner', 'landing page', 'editorial'],
+    title: 'Editorial billboards', href: '/experiments/billboard-editorial', icon: 'article',
+    description: 'Compare editorial headlines, image bands, galleries and callouts.',
+    preview: '/previews/billboard-editorial.png', previewAlt: 'A billboard with an editorial headline and a panoramic photograph.',
+  },
+  {
+    id: 'billboard-features', addedIn: '0.79.0', category: 'billboards', types: ['page-layout', 'design-tool'], billboardGroup: 'features',
+    tags: ['billboard', 'hero', 'banner', 'landing page', 'features'],
+    title: 'Feature billboards', href: '/experiments/billboard-features', icon: 'dashboard',
+    description: 'Compare feature grids, cards and supporting panels in billboard layouts.',
+    preview: '/previews/billboard-features.png', previewAlt: 'A billboard headline above a group of feature cards.',
+  },
+  {
+    id: 'template-dayline', templateNumber: 32, addedIn: '0.86.0', template: 'dayline',
+    tags: ['template', 'agent', 'chat', 'assistant', 'AI'], types: ['page-layout'], category: 'templates',
+    title: 'Dayline', href: '/experiments/template-dayline', icon: 'chat',
+    description: 'AI-first landing page centered on an interactive agent conversation.',
+    preview: '/previews/template-dayline.png', previewAlt: 'Dayline page with a centered agent conversation.',
+  },
+  {
+    id: 'template-navigation-workspace', templateNumber: 33, addedIn: '0.90.0', template: 'navigation',
+    tags: ['template', 'navigation', 'tree', 'workspace'], types: ['page-layout'], category: 'templates',
+    title: 'Navigation workspace', href: '/experiments/template-navigation-workspace', icon: 'account_tree',
+    description: 'Documentation page with a searchable left navigation tree.',
+    preview: '/previews/template-navigation-workspace.png', previewAlt: 'Documentation page with a searchable navigation tree on the left.',
+  },
+  ...catalogTemplates.map(entry => ({
+    id: `template-${entry.slug}`, templateNumber: entry.number, addedIn: '0.84.0', template: entry.slug,
+    tags: ['template', entry.category.toLowerCase()], types: ['page-layout'], category: 'templates',
+    title: entry.title, href: `/experiments/template-${entry.slug}`, icon: 'web',
+    description: `${entry.category} page example with sample content.`,
+    preview: `/previews/template-${entry.slug}.png`, previewAlt: `${entry.title} page preview.`,
+  })),
+  ...templateCategories.flatMap(category => category.layouts.map(layout => ({
+    id: `template-layout-${category.key}-${layout.value}`,
+    category: 'templates', templateGroup: category.key, layout: layout.value,
+    addedIn: '0.98.0', types: ['page-layout'], tags: [category.title, layout.label],
+    title: layout.label, description: layout.description, icon: layout.icon,
+    href: `/templates/${category.key}/${layout.value}`,
+    preview: `/previews/template-layout-${category.key}-${layout.value}.png`,
+    previewAlt: `${layout.label} template preview.`,
+  }))),
 ]
 
-/** Experiments shown in the gallery, sidebar and search. */
-export const experiments = allExperiments.filter(item => !item.hidden)
+// Old numbered templates keep stable IDs and redirect their former experiment URLs.
+export const allExperiments = rawEntries.map(item => item.category === 'templates' ? {
+  ...item,
+  templateGroup: templateGroupFor(item),
+  href: item.layout ? item.href : item.id === 'page-layouts' ? '/templates/page-layouts' : `/templates/${item.id.slice('template-'.length)}`,
+} : item)
+
+/** Visible entries shared by navigation/search and the separate galleries. */
+export const listedEntries = allExperiments.filter(item => !item.hidden)
+export const templates = listedEntries.filter(item => item.category === 'templates')
+export const experiments = listedEntries.filter(item => item.category !== 'templates')
 
 // The date-of-birth studies were separate experiments; their old addresses now
 // open the combined experiment with that study selected.
 export const DATE_OF_BIRTH_STUDIES = ['dob-native-date', 'dob-selects', 'dob-numeric-fields', 'dob-numeric-auto-advance', 'dob-mixed-fields', 'dob-autoformat', 'dob-autoformat-fields']
-export const experimentRedirects = Object.fromEntries(DATE_OF_BIRTH_STUDIES.map(id => [`/experiments/${id}`, `/experiments/date-of-birth?study=${id}`]))
+export const experimentRedirects = { ...Object.fromEntries(DATE_OF_BIRTH_STUDIES.map(id => [`/experiments/${id}`, `/experiments/date-of-birth?study=${id}`])), ...Object.fromEntries(rawEntries.filter(item => item.category === 'templates' && !item.layout).map(item => [`/experiments/${item.id}`, item.id === 'page-layouts' ? '/templates/page-layouts' : `/templates/${item.id.slice('template-'.length)}`])), ...Object.fromEntries(templateCategories.map(category => [`/experiments/${category.id}`, templateGroupHref(category.key)])), '/categories/templates': '/templates', '/experiments/banner-patterns': '/experiments/billboard-split', '/experiments/template-launch': '/templates/relay', '/experiments/template-agency': '/templates/fieldwork-studio', '/experiments/template-dashboard': '/templates/store-overview', '/experiments/template-folio': '/templates/avery-chen', '/experiments/template-market': '/templates/still-earth' }
 
+export const categoryHref = category => `/categories/${category}`
+export const templateNumberLabel = item => item.templateNumber == null ? null : String(item.templateNumber).padStart(2, '0')
+export const experimentDisplayTitle = item => item.title
 export const categoryTreeId = category => `category-${category}`
 
 // Shared search vocabulary for the gallery and sidebar. Tags are curated
@@ -652,23 +819,31 @@ export function matchesExperiment(item, search = '') {
   const terms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
   const category = experimentCategories.find(value => value.id === item.category)?.label ?? item.category
   const types = item.types.map(id => experimentTypes.find(value => value.id === id)?.label ?? id)
-  const text = [item.title, item.description, category, ...types, ...(item.tags ?? [])].join(' ').toLocaleLowerCase()
+  const text = [experimentDisplayTitle(item), item.description, category, templateGroups.find(group => group.key === item.templateGroup)?.title, ...types, ...(item.tags ?? [])].join(' ').toLocaleLowerCase()
   return terms.every(term => text.includes(term))
 }
 
 const byName = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 
-// Sidebar tree: categories and their experiments both sorted by name.
+// Sidebar tree: Templates first, then alphabetical experiment categories.
 export function experimentTree(search = '') {
-  return experimentCategories.map(category => ({
+  return experimentCategories.filter(category => category.id !== 'templates').map(category => ({
     id: categoryTreeId(category.id),
+    href: categoryHref(category.id),
     label: category.label,
     icon: category.icon,
-    children: experiments
+    children: listedEntries
       .filter(item => item.category === category.id && matchesExperiment(item, search))
-      .map(item => ({ id: item.id, label: item.title, href: item.href, icon: item.icon }))
+      .map(item => ({ id: item.id, label: experimentDisplayTitle(item), href: item.href, icon: item.icon }))
       .sort((a, b) => byName.compare(a.label, b.label)),
   }))
     .filter(category => category.children.length > 0)
-    .sort((a, b) => byName.compare(a.label, b.label))
+    .sort((a, b) => Number(b.id === categoryTreeId('templates')) - Number(a.id === categoryTreeId('templates')) || byName.compare(a.label, b.label))
+}
+
+export function templateTree(search = '') {
+  return templateGroups.map(group => ({
+    id: `template-group-${group.key}`, label: group.title, icon: group.icon, href: templateGroupHref(group.key),
+    children: templates.filter(item => item.templateGroup === group.key && matchesExperiment(item, search)).map(item => ({id:item.id,label:experimentDisplayTitle(item),href:item.href})).sort((a,b) => byName.compare(a.label,b.label)),
+  })).filter(group => group.children.length)
 }

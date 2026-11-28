@@ -93,6 +93,17 @@
   line-height: 1;
 }
 
+.a1-calendar__day--indicated .a1-calendar__day-number {
+  position: relative;
+}
+
+.a1-calendar__day--indicated .a1-calendar__day-number::after {
+  content: "•";
+  position: absolute;
+  bottom: 0;
+  line-height: 1;
+}
+
 /* Today highlight — fills the whole cell in full-size view */
 .a1-calendar__day--today {
   background: var(--semantic-color-action-background);
@@ -188,7 +199,17 @@
   width: auto;
 }
 
-/* ── Container: Medium (< 400px) ─────────────────────────── */
+/* Switch navigation before full labels compete with the month and year fields. */
+@container a1-calendar (max-width: 640px) {
+  .a1-calendar__nav-wide   { display: none; }
+  .a1-calendar__nav-narrow { display: flex; }
+  .a1-calendar__nav-label,
+  .a1-calendar__nav-field { min-width: 0; }
+  .a1-calendar__nav-field .a1-field__control,
+  .a1-calendar__nav-field .a1-field__select { width: 100%; }
+}
+
+/* ── Container: Medium (< 480px) ─────────────────────────── */
 
 @container a1-calendar (max-width: 479px) {
   .a1-calendar__month-heading {
@@ -250,10 +271,6 @@
   .a1-calendar__nav {
     padding-block: var(--component-calendar-heading-padding-block-compact);
   }
-
-  /* Swap to icon-only buttons in narrow view */
-  .a1-calendar__nav-wide   { display: none; }
-  .a1-calendar__nav-narrow { display: flex; }
 
   .a1-calendar__weekday-label--long   { display: none; }
   .a1-calendar__weekday-label--short  { display: inline; }

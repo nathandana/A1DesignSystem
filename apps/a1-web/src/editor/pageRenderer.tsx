@@ -69,6 +69,8 @@ import type {
 // InlineEditable so it can be edited in place (patterns: the Page title band).
 const INLINE_TEXT_PROPS_BY_TYPE: Record<string, { prop: string; multiline?: boolean }[]> = {
   PageTitle: [{ prop: "eyebrow" }, { prop: "title" }, { prop: "description", multiline: true }],
+  SplitBanner: [{ prop: "title" }, { prop: "description", multiline: true }],
+  BackgroundBanner: [{ prop: "title" }, { prop: "description", multiline: true }],
   OverviewCard: [{ prop: "title" }],
 };
 

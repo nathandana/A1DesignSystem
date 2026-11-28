@@ -6,7 +6,7 @@ import { DATASET_SIZES, DATASET_COUNTS, datasetCount } from '../src/sample-data/
 import { buildDatasets } from '../src/mobile-tables/table-data.js'
 import { tableColumns } from '../src/data-tables/table-samples.js'
 
-for (const type of ['inventory', 'directory', 'invoices', 'requests']) {
+for (const type of ['inventory', 'directory', 'invoices', 'requests', 'visits']) {
   test(`${type}: deterministic, independent records at every supported size through 1,000`, () => {
     const large = createDataset(type, 'large')
     for (const size of [...Object.keys(DATASET_SIZES), ...DATASET_COUNTS, 0, 127, 321, 999]) {
@@ -44,4 +44,17 @@ test('all table schemas and mobile projections use the canonical records', () =>
   assert.deepEqual(complex.rows.map(({updated, ...row}) => row), rows.map(({updated, ...row}) => row))
   assert.ok(createDataset('invoices', 1000).every(row => row.due > row.issued))
   assert.equal(createDataset('requests', 1000).at(-1).reference, 'REQ-01000')
+})
+
+test('visit records retain original examples and complete booking fields', () => {
+  const rows = createDataset('visits', 'medium')
+  assert.equal(rows[0].id, 'NS-2048')
+  assert.equal(rows[0].name, 'Riverside group visit')
+  assert.equal(rows[5].date, '2026-12-20')
+  for (const row of rows) {
+    assert.ok(row.name && row.owner && row.location)
+    assert.ok(['Approved', 'In review', 'Draft'].includes(row.status))
+    assert.ok(row.visitors > 0 && row.visitors <= 40)
+    assert.match(row.date, /^\d{4}-\d{2}-\d{2}$/)
+  }
 })

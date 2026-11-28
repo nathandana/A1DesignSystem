@@ -1,0 +1,90 @@
+{
+  "label": {
+    "templateVariations": {
+      "label": {
+        "$type": "string",
+        "$value": "Section variation",
+        "$description": "Label for the template section appearance selector.",
+        "locale": {"es": "Variación de sección", "fr": "Variation de section", "de": "Abschnittsvariante", "pt": "Variação da seção", "ja": "セクションのバリエーション", "zh": "区块变体", "ar": "تنويع القسم"}
+      },
+      "alternating": {
+        "$type": "string",
+        "$value": "Alternating surfaces",
+        "$description": "Template section variation with alternating surface colors.",
+        "locale": {"es": "Superficies alternas", "fr": "Surfaces alternées", "de": "Abwechselnde Flächen", "pt": "Superfícies alternadas", "ja": "交互の背景", "zh": "交替表面", "ar": "أسطح متناوبة"}
+      },
+      "outlined": {
+        "$type": "string",
+        "$value": "Borders and dividers",
+        "$description": "Template section variation with borders and dividers.",
+        "locale": {"es": "Bordes y separadores", "fr": "Bordures et séparateurs", "de": "Rahmen und Trennlinien", "pt": "Bordas e divisórias", "ja": "境界線と区切り線", "zh": "边框和分隔线", "ar": "حدود وفواصل"}
+      },
+      "contrast": {
+        "$type": "string",
+        "$value": "Inverse contrast",
+        "$description": "Template section variation with inverse surfaces.",
+        "locale": {"es": "Contraste inverso", "fr": "Contraste inversé", "de": "Invertierter Kontrast", "pt": "Contraste inverso", "ja": "反転コントラスト", "zh": "反转对比", "ar": "تباين معكوس"}
+      },
+      "previewMode": {
+        "$type": "string",
+        "$value": "Preview mode",
+        "$description": "Template previewMode control or guidance.",
+        "locale": {"es": "Modo de vista previa", "fr": "Mode d’aperçu", "de": "Vorschaumodus", "pt": "Modo de pré-visualização", "ja": "プレビューモード", "zh": "预览模式", "ar": "وضع المعاينة"}
+      },
+      "devicePreview": {
+        "$type": "string",
+        "$value": "Device preview",
+        "$description": "Template devicePreview control or guidance.",
+        "locale": {"es": "Vista de dispositivo", "fr": "Aperçu sur appareil", "de": "Gerätevorschau", "pt": "Visualização do dispositivo", "ja": "デバイスプレビュー", "zh": "设备预览", "ar": "معاينة الجهاز"}
+      },
+      "fullPage": {
+        "$type": "string",
+        "$value": "Full page",
+        "$description": "Template fullPage control or guidance.",
+        "locale": {"es": "Página completa", "fr": "Page entière", "de": "Ganze Seite", "pt": "Página inteira", "ja": "ページ全体", "zh": "完整页面", "ar": "الصفحة كاملة"}
+      },
+      "canvas": {
+        "$type": "string",
+        "$value": "Full page preview canvas",
+        "$description": "Template canvas control or guidance.",
+        "locale": {"es": "Lienzo de vista de página completa", "fr": "Canevas d’aperçu de la page entière", "de": "Vorschau der gesamten Seite", "pt": "Área de visualização da página inteira", "ja": "ページ全体のプレビューキャンバス", "zh": "整页预览画布", "ar": "لوحة معاينة الصفحة كاملة"}
+      },
+      "width": {
+        "$type": "string",
+        "$value": "Viewport width",
+        "$description": "Template width control or guidance.",
+        "locale": {"es": "Ancho de la ventana", "fr": "Largeur de la fenêtre", "de": "Ansichtsbreite", "pt": "Largura da janela", "ja": "表示幅", "zh": "视口宽度", "ar": "عرض نافذة العرض"}
+      },
+      "canvasHelp": {
+        "$type": "string",
+        "$value": "Pan and zoom to explore the full page. Focus the canvas and use arrow keys to pan. Switch to device preview to interact with it.",
+        "$description": "Template canvasHelp control or guidance.",
+        "locale": {"es": "Desplaza y amplía para explorar la página. Enfoca el lienzo y usa las flechas para desplazarlo. Cambia a la vista de dispositivo para interactuar.", "fr": "Déplacez et zoomez pour explorer la page. Utilisez les flèches lorsque le canevas est actif. Passez à l’aperçu sur appareil pour interagir.", "de": "Verschieben und zoomen Sie die Seite. Nutzen Sie die Pfeiltasten, wenn die Vorschau fokussiert ist. Wechseln Sie zur Gerätevorschau, um sie zu bedienen.", "pt": "Mova e amplie para explorar a página. Foque na área e use as setas para movê-la. Use a visualização do dispositivo para interagir.", "ja": "移動と拡大縮小でページ全体を確認できます。キャンバスにフォーカスして矢印キーで移動できます。操作するにはデバイスプレビューに切り替えてください。", "zh": "平移和缩放以查看整页。聚焦画布并使用方向键平移。切换到设备预览以进行交互。", "ar": "حرّك وكبّر لاستكشاف الصفحة. ركّز على اللوحة واستخدم الأسهم لتحريكها. انتقل إلى معاينة الجهاز للتفاعل معها."}
+      },
+      "showJson": {
+        "$type": "string",
+        "$value": "Show page JSON",
+        "$description": "Template showJson export text.",
+        "locale": {"es": "Mostrar JSON de página", "fr": "Afficher le JSON de la page", "de": "Seiten-JSON anzeigen", "pt": "Mostrar JSON da página", "ja": "ページJSONを表示", "zh": "显示页面 JSON", "ar": "إظهار JSON الصفحة"}
+      },
+      "hideJson": {
+        "$type": "string",
+        "$value": "Hide page JSON",
+        "$description": "Template hideJson export text.",
+        "locale": {"es": "Ocultar JSON de página", "fr": "Masquer le JSON de la page", "de": "Seiten-JSON ausblenden", "pt": "Ocultar JSON da página", "ja": "ページJSONを非表示", "zh": "隐藏页面 JSON", "ar": "إخفاء JSON الصفحة"}
+      },
+      "jsonTitle": {
+        "$type": "string",
+        "$value": "A1 page JSON",
+        "$description": "Template jsonTitle export text.",
+        "locale": {"es": "JSON de página A1", "fr": "JSON de page A1", "de": "A1-Seiten-JSON", "pt": "JSON de página A1", "ja": "A1ページJSON", "zh": "A1 页面 JSON", "ar": "JSON صفحة A1"}
+      },
+      "jsonHelp": {
+        "$type": "string",
+        "$value": "An importable, static A1 page adaptation with default sample content. Live interactions and some styling are not included.",
+        "$description": "Template jsonHelp export text.",
+        "locale": {"es": "Una adaptación estática de página A1 importable con contenido de ejemplo. No incluye interacciones en vivo ni algunos estilos.", "fr": "Une adaptation de page A1 statique et importable avec du contenu d’exemple. Les interactions et certains styles ne sont pas inclus.", "de": "Eine importierbare, statische A1-Seitenadaption mit Beispielinhalten. Interaktionen und einige Gestaltungen sind nicht enthalten.", "pt": "Uma adaptação estática de página A1 importável com conteúdo de exemplo. Interações e alguns estilos não estão incluídos.", "ja": "サンプルコンテンツを含む、インポート可能な静的A1ページです。操作や一部のスタイルは含まれません。", "zh": "可导入的静态 A1 页面，包含默认示例内容。不包含实时交互和部分样式。", "ar": "صفحة A1 ثابتة قابلة للاستيراد بمحتوى تجريبي. لا تتضمن التفاعلات المباشرة وبعض التنسيقات."}
+      }
+    }
+  }
+}

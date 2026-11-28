@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { experiments, experimentCategories, experimentTypes } from '../src/experiments.js'
+import { experiments, templates, listedEntries, experimentCategories, experimentTypes } from '../src/experiments.js'
 import { filterExperiments, readExperimentFilters } from '../src/experiment-filters.js'
 
 test('every experiment has a valid category and unique, governed type tags', () => {
@@ -46,11 +46,12 @@ test('all experiments carry unique search aliases and gallery/tree share matchin
   assert.ok(filterExperiments(experiments, { query: ' DRAG ', category: 'interaction' }).some(item => item.id === 'reordering'))
 })
 
-test('experiment tree sorts categories and experiments by name', async () => {
+test('experiment navigation excludes templates and stays alphabetically sorted', async () => {
   const { experimentTree } = await import('../src/experiments.js')
   const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
   const sorted = labels => [...labels].sort(collator.compare)
   const tree = experimentTree()
+  assert.ok(!tree.some(group => group.id === 'category-templates'))
   assert.deepEqual(tree.map(group => group.label), sorted(tree.map(group => group.label)))
   for (const group of tree) {
     const labels = group.children.map(item => item.label)
@@ -67,5 +68,39 @@ test('hidden experiments stay reachable but are left out of the gallery, sidebar
     assert.ok(!experimentTree(item.title).some(group => group.children.some(child => child.id === item.id)), item.id)
     assert.ok(!filterExperiments(experiments, { query: item.title }).includes(item), item.id)
   }
-  assert.equal(experiments.length, allExperiments.length - hidden.length)
+  assert.equal(experiments.length + templates.length, allExperiments.length - hidden.length)
+  assert.equal(listedEntries.length, experiments.length + templates.length)
+})
+
+test('billboards have their own category and four focused pattern experiments', async () => {
+  const { experimentRedirects, experimentTree } = await import('../src/experiments.js')
+  const expected = ['billboard-split', 'billboard-background', 'billboard-editorial', 'billboard-features', 'billboard-actions', 'flip-billboard']
+  const section = experimentTree().find(group => group.id === 'category-billboards')
+  assert.ok(section)
+  assert.deepEqual(section.children.map(item => item.id).sort(), [...expected].sort())
+  assert.equal(experimentRedirects['/experiments/banner-patterns'], '/experiments/billboard-split')
+  for (const id of expected) assert.equal(experiments.find(item => item.id === id)?.category, 'billboards')
+})
+
+test('templates have their own category and thirty-three page examples', async () => {
+  const { templateTree, experimentRedirects } = await import('../src/experiments.js')
+  const sections = templateTree()
+  assert.ok(sections.length > 0)
+  const { catalogTemplates } = await import('../src/templates/catalogTemplates.js')
+  const existing = ['template-navigation-workspace', 'template-dayline', 'template-avery-chen', 'template-fieldwork-studio', 'template-gatherworks', 'template-haven-house', 'template-juniper-table', 'template-kindred', 'template-motion-yard', 'template-relay', 'template-showcase', 'template-still-earth', 'template-store-overview']
+  assert.deepEqual(sections.flatMap(section => section.children).filter(item => item.id.startsWith('template-') && !item.id.startsWith('template-layout-')).map(item => item.id).sort(), [...existing, ...catalogTemplates.map(item => `template-${item.slug}`)].sort())
+  for (const [oldName, newName] of Object.entries({ launch: 'relay', agency: 'fieldwork-studio', dashboard: 'store-overview', folio: 'avery-chen', market: 'still-earth' })) {
+    assert.equal(experimentRedirects[`/experiments/template-${oldName}`], `/templates/${newName}`)
+  }
+})
+
+test('template titles stay unnumbered while historical metadata remains stable', async () => {
+  const { experimentDisplayTitle, templateTree, templateNumberLabel } = await import('../src/experiments.js')
+  const numbered = templates.filter(item => item.templateNumber != null)
+  assert.deepEqual(numbered.map(item => item.templateNumber).sort((a, b) => a - b), Array.from({ length: 33 }, (_, index) => index + 1))
+  const relay = numbered.find(item => item.id === 'template-relay')
+  assert.equal(templateNumberLabel(relay), '01')
+  assert.equal(experimentDisplayTitle(relay), 'Relay')
+  assert.deepEqual(templateTree('relay').flatMap(group => group.children.map(item => item.id)), [relay.id])
+  assert.deepEqual(filterExperiments(numbered, { sort: 'az' }).map(item => item.title), numbered.map(item => item.title).sort((a, b) => new Intl.Collator('en', { sensitivity: 'base', numeric: true }).compare(a, b)))
 })

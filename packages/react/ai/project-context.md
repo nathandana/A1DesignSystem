@@ -4,6 +4,9 @@ This file is the entry point for all agents and AI assistants working in this re
 
 **Related files in this directory:**
 
+- `packages/react/ai/labs-banner-patterns.md` — billboard patterns, experiments and formal contracts.
+- `packages/react/ai/labs-templates.md` — numbered Labs templates, previews and page JSON.
+
 - `packages/react/ai/design-with-a1.md` — generated design.md, public agent setup page, sources and maintenance checks.
 
 - `packages/react/guidelines/setup.md` — canonical npm React setup guide, also exposed by MCP through `get_react_setup` and `a1://docs/react-setup`. The index derives package metadata from `packages/react/package.json`; regenerate it after setup or manifest changes.

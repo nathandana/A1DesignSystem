@@ -2189,7 +2189,7 @@ export function EditorPage({
     try { return JSON.parse(loadProjectLayout(projectId)) as PageDefinition; } catch { return null; }
   }, [documentKind, projectId]);
   const sharedLayoutHasTopHeader = definitionContainsNodeType(sharedLayoutDef, 'TopHeader');
-  const shouldRenderGeneratedHeader = !useSidebarNav && projectNavItems.length > 0 && (!sharedLayoutDef || !sharedLayoutHasTopHeader);
+  const shouldRenderGeneratedHeader = !useSidebarNav && projectNavItems.length > 0 && !sharedLayoutHasTopHeader && !definitionContainsNodeType(resolvedDefinition, 'TopHeader');
 
   const layoutChrome = useMemo(
     () => (!useSidebarNav && sharedLayoutDef

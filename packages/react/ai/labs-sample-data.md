@@ -13,6 +13,7 @@ const products = createDataset('inventory', 'medium')
 const people = createDataset('directory', 'large')
 const invoices = createDataset('invoices', 250)
 const requests = createDataset('requests', 1000)
+const visits = createDataset('visits', 'medium')
 ```
 
 | Preset | Items |
@@ -43,7 +44,9 @@ reorder threshold, cost, margin, warehouse and update date. Directory records
 provide names, teams, statuses, roles, locations, fictional example.com email
 addresses, projects and join dates. Invoices provide number, client, amount,
 status, dates, owner and line-item count. Requests provide reference, request,
-team, status and amount. `stockStatus` and `STATUS_TONES` are the single stock
+team, status and amount. Visits provide booking ID, name, contact owner, status,
+date, visitor count and location. The first six records preserve the original
+template bookings; larger sizes extend them with stable IDs and group names. `stockStatus` and `STATUS_TONES` are the single stock
 status vocabulary (In stock, Low stock, Out of stock; low means fewer than five).
 
 ## Audit and consolidation — Oct. 11, 2026
@@ -90,6 +93,9 @@ prefixes, complete column values and fictional content. Keep table columns,
 formatters, UI state and CSS out of the generators. Extend the unit tests for
 all three presets, boundary/invalid counts, uniqueness, fresh returned objects,
 relationships and prefix stability. Do not introduce another size vocabulary.
+
+The Data table template consumes Medium visits (100); the Dashboard, record and
+calendar examples consume its original six-record prefix.
 
 The shared configuration adds no CSS. Unit tests cover all four sets through
 1,000, invalid counts, cross-study inventory consistency and dates. Browser

@@ -1,3 +1,4 @@
+import bannerPatternLabels from '../../../../system/labels/banner-patterns.json'
 import designWithA1Labels from '../../../../system/labels/design-with-a1.json'
 import appLabels       from '../../../../system/labels/app.json'
 import jsonPreviewLabels from '../../../../system/labels/json-preview.json'
@@ -22,6 +23,7 @@ import configuratorPresentationLabels from '../../../../system/labels/configurat
 export const SYSTEM_LABELS = {
   label: {
     ...appLabels.label,
+    ...bannerPatternLabels.label,
     ...designWithA1Labels.label,
     ...jsonValidationLabels.label,
     ...jsonPreviewLabels.label,

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Billboard patterns** — adds split and background billboard configurators and editor support for their formal contracts.
+
+## 0.39.1 — 2026-11-27
+
+- **Consistent component preview frames** — all framed component examples now use Button’s small padding and centered placement. Step Tracker’s example starts centered; component-owned alignment and unframed examples retain their own behavior. Public component defaults are unchanged.
+
 ## 0.39.0 — 2026-11-01
 
 - **Simpler starter prompt** — Design with A1 now points to the shared design rules without prescribing individual component details. PageTitle placement is a dedicated rule in the Rules editor and MCP catalog.

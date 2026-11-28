@@ -63,6 +63,7 @@ import * as verificationDialog from './verification-dialog.jsx'
 import * as overflowMenu from './overflow-menu.jsx'
 import * as navigationTree from './navigation-tree.jsx'
 import * as overviewCard from './overview-card.jsx'
+import { splitBanner, backgroundBanner } from './hero-banner.jsx'
 import * as pageTitle from './page-title.jsx'
 import * as circularProgress from './circular-progress.jsx'
 import * as stepTracker from './step-tracker.jsx'
@@ -119,6 +120,8 @@ const REGISTRY = {
   'page-nav': pageNav,
   'navigation-tree': navigationTree,
   'overview-card': overviewCard,
+  'split-banner': splitBanner,
+  'background-banner': backgroundBanner,
   'overflow-menu': overflowMenu,
   'verification-dialog': verificationDialog,
   'page-title': pageTitle,

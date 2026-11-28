@@ -57,6 +57,6 @@ export interface SideNavItemProps {
   [key: string]: any;
 }
 
-export declare function SideNav(props: SideNavProps): React.ReactElement;
+export declare const SideNav: React.ForwardRefExoticComponent<SideNavProps & React.RefAttributes<HTMLElement>>;
 export declare function SideNavGroup(props: SideNavGroupProps): React.ReactElement;
 export declare function SideNavItem(props: SideNavItemProps): React.ReactElement;

@@ -42,6 +42,8 @@ const TYPE_ICONS = {
   VerificationDialog: 'verified_user',
   OverflowMenu:    'more_vert',
   NavigationTree:   'account_tree',
+  SplitBanner: 'view_column',
+  BackgroundBanner: 'wallpaper',
   OverviewCard:     'summarize',
   TextField:        'text_fields',
   TextareaField:    'subject',

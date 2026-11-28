@@ -61,3 +61,35 @@ test('home gallery uses the Labs header, scrolls only the document and preserves
     await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/labs-gallery-mobile.png` : '/tmp/labs-gallery-mobile.png' })
   } finally { await browser.close() }
 })
+
+test('template names appear without numbers in the gallery and navigation', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
+    await page.goto(`${origin}/templates`)
+    const card = page.locator('[data-experiment="template-relay"]')
+    await expect(card.getByText('Landing & discovery')).toBeVisible()
+    await expect(card).toHaveAccessibleName('Relay')
+    await card.click()
+    await expect(page.getByRole('tree', { name: 'Template navigation tree' }).getByText('Relay', { exact: true })).toBeVisible()
+    await expect(page).toHaveTitle('Relay · A1 Labs')
+  } finally { await browser.close() }
+})
+
+
+test('template tree entries use names without individual icons', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
+    await page.goto(`${origin}/templates/relay`)
+    const tree = page.getByRole('tree', { name: 'Template navigation tree' })
+    await expect(tree.locator('[data-tree-id="template-relay"]')).toBeVisible()
+    await expect(tree.locator('[data-tree-id="template-relay"] .a1-tree-menu__icon')).toHaveCount(0)
+    await expect(tree.locator('[data-tree-id="template-group-landing"] .a1-tree-menu__icon')).toHaveCount(1)
+    const target = tree.locator('[data-tree-id="template-dayline"]')
+    await target.focus(); await target.press('Enter')
+    await expect(page).toHaveURL(`${origin}/templates/dayline`)
+    await page.goto(`${origin}/experiments/billboard-split`)
+    await expect(page.getByRole('tree', { name: 'Labs navigation tree' }).locator('[data-tree-id="billboard-split"] .a1-tree-menu__icon')).toHaveCount(1)
+  } finally { await browser.close() }
+})

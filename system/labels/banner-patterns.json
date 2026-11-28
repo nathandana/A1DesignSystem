@@ -1,0 +1,958 @@
+{
+  "label": {
+    "bannerPatterns": {
+      "title": {
+        "$type": "string",
+        "$value": "Title",
+        "$description": "Banner pattern: Title.",
+        "locale": {
+          "es": "Título",
+          "fr": "Titre",
+          "de": "Titel",
+          "pt": "Título",
+          "ja": "タイトル",
+          "zh": "标题",
+          "ar": "العنوان"
+        }
+      },
+      "eyebrow": {
+        "$type": "string",
+        "$value": "Eyebrow",
+        "$description": "Banner pattern: Eyebrow.",
+        "locale": {
+          "es": "Antetítulo",
+          "fr": "Surtitre",
+          "de": "Dachzeile",
+          "pt": "Antetítulo",
+          "ja": "アイブロー",
+          "zh": "眉题",
+          "ar": "عنوان تمهيدي"
+        }
+      },
+      "description": {
+        "$type": "string",
+        "$value": "Description",
+        "$description": "Banner pattern: Description.",
+        "locale": {
+          "es": "Descripción",
+          "fr": "Description",
+          "de": "Beschreibung",
+          "pt": "Descrição",
+          "ja": "説明",
+          "zh": "描述",
+          "ar": "الوصف"
+        }
+      },
+      "imageUrl": {
+        "$type": "string",
+        "$value": "Image URL",
+        "$description": "Banner pattern: Image URL.",
+        "locale": {
+          "es": "URL de la imagen",
+          "fr": "URL de l’image",
+          "de": "Bild-URL",
+          "pt": "URL da imagem",
+          "ja": "画像のURL",
+          "zh": "图片网址",
+          "ar": "رابط الصورة"
+        }
+      },
+      "imageAlt": {
+        "$type": "string",
+        "$value": "Image alternative text",
+        "$description": "Banner pattern: Image alternative text.",
+        "locale": {
+          "es": "Texto alternativo de la imagen",
+          "fr": "Texte alternatif de l’image",
+          "de": "Alternativtext des Bildes",
+          "pt": "Texto alternativo da imagem",
+          "ja": "画像の代替テキスト",
+          "zh": "图片替代文本",
+          "ar": "النص البديل للصورة"
+        }
+      },
+      "imagePosition": {
+        "$type": "string",
+        "$value": "Image position",
+        "$description": "Banner pattern: Image position.",
+        "locale": {
+          "es": "Posición de la imagen",
+          "fr": "Position de l’image",
+          "de": "Bildposition",
+          "pt": "Posição da imagem",
+          "ja": "画像の位置",
+          "zh": "图片位置",
+          "ar": "موضع الصورة"
+        }
+      },
+      "contentAlign": {
+        "$type": "string",
+        "$value": "Content alignment",
+        "$description": "Banner pattern: Content alignment.",
+        "locale": {
+          "es": "Alineación del contenido",
+          "fr": "Alignement du contenu",
+          "de": "Inhaltsausrichtung",
+          "pt": "Alinhamento do conteúdo",
+          "ja": "コンテンツの配置",
+          "zh": "内容对齐",
+          "ar": "محاذاة المحتوى"
+        }
+      },
+      "left": {
+        "$type": "string",
+        "$value": "Left",
+        "$description": "Banner pattern: Left.",
+        "locale": {
+          "es": "Izquierda",
+          "fr": "Gauche",
+          "de": "Links",
+          "pt": "Esquerda",
+          "ja": "左",
+          "zh": "左",
+          "ar": "يسار"
+        }
+      },
+      "right": {
+        "$type": "string",
+        "$value": "Right",
+        "$description": "Banner pattern: Right.",
+        "locale": {
+          "es": "Derecha",
+          "fr": "Droite",
+          "de": "Rechts",
+          "pt": "Direita",
+          "ja": "右",
+          "zh": "右",
+          "ar": "يمين"
+        }
+      },
+      "center": {
+        "$type": "string",
+        "$value": "Center",
+        "$description": "Banner pattern: Center.",
+        "locale": {
+          "es": "Centro",
+          "fr": "Centre",
+          "de": "Mitte",
+          "pt": "Centro",
+          "ja": "中央",
+          "zh": "居中",
+          "ar": "وسط"
+        }
+      },
+      "headline": {
+        "$type": "string",
+        "$value": "Headline",
+        "$description": "Banner pattern: Headline.",
+        "locale": {
+          "es": "Titular",
+          "fr": "Titre",
+          "de": "Überschrift",
+          "pt": "Título",
+          "ja": "見出し",
+          "zh": "主标题",
+          "ar": "العنوان الرئيسي"
+        }
+      },
+      "layout": {
+        "$type": "string",
+        "$value": "Layout",
+        "$description": "Banner pattern: Layout.",
+        "locale": {
+          "es": "Diseño",
+          "fr": "Disposition",
+          "de": "Layout",
+          "pt": "Layout",
+          "ja": "レイアウト",
+          "zh": "布局",
+          "ar": "التخطيط"
+        }
+      },
+      "viewport": {
+        "$type": "string",
+        "$value": "Viewport",
+        "$description": "Banner pattern: Viewport.",
+        "locale": {
+          "es": "Área de visualización",
+          "fr": "Fenêtre d’affichage",
+          "de": "Ansichtsbereich",
+          "pt": "Área de visualização",
+          "ja": "表示領域",
+          "zh": "视口",
+          "ar": "منطقة العرض"
+        }
+      },
+      "showEyebrow": {
+        "$type": "string",
+        "$value": "Show eyebrow",
+        "$description": "Banner pattern: Show eyebrow.",
+        "locale": {
+          "es": "Mostrar antetítulo",
+          "fr": "Afficher le surtitre",
+          "de": "Dachzeile anzeigen",
+          "pt": "Mostrar antetítulo",
+          "ja": "アイブローを表示",
+          "zh": "显示眉题",
+          "ar": "إظهار العنوان التمهيدي"
+        }
+      },
+      "showSecondary": {
+        "$type": "string",
+        "$value": "Show secondary action",
+        "$description": "Banner pattern: Show secondary action.",
+        "locale": {
+          "es": "Mostrar acción secundaria",
+          "fr": "Afficher l’action secondaire",
+          "de": "Sekundäre Aktion anzeigen",
+          "pt": "Mostrar ação secundária",
+          "ja": "副次アクションを表示",
+          "zh": "显示次要操作",
+          "ar": "إظهار الإجراء الثانوي"
+        }
+      },
+      "splitLeft": {
+        "$type": "string",
+        "$value": "50/50 · Text left",
+        "$description": "Banner pattern: 50/50 · Text left.",
+        "locale": {
+          "es": "50/50 · Texto a la izquierda",
+          "fr": "50/50 · Texte à gauche",
+          "de": "50/50 · Text links",
+          "pt": "50/50 · Texto à esquerda",
+          "ja": "50/50・テキスト左",
+          "zh": "各半 · 文字居左",
+          "ar": "50/50 · النص يسارًا"
+        }
+      },
+      "splitRight": {
+        "$type": "string",
+        "$value": "50/50 · Text right",
+        "$description": "Banner pattern: 50/50 · Text right.",
+        "locale": {
+          "es": "50/50 · Texto a la derecha",
+          "fr": "50/50 · Texte à droite",
+          "de": "50/50 · Text rechts",
+          "pt": "50/50 · Texto à direita",
+          "ja": "50/50・テキスト右",
+          "zh": "各半 · 文字居右",
+          "ar": "50/50 · النص يمينًا"
+        }
+      },
+      "backgroundLeft": {
+        "$type": "string",
+        "$value": "Background · Text left",
+        "$description": "Banner pattern: Background · Text left.",
+        "locale": {
+          "es": "Fondo · Texto a la izquierda",
+          "fr": "Arrière-plan · Texte à gauche",
+          "de": "Hintergrund · Text links",
+          "pt": "Fundo · Texto à esquerda",
+          "ja": "背景・テキスト左",
+          "zh": "背景 · 文字居左",
+          "ar": "خلفية · النص يسارًا"
+        }
+      },
+      "backgroundCenter": {
+        "$type": "string",
+        "$value": "Background · Centered",
+        "$description": "Banner pattern: Background · Centered.",
+        "locale": {
+          "es": "Fondo · Centrado",
+          "fr": "Arrière-plan · Centré",
+          "de": "Hintergrund · Zentriert",
+          "pt": "Fundo · Centralizado",
+          "ja": "背景・中央揃え",
+          "zh": "背景 · 居中",
+          "ar": "خلفية · في الوسط"
+        }
+      },
+      "contract": {
+        "$type": "string",
+        "$value": "Candidate contract",
+        "$description": "Banner pattern: Candidate contract.",
+        "locale": {
+          "es": "Contrato propuesto",
+          "fr": "Contrat proposé",
+          "de": "Vorgeschlagener Vertrag",
+          "pt": "Contrato proposto",
+          "ja": "契約案",
+          "zh": "候选约定",
+          "ar": "العقد المقترح"
+        }
+      },
+      "preview": {
+        "$type": "string",
+        "$value": "Billboard pattern preview",
+        "$description": "Banner pattern: Banner pattern preview.",
+        "locale": {
+          "es": "Vista previa del patrón de cartel",
+          "fr": "Aperçu du modèle de panneau",
+          "de": "Vorschau des Billboard-Musters",
+          "pt": "Prévia do padrão de painel",
+          "ja": "ビルボードパターンのプレビュー",
+          "zh": "展示牌模式预览",
+          "ar": "معاينة نمط اللوحة"
+        }
+      },
+      "learn": {
+        "$type": "string",
+        "$value": "Learn more",
+        "$description": "Banner pattern: Learn more.",
+        "locale": {
+          "es": "Más información",
+          "fr": "En savoir plus",
+          "de": "Mehr erfahren",
+          "pt": "Saiba mais",
+          "ja": "詳しく見る",
+          "zh": "了解更多",
+          "ar": "معرفة المزيد"
+        }
+      },
+      "explore": {
+        "$type": "string",
+        "$value": "Explore the collection",
+        "$description": "Banner pattern: Explore the collection.",
+        "locale": {
+          "es": "Explorar la colección",
+          "fr": "Explorer la collection",
+          "de": "Sammlung entdecken",
+          "pt": "Explorar a coleção",
+          "ja": "コレクションを見る",
+          "zh": "探索集合",
+          "ar": "استكشاف المجموعة"
+        }
+      },
+      "sampleTitle": {
+        "$type": "string",
+        "$value": "Make room for what matters.",
+        "$description": "Banner pattern: Make room for what matters.",
+        "locale": {
+          "es": "Da espacio a lo que importa.",
+          "fr": "Faites place à l’essentiel.",
+          "de": "Platz für das Wesentliche.",
+          "pt": "Abra espaço para o que importa.",
+          "ja": "大切なもののために。",
+          "zh": "为重要的事留出空间。",
+          "ar": "أفسح المجال لما يهم."
+        }
+      },
+      "sampleDescription": {
+        "$type": "string",
+        "$value": "Bring ideas to life with a shared foundation for thoughtful digital experiences.",
+        "$description": "Banner pattern: Bring ideas to life with a shared foundation for thoughtful digital experiences.",
+        "locale": {
+          "es": "Da vida a las ideas con una base común para experiencias digitales bien pensadas.",
+          "fr": "Donnez vie aux idées grâce à une base commune pour des expériences numériques réfléchies.",
+          "de": "Erwecken Sie Ideen mit einer gemeinsamen Grundlage für durchdachte digitale Erlebnisse zum Leben.",
+          "pt": "Dê vida às ideias com uma base compartilhada para experiências digitais bem pensadas.",
+          "ja": "共通の基盤で、思いやりのあるデジタル体験を実現します。",
+          "zh": "用共享基础将周到的数字体验创意变为现实。",
+          "ar": "حوّل الأفكار إلى تجارب رقمية مدروسة باستخدام أساس مشترك."
+        }
+      },
+      "sampleEyebrow": {
+        "$type": "string",
+        "$value": "A1 design system",
+        "$description": "Banner pattern: A1 design system",
+        "locale": {
+          "es": "Sistema de diseño A1",
+          "fr": "Système de design A1",
+          "de": "A1-Designsystem",
+          "pt": "Sistema de design A1",
+          "ja": "A1デザインシステム",
+          "zh": "A1 设计系统",
+          "ar": "نظام تصميم A1"
+        }
+      },
+      "locked": {
+        "$type": "string",
+        "$value": "The billboard composition and action rules remain consistent.",
+        "$description": "Banner pattern: Locked: Section hero height, responsive split and action order.",
+        "locale": {
+          "es": "La composición del cartel y las reglas de acciones son consistentes.",
+          "fr": "La composition du panneau et les règles d’action restent cohérentes.",
+          "de": "Billboardaufbau und Aktionsregeln bleiben einheitlich.",
+          "pt": "A composição do painel e as regras de ação permanecem consistentes.",
+          "ja": "ビルボードの構成とアクションのルールは一貫しています。",
+          "zh": "展示牌布局和操作规则保持一致。",
+          "ar": "يبقى تكوين اللوحة وقواعد الإجراءات متسقة."
+        }
+      },
+      "configurable": {
+        "$type": "string",
+        "$value": "Configurable: Layout, image, headline, description and optional eyebrow.",
+        "$description": "Banner pattern: Configurable: Layout, image, headline, description and optional eyebrow.",
+        "locale": {
+          "es": "Configurable: diseño, imagen, título, descripción y antetítulo opcional.",
+          "fr": "Configurable : disposition, image, titre, description et surtitre facultatif.",
+          "de": "Konfigurierbar: Layout, Bild, Überschrift, Beschreibung und optionale Dachzeile.",
+          "pt": "Configurável: layout, imagem, título, descrição e antetítulo opcional.",
+          "ja": "設定可能: レイアウト、画像、見出し、説明、任意のアイブロー。",
+          "zh": "可配置：布局、图片、标题、描述和可选眉题。",
+          "ar": "قابل للتهيئة: التخطيط والصورة والعنوان والوصف والعنوان التمهيدي الاختياري."
+        }
+      },
+      "open": {
+        "$type": "string",
+        "$value": "Open: Additional content and up to four actions.",
+        "$description": "Banner pattern: Open: Additional content and up to four actions.",
+        "locale": {
+          "es": "Abierto: contenido adicional y hasta cuatro acciones.",
+          "fr": "Ouvert : contenu supplémentaire et jusqu’à quatre actions.",
+          "de": "Offen: zusätzliche Inhalte und bis zu vier Aktionen.",
+          "pt": "Aberto: conteúdo adicional e até quatro ações.",
+          "ja": "自由領域: 追加コンテンツと最大4つのアクション。",
+          "zh": "开放：附加内容和最多四项操作。",
+          "ar": "مفتوح: محتوى إضافي وما يصل إلى أربعة إجراءات."
+        }
+      },
+      "imageHelp": {
+        "$type": "string",
+        "$value": "Use an image appropriate for the page and verify text contrast.",
+        "$description": "Banner pattern helper: Use an image appropriate for the page and verify text contrast.",
+        "locale": {
+          "es": "Usa una imagen adecuada para la página y comprueba el contraste del texto.",
+          "fr": "Utilisez une image adaptée à la page et vérifiez le contraste du texte.",
+          "de": "Verwenden Sie ein passendes Bild und prüfen Sie den Textkontrast.",
+          "pt": "Use uma imagem adequada à página e verifique o contraste do texto.",
+          "ja": "ページに適した画像を使い、テキストのコントラストを確認してください。",
+          "zh": "使用适合页面的图片并检查文字对比度。",
+          "ar": "استخدم صورة مناسبة للصفحة وتحقق من تباين النص."
+        }
+      },
+      "altHelp": {
+        "$type": "string",
+        "$value": "Describe meaningful images; leave empty for decorative images.",
+        "$description": "Banner pattern helper: Describe meaningful images; leave empty for decorative images.",
+        "locale": {
+          "es": "Describe las imágenes informativas; deja el campo vacío para imágenes decorativas.",
+          "fr": "Décrivez les images porteuses de sens ; laissez vide pour les images décoratives.",
+          "de": "Beschreiben Sie aussagekräftige Bilder; dekorative Bilder bleiben leer.",
+          "pt": "Descreva imagens significativas; deixe vazio para imagens decorativas.",
+          "ja": "意味のある画像を説明し、装飾画像は空欄にします。",
+          "zh": "描述有意义的图片；装饰图片请留空。",
+          "ar": "صِف الصور ذات المعنى واترك الحقل فارغًا للصور الزخرفية."
+        }
+      },
+      "headingLevel": {
+        "$type": "string",
+        "$value": "Heading level",
+        "$description": "Heading level in the page outline.",
+        "locale": {
+          "es": "Nivel de encabezado",
+          "fr": "Niveau de titre",
+          "de": "Überschriftenebene",
+          "pt": "Nível do título",
+          "ja": "見出しレベル",
+          "zh": "标题级别",
+          "ar": "مستوى العنوان"
+        }
+      },
+      "actions": {
+        "$type": "string",
+        "$value": "Actions",
+        "$description": "Banner pattern: Actions",
+        "locale": {
+          "es": "Acciones",
+          "fr": "Actions",
+          "de": "Aktionen",
+          "pt": "Ações",
+          "ja": "アクション",
+          "zh": "操作",
+          "ar": "الإجراءات"
+        }
+      },
+      "none": {
+        "$type": "string",
+        "$value": "None",
+        "$description": "Banner pattern: None",
+        "locale": {
+          "es": "Ninguna",
+          "fr": "Aucune",
+          "de": "Keine",
+          "pt": "Nenhuma",
+          "ja": "なし",
+          "zh": "无",
+          "ar": "لا شيء"
+        }
+      },
+      "primary": {
+        "$type": "string",
+        "$value": "Primary",
+        "$description": "Banner pattern: Primary",
+        "locale": {
+          "es": "Principal",
+          "fr": "Principale",
+          "de": "Primär",
+          "pt": "Principal",
+          "ja": "プライマリ",
+          "zh": "主要",
+          "ar": "أساسي"
+        }
+      },
+      "twoActions": {
+        "$type": "string",
+        "$value": "Two actions",
+        "$description": "Banner pattern: Two actions",
+        "locale": {
+          "es": "Dos acciones",
+          "fr": "Deux actions",
+          "de": "Zwei Aktionen",
+          "pt": "Duas ações",
+          "ja": "2つのアクション",
+          "zh": "两项操作",
+          "ar": "إجراءان"
+        }
+      },
+      "showContent": {
+        "$type": "string",
+        "$value": "Show additional content",
+        "$description": "Banner pattern: Show additional content",
+        "locale": {
+          "es": "Mostrar contenido adicional",
+          "fr": "Afficher du contenu supplémentaire",
+          "de": "Zusätzlichen Inhalt anzeigen",
+          "pt": "Mostrar conteúdo adicional",
+          "ja": "追加コンテンツを表示",
+          "zh": "显示附加内容",
+          "ar": "إظهار محتوى إضافي"
+        }
+      },
+      "sampleContent": {
+        "$type": "string",
+        "$value": "Designed for teams, built to grow.",
+        "$description": "Banner pattern: Designed for teams, built to grow.",
+        "locale": {
+          "es": "Diseñado para equipos, creado para crecer.",
+          "fr": "Conçu pour les équipes, pensé pour grandir.",
+          "de": "Für Teams gestaltet, für Wachstum gebaut.",
+          "pt": "Criado para equipes, feito para crescer.",
+          "ja": "チームのために設計され、成長に対応します。",
+          "zh": "为团队设计，助力成长。",
+          "ar": "مصمم للفرق ومهيأ للنمو."
+        }
+      },
+      "variation01": {
+        "$type": "string",
+        "$value": "Portrait",
+        "$description": "Billboard layout option: Portrait.",
+        "locale": {
+          "es": "Vertical",
+          "fr": "Portrait",
+          "de": "Hochformat",
+          "pt": "Retrato",
+          "ja": "縦長",
+          "zh": "纵向",
+          "ar": "عمودي"
+        }
+      },
+      "variation02": {
+        "$type": "string",
+        "$value": "Panoramic",
+        "$description": "Billboard layout option: Panoramic.",
+        "locale": {
+          "es": "Panorámica",
+          "fr": "Panoramique",
+          "de": "Panorama",
+          "pt": "Panorâmica",
+          "ja": "パノラマ",
+          "zh": "全景",
+          "ar": "بانورامي"
+        }
+      },
+      "variation03": {
+        "$type": "string",
+        "$value": "Framed",
+        "$description": "Billboard layout option: Framed.",
+        "locale": {
+          "es": "Enmarcada",
+          "fr": "Encadré",
+          "de": "Gerahmt",
+          "pt": "Emoldurada",
+          "ja": "枠付き",
+          "zh": "框式",
+          "ar": "مؤطر"
+        }
+      },
+      "variation04": {
+        "$type": "string",
+        "$value": "Wide copy",
+        "$description": "Billboard layout option: Wide copy.",
+        "locale": {
+          "es": "Texto amplio",
+          "fr": "Texte large",
+          "de": "Breiter Text",
+          "pt": "Texto amplo",
+          "ja": "広いテキスト",
+          "zh": "宽文本",
+          "ar": "نص عريض"
+        }
+      },
+      "variation05": {
+        "$type": "string",
+        "$value": "Wide image",
+        "$description": "Billboard layout option: Wide image.",
+        "locale": {
+          "es": "Imagen amplia",
+          "fr": "Image large",
+          "de": "Breites Bild",
+          "pt": "Imagem ampla",
+          "ja": "広い画像",
+          "zh": "宽图像",
+          "ar": "صورة عريضة"
+        }
+      },
+      "variation06": {
+        "$type": "string",
+        "$value": "Image with right-aligned copy",
+        "$description": "Banner layout option: Image with right-aligned copy",
+        "locale": {
+          "es": "Imagen con texto a la derecha",
+          "fr": "Image avec texte à droite",
+          "de": "Bild mit Text rechts",
+          "pt": "Imagem com texto à direita",
+          "ja": "画像と右寄せテキスト",
+          "zh": "图片与右对齐文字",
+          "ar": "صورة مع نص يمينًا"
+        }
+      },
+      "variation07": {
+        "$type": "string",
+        "$value": "Image with left card",
+        "$description": "Banner layout option: Image with left card",
+        "locale": {
+          "es": "Imagen con tarjeta izquierda",
+          "fr": "Image avec carte à gauche",
+          "de": "Bild mit Karte links",
+          "pt": "Imagem com cartão à esquerda",
+          "ja": "画像と左カード",
+          "zh": "图片与左卡片",
+          "ar": "صورة مع بطاقة يسارًا"
+        }
+      },
+      "variation08": {
+        "$type": "string",
+        "$value": "Image with centered card",
+        "$description": "Banner layout option: Image with centered card",
+        "locale": {
+          "es": "Imagen con tarjeta centrada",
+          "fr": "Image avec carte centrée",
+          "de": "Bild mit Karte mittig",
+          "pt": "Imagem com cartão central",
+          "ja": "画像と中央カード",
+          "zh": "图片与居中卡片",
+          "ar": "صورة مع بطاقة وسطية"
+        }
+      },
+      "variation09": {
+        "$type": "string",
+        "$value": "Image with right card",
+        "$description": "Banner layout option: Image with right card",
+        "locale": {
+          "es": "Imagen con tarjeta derecha",
+          "fr": "Image avec carte à droite",
+          "de": "Bild mit Karte rechts",
+          "pt": "Imagem com cartão à direita",
+          "ja": "画像と右カード",
+          "zh": "图片与右卡片",
+          "ar": "صورة مع بطاقة يمينًا"
+        }
+      },
+      "variation10": {
+        "$type": "string",
+        "$value": "Image with feature panel",
+        "$description": "Banner layout option: Image with feature panel",
+        "locale": {
+          "es": "Imagen con panel destacado",
+          "fr": "Image avec panneau vedette",
+          "de": "Bild mit Infobereich",
+          "pt": "Imagem com painel de destaque",
+          "ja": "画像と特徴パネル",
+          "zh": "图片与特色面板",
+          "ar": "صورة مع لوحة مميزة"
+        }
+      },
+      "variation11": {
+        "$type": "string",
+        "$value": "Headline",
+        "$description": "Billboard layout option: Headline.",
+        "locale": {
+          "es": "Titular",
+          "fr": "Titre",
+          "de": "Überschrift",
+          "pt": "Título",
+          "ja": "見出し",
+          "zh": "标题",
+          "ar": "عنوان"
+        }
+      },
+      "variation12": {
+        "$type": "string",
+        "$value": "Editorial centered",
+        "$description": "Banner layout option: Editorial centered",
+        "locale": {
+          "es": "Editorial centrado",
+          "fr": "Éditorial centré",
+          "de": "Redaktionell zentriert",
+          "pt": "Editorial centralizado",
+          "ja": "中央揃えの編集レイアウト",
+          "zh": "居中编辑式",
+          "ar": "تحريري في الوسط"
+        }
+      },
+      "variation13": {
+        "$type": "string",
+        "$value": "Gallery",
+        "$description": "Billboard layout option: Gallery.",
+        "locale": {
+          "es": "Galería",
+          "fr": "Galerie",
+          "de": "Galerie",
+          "pt": "Galeria",
+          "ja": "ギャラリー",
+          "zh": "图库",
+          "ar": "معرض"
+        }
+      },
+      "variation14": {
+        "$type": "string",
+        "$value": "Offset",
+        "$description": "Billboard layout option: Offset.",
+        "locale": {
+          "es": "Desplazado",
+          "fr": "Décalé",
+          "de": "Versetzt",
+          "pt": "Deslocado",
+          "ja": "オフセット",
+          "zh": "错位",
+          "ar": "متدرج"
+        }
+      },
+      "variation15": {
+        "$type": "string",
+        "$value": "Callout",
+        "$description": "Billboard layout option: Callout.",
+        "locale": {
+          "es": "Destacado",
+          "fr": "Encadré",
+          "de": "Hinweis",
+          "pt": "Destaque",
+          "ja": "注目枠",
+          "zh": "重点",
+          "ar": "إبراز"
+        }
+      },
+      "variation16": {
+        "$type": "string",
+        "$value": "Grid",
+        "$description": "Billboard layout option: Grid.",
+        "locale": {
+          "es": "Cuadrícula",
+          "fr": "Grille",
+          "de": "Raster",
+          "pt": "Grade",
+          "ja": "グリッド",
+          "zh": "网格",
+          "ar": "شبكة"
+        }
+      },
+      "variation17": {
+        "$type": "string",
+        "$value": "Centered features",
+        "$description": "Banner layout option: Centered features",
+        "locale": {
+          "es": "Características centradas",
+          "fr": "Fonctionnalités centrées",
+          "de": "Zentrierte Funktionen",
+          "pt": "Recursos centralizados",
+          "ja": "中央揃えの特徴",
+          "zh": "居中特色",
+          "ar": "ميزات في الوسط"
+        }
+      },
+      "variation18": {
+        "$type": "string",
+        "$value": "Rail",
+        "$description": "Billboard layout option: Rail.",
+        "locale": {
+          "es": "Columna",
+          "fr": "Colonne",
+          "de": "Leiste",
+          "pt": "Coluna",
+          "ja": "レール",
+          "zh": "栏",
+          "ar": "شريط"
+        }
+      },
+      "variation19": {
+        "$type": "string",
+        "$value": "Cards",
+        "$description": "Billboard layout option: Cards.",
+        "locale": {
+          "es": "Tarjetas",
+          "fr": "Cartes",
+          "de": "Karten",
+          "pt": "Cartões",
+          "ja": "カード",
+          "zh": "卡片",
+          "ar": "بطاقات"
+        }
+      },
+      "variation20": {
+        "$type": "string",
+        "$value": "Mosaic",
+        "$description": "Billboard layout option: Mosaic.",
+        "locale": {
+          "es": "Mosaico",
+          "fr": "Mosaïque",
+          "de": "Mosaik",
+          "pt": "Mosaico",
+          "ja": "モザイク",
+          "zh": "拼图",
+          "ar": "فسيفساء"
+        }
+      },
+      "featureDesign": {
+        "$type": "string",
+        "$value": "Design together",
+        "$description": "Banner feature example: Design together",
+        "locale": {
+          "es": "Diseñar juntos",
+          "fr": "Concevoir ensemble",
+          "de": "Gemeinsam gestalten",
+          "pt": "Projetar juntos",
+          "ja": "一緒にデザイン",
+          "zh": "共同设计",
+          "ar": "صمموا معًا"
+        }
+      },
+      "featureBuild": {
+        "$type": "string",
+        "$value": "Build with confidence",
+        "$description": "Banner feature example: Build with confidence",
+        "locale": {
+          "es": "Construir con confianza",
+          "fr": "Construire en confiance",
+          "de": "Sicher entwickeln",
+          "pt": "Construir com confiança",
+          "ja": "自信を持って構築",
+          "zh": "自信构建",
+          "ar": "ابنوا بثقة"
+        }
+      },
+      "featureScale": {
+        "$type": "string",
+        "$value": "Make ideas grow",
+        "$description": "Banner feature example: Make ideas grow",
+        "locale": {
+          "es": "Hacer crecer las ideas",
+          "fr": "Faire grandir les idées",
+          "de": "Ideen wachsen lassen",
+          "pt": "Fazer ideias crescerem",
+          "ja": "アイデアを育てる",
+          "zh": "让创意成长",
+          "ar": "نمّوا الأفكار"
+        }
+      },
+      "experimentalContract": {
+        "$type": "string",
+        "$value": "Experimental layout: content and actions remain open for exploration.",
+        "$description": "Explains the scope of an experimental banner layout.",
+        "locale": {
+          "es": "Diseño experimental: el contenido y las acciones siguen abiertos a exploración.",
+          "fr": "Disposition expérimentale : contenu et actions restent ouverts à l’exploration.",
+          "de": "Experimentelles Layout: Inhalt und Aktionen bleiben zur Erkundung offen.",
+          "pt": "Layout experimental: conteúdo e ações permanecem abertos à exploração.",
+          "ja": "実験的なレイアウト: コンテンツとアクションは検討中です。",
+          "zh": "实验性布局：内容和操作仍可探索。",
+          "ar": "تخطيط تجريبي: يظل المحتوى والإجراءات متاحين للاستكشاف."
+        }
+      },
+      "splitBanner": {
+        "$type": "string",
+        "$value": "50/50",
+        "$description": "Billboard layout option: 50/50.",
+        "locale": {
+          "es": "50/50",
+          "fr": "50/50",
+          "de": "50/50",
+          "pt": "50/50",
+          "ja": "50/50",
+          "zh": "各半",
+          "ar": "50/50"
+        }
+      },
+      "backgroundBanner": {
+        "$type": "string",
+        "$value": "Full background",
+        "$description": "Banner layout: Full background",
+        "locale": {
+          "es": "Fondo completo",
+          "fr": "Arrière-plan complet",
+          "de": "Vollflächiger Hintergrund",
+          "pt": "Fundo completo",
+          "ja": "全面背景",
+          "zh": "全幅背景",
+          "ar": "خلفية كاملة"
+        }
+      },
+      "imageCard": {
+        "$type": "string",
+        "$value": "Image with card",
+        "$description": "Banner layout: Image with card",
+        "locale": {
+          "es": "Imagen con tarjeta",
+          "fr": "Image avec carte",
+          "de": "Bild mit Karte",
+          "pt": "Imagem com cartão",
+          "ja": "画像とカード",
+          "zh": "图片与卡片",
+          "ar": "صورة مع بطاقة"
+        }
+      },
+      "editorialImage": {
+        "$type": "string",
+        "$value": "Image band",
+        "$description": "Billboard layout option: Image band.",
+        "locale": {
+          "es": "Franja con imagen",
+          "fr": "Bande avec image",
+          "de": "Bildband",
+          "pt": "Faixa com imagem",
+          "ja": "画像帯",
+          "zh": "图片横幅",
+          "ar": "شريط مصور"
+        }
+      },
+      "accentFeatures": {
+        "$type": "string",
+        "$value": "Accent grid",
+        "$description": "Billboard layout option: Accent grid.",
+        "locale": {
+          "es": "Cuadrícula destacada",
+          "fr": "Grille accentuée",
+          "de": "Hervorgehobenes Raster",
+          "pt": "Grade destacada",
+          "ja": "アクセントグリッド",
+          "zh": "强调网格",
+          "ar": "شبكة بارزة"
+        }
+      },
+      "sectionProperties": {
+        "$type": "string",
+        "$value": "Section properties",
+        "$description": "Controls for the outer banner section.",
+        "locale": {
+          "es": "Propiedades de la sección",
+          "fr": "Propriétés de la section",
+          "de": "Abschnittseigenschaften",
+          "pt": "Propriedades da seção",
+          "ja": "セクションのプロパティ",
+          "zh": "区块属性",
+          "ar": "خصائص القسم"
+        }
+      }
+    }
+  }
+}
