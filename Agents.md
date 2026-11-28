@@ -254,6 +254,8 @@ For the Nov. 1 release scope, verification and publication follow-up:
 
 @packages/react/ai/release-preparation-2026-11-01.md
 
+[Nov. 27 release candidates and production prerequisites](packages/react/ai/release-preparation-2026-11-27.md).
+
 For formal pattern contracts, editable areas, JSON defaults and MCP recommendations:
 
 [Formal patterns](packages/react/ai/pattern-contract-recommendations.md).
