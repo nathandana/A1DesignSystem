@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.1 — 2026-11-27
+
+- Return SplitBanner and BackgroundBanner through component discovery as well as pattern discovery. Index generation now checks that each formal pattern has a component entry.
+
 ## 0.6.0 — 2026-11-27
 
 - **Billboard patterns** — exposes split and background banner contracts in pattern discovery and page validation.

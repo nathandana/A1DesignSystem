@@ -630,6 +630,8 @@ Patterns are **first-class compositions of A1 components** (A1-2720). They are t
 
 | Component  | React | Native | Pure | Web Components | Figma |
 | ---------- | :---: | :----: | :--: | :------------: | :---: |
+| Background Banner |   ✓   |   —    |  —   |       —        |   —   |
+| Split Banner |   ✓   |   —    |  —   |       —        |   —   |
 | Verification Dialog |   ✓   |   —    |  —   |       —        |   —   |
 | Overflow Menu |   ✓   |   —    |  —   |       —        |   —   |
 | Navigation Tree |   ✓   |   —    |  —   |       —        |   —   |

@@ -39,3 +39,5 @@ Both Web prerequisites were completed on Nov. 27. The production analytics schem
 The Web, Labs and MCP drafts above were promoted to production. Both billboard configurators and the Calendar target-size check passed on A1 Web. Labs passed all 11 browser checks, covering all 93 template pages. MCP reported 0.6.0, returned both billboard contracts and React 0.35.0 setup, and stored and returned an exact starter-page snapshot.
 
 The release workflow and main integration are tracked in [PR 62](https://github.com/nathandana/A1DesignSystem/pull/62).
+
+The full hosted parity check found that MCP 0.6.0 returned both billboards through pattern discovery but omitted them from component discovery. MCP 0.6.1 adds both registry entries and checks every formal pattern during index generation. The corrected draft and production deploy `6b0a3c84af99c517bb7dec24` passed parity checks for all seven formal patterns.
