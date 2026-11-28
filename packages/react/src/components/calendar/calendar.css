@@ -1,6 +1,7 @@
 /* ── Outer scroll shell — plain block, no containment ───────── */
 
 .a1-calendar {
+  inline-size: 100%;
   font-family: var(--component-paragraph-font-family);
 }
 
