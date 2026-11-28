@@ -8,6 +8,7 @@ test('framed component examples share Button padding and centered placement', as
     ['notification', '.a1-section--border-xs .a1-notification'],
     ['text-field', '.a1-section--border-xs .a1-field'],
     ['data-table', '.a1-data-table'],
+    ['calendar', '.a1-calendar'],
   ]) {
     await page.goto(`/components/${id}`)
     const component = page.locator(selector).first()

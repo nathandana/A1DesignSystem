@@ -4,7 +4,7 @@
 
 - 2026-11-27: Integrated the A1-2745 SplitBanner and BackgroundBanner patterns, Section image/surface behavior, Canvas keyboard panning, and embedded navigation fixes from the Labs worktree.
 
-- 2026-11-27: Calendar switches paginated navigation to icon buttons at constrained widths to prevent label wrapping.
+- 2026-11-27: Calendar switches paginated navigation to icon buttons at constrained widths to prevent label wrapping and fills centered grid tracks to keep controls accessible.
 
 ## 2026-11-27 — Activity content width
 

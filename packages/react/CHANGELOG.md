@@ -9,7 +9,7 @@
 - **Billboard patterns (A1-2745)** — adds SplitBanner and BackgroundBanner with formal content and action contracts, and supports Section background images with surfaces.
 - **Canvas and embedded navigation** — adds keyboard panning and owner-document-aware SideNav and TopHeader behavior.
 
-- **Calendar navigation** — switches to labeled icon buttons at constrained container widths before navigation text wraps.
+- **Calendar navigation** — switches to labeled icon buttons at constrained container widths before navigation text wraps. Calendar fills its container when centered in a grid so month controls retain separate hit targets.
 
 - **Calendar day indicators** — adds an optional accessible marker for dates with associated content.
 
