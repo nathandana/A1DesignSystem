@@ -1,0 +1,1 @@
+var e=2**31-1;function t(t,n){let r=Date.parse(t),i;function a(){let t=r-Date.now();if(!Number.isFinite(t)||t<=0){n();return}i=setTimeout(a,Math.min(t,e))}return a(),()=>clearTimeout(i)}export{t};
