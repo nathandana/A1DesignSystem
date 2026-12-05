@@ -129,12 +129,43 @@ function useMediaQuery(query) {
   return matches;
 }
 
+const INPUT_STORAGE_KEY = "a1-word-finder-inputs";
+const EMPTY_INPUTS = { rack: "", startsWith: "", contains: "", endsWith: "" };
+
+function readInputs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(INPUT_STORAGE_KEY) || "null");
+    if (!saved || typeof saved !== "object") return EMPTY_INPUTS;
+    return {
+      rack: normalizeRack(saved.rack),
+      startsWith: normalizeBoardLetters(saved.startsWith),
+      contains: normalizeBoardLetters(saved.contains),
+      endsWith: normalizeBoardLetters(saved.endsWith),
+    };
+  } catch {
+    return EMPTY_INPUTS;
+  }
+}
+
+function saveInputs(inputs) {
+  try {
+    localStorage.setItem(INPUT_STORAGE_KEY, JSON.stringify(inputs));
+  } catch {
+    // Private browsing or a full storage quota must not prevent searching.
+  }
+}
+
 export function App() {
   const { words, error } = useWordList();
-  const [rack, setRack] = useState("");
-  const [startsWith, setStartsWith] = useState("");
-  const [contains, setContains] = useState("");
-  const [endsWith, setEndsWith] = useState("");
+  const [inputs, setInputs] = useState(readInputs);
+  const { rack, startsWith, contains, endsWith } = inputs;
+  const inputsRef = useRef(inputs);
+  function updateInputs(next) {
+    const updated = { ...inputsRef.current, ...next };
+    inputsRef.current = updated;
+    saveInputs(updated);
+    setInputs(updated);
+  }
   const rackRef = useRef(null);
   useTypeToFocus(rackRef);
   // From lg up, search sits in a card beside the results; below lg it stacks above them.
@@ -161,10 +192,7 @@ export function App() {
   else if (hasInput) status = `${results.length.toLocaleString()} ${results.length === 1 ? "word" : "words"} found`;
 
   function reset() {
-    setRack("");
-    setStartsWith("");
-    setContains("");
-    setEndsWith("");
+    updateInputs(EMPTY_INPUTS);
     rackRef.current?.focus();
   }
 
@@ -186,7 +214,7 @@ export function App() {
             label="Your letters"
             size="comfortable"
             value={rack}
-            onChange={(event) => setRack(normalizeRack(event.target.value))}
+            onChange={(event) => updateInputs({ rack: normalizeRack(event.target.value) })}
             enterKeyHint="search"
             autoFocus
             {...TILE_INPUT_PROPS}
@@ -197,7 +225,7 @@ export function App() {
               label="Starts with"
               size={boardFieldSize}
               value={startsWith}
-              onChange={(event) => setStartsWith(normalizeBoardLetters(event.target.value))}
+              onChange={(event) => updateInputs({ startsWith: normalizeBoardLetters(event.target.value) })}
               enterKeyHint="search"
               {...TILE_INPUT_PROPS}
             />
@@ -205,7 +233,7 @@ export function App() {
               label="Contains"
               size={boardFieldSize}
               value={contains}
-              onChange={(event) => setContains(normalizeBoardLetters(event.target.value))}
+              onChange={(event) => updateInputs({ contains: normalizeBoardLetters(event.target.value) })}
               enterKeyHint="search"
               {...TILE_INPUT_PROPS}
             />
@@ -213,7 +241,7 @@ export function App() {
               label="Ends with"
               size={boardFieldSize}
               value={endsWith}
-              onChange={(event) => setEndsWith(normalizeBoardLetters(event.target.value))}
+              onChange={(event) => updateInputs({ endsWith: normalizeBoardLetters(event.target.value) })}
               enterKeyHint="search"
               {...TILE_INPUT_PROPS}
             />
