@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Decision hierarchy article** (A1-2812) — explore a hypothetical model of decision ownership across design system maturity and project familiarity. The article opens with an illustrated Background Banner and pairs two sliders with one muted bar chart in an A1 Card.
+
+## 0.40.1 — 2026-11-27
+
+- **Configure patterns with AI** (A1-2811) — administrators can describe a pattern configuration in a dialog; GPT-6 Luna consults A1 MCP and receives the local contract; the proposed result is validated before applying.
+
 ## 0.40.0 — 2026-11-27
 
 - **Supabase failures** (A1-2805) — use smaller cursor-based backlog reads, retain the last complete list on failure, and show a translated retry banner with diagnostic codes. Failed reads cannot trigger Figma ticket seeding. Make the pending visit-context migration atomic, add a read-only Supabase schema check, and distinguish RPC schema drift from timeouts in correlated diagnostics.
