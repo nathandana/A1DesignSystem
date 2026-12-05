@@ -99,7 +99,7 @@ import { About } from './pages/About.jsx'
 import { KitchenSink } from './pages/KitchenSink.jsx'
 import { Blog } from './pages/Blog.jsx'
 import { BlogArticle } from './pages/BlogArticle.jsx'
-import { BLOG_POSTS } from './pages/blogPosts.js'
+import { BLOG_POSTS, getBlogPostBySlug } from './pages/blogPosts.js'
 import {
   Help,
   HELP_ARTICLE_PAGE_IDS,
@@ -1761,9 +1761,14 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const title = pageTitle(activePage)
+    const post = activePage === 'blog-article' ? getBlogPostBySlug(routePath.replace(/^\/blog\/|\/$/g, '')) : null
+    const title = post?.title || pageTitle(activePage)
     document.title = activePage === 'home' ? title : `${title} — A1 Design System`
-  }, [activePage, locale, allLabels])
+    const description = document.querySelector('meta[name="description"]')
+    const previousDescription = description?.content
+    if (post && description) description.content = post.description
+    return () => { if (post && description) description.content = previousDescription }
+  }, [activePage, routePath, locale, allLabels])
 
   const FOUNDATION_GROUPS = [
     { label: t('app.foundationGroup.content', 'Content'), icon: 'article', ids: ['foundation-content-standards', 'foundation-iconography', 'foundation-labels'] },

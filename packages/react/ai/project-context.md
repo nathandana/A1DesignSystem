@@ -6,6 +6,8 @@ This file is the entry point for all agents and AI assistants working in this re
 
 - `packages/react/ai/pattern-ai.md` — administrator-only AI pattern configuration, server setup and validation.
 
+- `packages/react/ai/decision-hierarchy-article.md` — interactive decision ownership model, article architecture and verification.
+
 - `packages/react/ai/labs-banner-patterns.md` — billboard patterns, experiments and formal contracts.
 - `packages/react/ai/labs-templates.md` — numbered Labs templates, previews and page JSON.
 

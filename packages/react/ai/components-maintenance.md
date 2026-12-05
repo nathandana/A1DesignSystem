@@ -1,5 +1,7 @@
 # A1 Design System — Component Maintenance Log
 
+- 2026-12-05: Added the decision hierarchy article with a single neutral ownership chart to A1 Web; see [Decision hierarchy article](decision-hierarchy-article.md).
+
 - 2026-11-27: Added administrator-only AI configuration to A1 Web pattern configurators; see [AI pattern configuration](pattern-ai.md).
 
 - 2026-11-27: TopHeader selected flyout parents use action foreground and matching selected backgrounds in all interaction states.
