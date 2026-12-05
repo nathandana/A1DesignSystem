@@ -1,0 +1,30 @@
+/* These small visuals fill gaps in Chart: horizontal distribution and fixed-domain landscape. */
+.a1-decision-distribution { margin: 0; }
+.a1-decision-distribution__bar { display: flex; overflow: hidden; min-block-size: var(--base-spacing-40); border-radius: var(--base-radius-sm); }
+.a1-decision-distribution__segment { min-inline-size: 0; flex-basis: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--semantic-color-text-inverse); font-size: var(--semantic-font-size-body-sm); font-weight: var(--base-font-weight-bold); transition: flex-grow var(--semantic-motion-duration-quick) linear; }
+.a1-decision--architecture { background: var(--semantic-color-status-success-background); }
+.a1-decision--governance { background: var(--semantic-color-action-background); }
+.a1-decision--agent { background: var(--semantic-color-status-warn-background); }
+.a1-decision--business { background: var(--semantic-color-status-info-background); }
+.a1-decision-distribution__segment.a1-decision--agent { color: var(--semantic-color-status-warn-foreground); }
+.a1-decision-legend__swatch { display: inline-block; inline-size: var(--base-spacing-12); block-size: var(--base-spacing-12); border: var(--component-divider-size-sm) solid currentColor; border-radius: var(--base-radius-sm); margin-inline-end: var(--base-spacing-4); }
+.a1-decision-landscape { margin: 0; display: grid; gap: var(--semantic-spacing-gap-sm); }
+@media (prefers-reduced-motion: reduce) { .a1-decision-distribution__segment { transition: none; } }
+.a1-reduce-motion .a1-decision-distribution__segment { transition: none; }
+.a1-decision-landscape svg { display: block; inline-size: 100%; max-block-size: var(--component-chart-height-md); }
+.a1-decision-landscape__background { fill: var(--semantic-color-surface-raised); stroke: var(--semantic-color-border-strong); stroke-width: 0.5; }
+.a1-decision-landscape__grid { fill: none; stroke: var(--semantic-color-border-subtle); stroke-width: 0.5; stroke-dasharray: 2 2; }
+.a1-decision-landscape__point { fill: var(--semantic-color-action-background); stroke: var(--semantic-color-surface-page); stroke-width: 1; }
+
+/* Four bars share a fixed 0–100% scale and carry their labels outside the fill. */
+.a1-decision-share-track {
+  block-size: var(--base-spacing-8);
+  background-color: var(--semantic-color-border-subtle);
+  border-radius: var(--base-radius-pill);
+}
+.a1-decision-share-track > span {
+  display: block;
+  block-size: 100%;
+  background-color: var(--semantic-color-text-muted);
+  border-radius: inherit;
+}

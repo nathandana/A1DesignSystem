@@ -2,6 +2,7 @@ import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import postcssGlobalData from '@csstools/postcss-global-data'
 import postcssCustomMedia from 'postcss-custom-media'
+import { BLOG_POSTS } from './src/pages/blogPosts.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(__dirname, '../..')
@@ -33,8 +34,31 @@ function previewMiddleware(server) {
   })
 }
 
+// Emit a crawler-readable shell for articles that opt into individual share metadata.
+// The app still owns routing and renders the same article after hydration.
+function articleShareMetadata() {
+  return {
+    name: 'a1-article-share-metadata',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const shell = bundle['index.html']
+      if (!shell || shell.type !== 'asset') return
+      const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      for (const post of BLOG_POSTS.filter(item => item.shareMetadata)) {
+        const title = escape(`${post.title} — A1 Design System`)
+        const description = escape(post.description)
+        const html = String(shell.source)
+          .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+          .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${description}">`)
+          .replace('</head>', `  <meta property="og:type" content="article">\n  <meta property="og:title" content="${title}">\n  <meta property="og:description" content="${description}">\n  <meta property="og:url" content="https://a1design.app/blog/${post.slug}">\n  <meta name="twitter:card" content="summary">\n  </head>`)
+        this.emitFile({ type: 'asset', fileName: `blog/${post.slug}/index.html`, source: html })
+      }
+    },
+  }
+}
+
 export default {
-  plugins: [{ name: 'a1-json-preview', configureServer: previewMiddleware, configurePreviewServer: previewMiddleware }],
+  plugins: [articleShareMetadata(), { name: 'a1-json-preview', configureServer: previewMiddleware, configurePreviewServer: previewMiddleware }],
   preview: { cors: { origin: '*' } },
   esbuild: {
     jsxImportSource: 'react'

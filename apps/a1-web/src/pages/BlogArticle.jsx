@@ -10,6 +10,7 @@ import {
 } from '@gtivr4/a1-design-system-react'
 import { RenderPageDefinition } from '../editor/pageRenderer.tsx'
 import { BLOG_POSTS, getBlogPostBySlug } from './blogPosts.js'
+import { ShortDecisionArticle } from './decision-ownership/ShortDecisionArticle.jsx'
 
 function textNode(type, id, fallback, props = {}) {
   return {
@@ -204,6 +205,7 @@ function currentSlug(pathname) {
 
 export function BlogArticle({ onNavigate, pathname = window.location.pathname }) {
   const post = getBlogPostBySlug(currentSlug(pathname)) || BLOG_POSTS[0]
+  if (post.id === 'decision-hierarchy') return <ShortDecisionArticle post={post} />
   const body = bodyDefinition(post)
 
   return (
