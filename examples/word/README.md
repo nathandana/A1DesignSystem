@@ -13,7 +13,7 @@ already on the board. Every playable word is listed, highest score first.
 - Scores are face values before board multipliers.
 - The letters field has focus on load. Typing a letter while nothing editable
   has focus sends it to that field. The **Reset** icon button beside the heading clears every field and the
-  results and returns focus to the letters field.
+  results and returns focus to the letters field. Inputs are stored on this device so they survive reloads and browser restarts; Reset clears them.
 
 The dictionary is the public-domain ENABLE word list
 (`src/data/enable1.txt`, 172,823 words). It is close to, but not the same as,
