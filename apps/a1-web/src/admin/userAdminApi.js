@@ -3,8 +3,8 @@ import { supabase } from '../lib/supabase.js'
 const USER_ADMIN_ENDPOINT = '/.netlify/functions/user-admin'
 
 async function userAdminRequest(method, body, query) {
-  const { data, error: sessionError } = await supabase.auth.getSession()
-  if (sessionError || !data?.session?.access_token) {
+  const { data, error: sessionError } = supabase ? await supabase.auth.getSession() : { data: null, error: null }
+  if (sessionError || (!data?.session?.access_token && supabase)) {
     throw new Error('Your session is no longer valid. Sign in again.')
   }
 
@@ -13,7 +13,7 @@ async function userAdminRequest(method, body, query) {
   const response = await fetch(endpoint, {
     method,
     headers: {
-      authorization: `Bearer ${data.session.access_token}`,
+      ...(data?.session?.access_token ? { authorization: `Bearer ${data.session.access_token}` } : {}),
       ...(body ? { 'content-type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -23,6 +23,10 @@ async function userAdminRequest(method, body, query) {
     throw new Error(result.error ?? 'User administration failed.')
   }
   return result
+}
+
+export function listSkills() {
+  return userAdminRequest('GET', undefined, { resource: 'skills' })
 }
 
 export function listManagedUsers() {

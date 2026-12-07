@@ -1,4 +1,6 @@
 import { isIP } from 'node:net'
+import { readFile, readdir } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 
 const VALID_ROLES = new Set(['user', 'editor', 'admin'])
@@ -418,6 +420,22 @@ async function deleteUser(client, actor, request) {
   return json({ deletedUserId: userId })
 }
 
+export async function listRepositorySkills() {
+  const roots = ['.agents/skills', '.claude/skills']
+  const files = ['apps/a1-web/src/services/backlog/personas/productOwnerSkill.md']
+  for (const root of roots) {
+    const directory = resolve(process.cwd(), root)
+    const entries = await readdir(directory, { withFileTypes: true })
+    for (const entry of entries) {
+      if (entry.isDirectory()) files.push(`${root}/${entry.name}/SKILL.md`)
+    }
+  }
+  const skills = await Promise.all(files.sort().map(async path => ({
+    path, content: await readFile(resolve(process.cwd(), path), 'utf8'),
+  })))
+  return skills
+}
+
 export async function handleUserAdminRequest(request, dependencies = {}) {
   if (request.method === 'OPTIONS') return json({}, 204)
 
@@ -441,6 +459,9 @@ export async function handleUserAdminRequest(request, dependencies = {}) {
     if (request.method === 'GET') {
       const searchParams = new URL(request.url).searchParams
       const resource = searchParams.get('resource')
+      if (resource === 'skills') {
+        return json({ skills: await listRepositorySkills() })
+      }
       if (resource === 'visits') {
         const sessionId = searchParams.get('sessionId')
         if (sessionId) {

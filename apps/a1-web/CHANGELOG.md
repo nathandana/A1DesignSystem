@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Skills page** (A1-2813) — administrators can view repository agent skills and the backlog product-owner skill.
+
 ## 0.40.0 — 2026-11-27
 
 - **Supabase failures** (A1-2805) — use smaller cursor-based backlog reads, retain the last complete list on failure, and show a translated retry banner with diagnostic codes. Failed reads cannot trigger Figma ticket seeding. Make the pending visit-context migration atomic, add a read-only Supabase schema check, and distinguish RPC schema drift from timeouts in correlated diagnostics.

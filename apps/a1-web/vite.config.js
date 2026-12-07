@@ -1,5 +1,7 @@
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { loadEnv } from 'vite'
+import { handleUserAdminRequest, listRepositorySkills } from './netlify/functions/user-admin.mjs'
 import postcssGlobalData from '@csstools/postcss-global-data'
 import postcssCustomMedia from 'postcss-custom-media'
 
@@ -21,7 +23,30 @@ const isAnthropicSdkBrowserExternalizationWarning = (warning) => {
 // Match Netlify's isolated preview response locally, including opaque-origin
 // module fetches. Public build assets carry no credentials.
 const previewPolicy = "sandbox allow-scripts; base-uri 'none'; object-src 'none'; frame-ancestors 'self'"
-function previewMiddleware(server) {
+function previewMiddleware(server, localSkills = false) {
+  server.middlewares.use('/.netlify/functions/user-admin', async (request, response, next) => {
+    if (request.method !== 'GET' || new URL(request.url, 'http://localhost').searchParams.get('resource') !== 'skills') return next()
+    const env = loadEnv(server.config.mode, repoRoot + '/apps/a1-web', '')
+    const configured = Boolean(env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY)
+    if (!configured && localSkills) {
+      try {
+        response.setHeader('Content-Type', 'application/json')
+        response.setHeader('Cache-Control', 'no-store')
+        response.end(JSON.stringify({ skills: await listRepositorySkills() }))
+      } catch {
+        response.statusCode = 500
+        response.end('{}')
+      }
+      return
+    }
+    const result = await handleUserAdminRequest(new Request('http://localhost/' + request.url, {
+      headers: { authorization: request.headers.authorization || '' },
+    }), { supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL, serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY })
+    response.statusCode = result.status
+    response.setHeader('Content-Type', 'application/json')
+    response.setHeader('Cache-Control', 'no-store')
+    response.end(await result.text())
+  })
   server.middlewares.use((request, response, next) => {
     if (/^\/(preview\/|json-preview\.html)/.test(request.url || '')) {
       if (request.url.startsWith('/json-preview.html')) response.setHeader('Content-Security-Policy', previewPolicy)
@@ -34,7 +59,7 @@ function previewMiddleware(server) {
 }
 
 export default {
-  plugins: [{ name: 'a1-json-preview', configureServer: previewMiddleware, configurePreviewServer: previewMiddleware }],
+  plugins: [{ name: 'a1-json-preview', configureServer: server => previewMiddleware(server, true), configurePreviewServer: server => previewMiddleware(server) }],
   preview: { cors: { origin: '*' } },
   esbuild: {
     jsxImportSource: 'react'

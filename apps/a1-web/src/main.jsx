@@ -138,6 +138,7 @@ import { TProvider } from './labels/useT.js'
 import { AccountPage } from './pages/AccountPage.jsx'
 import { Admin } from './pages/Admin.jsx'
 import { AdminAnalytics } from './pages/AdminAnalytics.jsx'
+import { Skills } from './pages/Skills.jsx'
 import { AuthGate } from './AuthGate.jsx'
 import { AccessProvider, useAccess } from './access/AccessContext.jsx'
 import { PageAccessBoundary, accessRoleLabel } from './access/PageAccessBoundary.jsx'
@@ -183,12 +184,13 @@ const PAGE_ICONS = {
   'label-editor': 'translate',
   admin: 'admin_panel_settings',
   'admin-analytics': 'monitoring',
+  skills: 'psychology',
   playground: 'code',
   'pattern-library': 'dashboard_customize',
 }
 const COMPONENT_ROUTE_IDS = ['components', ...componentCategoryPageIds, ...componentPageIds]
 
-const PAGES = ['home', 'dashboard', 'features', 'get-started', 'design-with-a1', 'presentation', 'blog', 'blog-article', 'foundations', ...FOUNDATION_PAGE_IDS, ...COMPONENT_ROUTE_IDS, ...PATTERN_ROUTE_IDS, 'patterns', 'playground', 'editor', 'editor-preview', 'image-library', 'custom-icons', 'data', 'theme-editor', 'rules', 'label-editor', 'priority-guide', 'projects', 'help', ...HELP_ARTICLE_PAGE_IDS, 'accessibility', 'releases', 'backlog', ...(import.meta.env.DEV ? ['virtual-team'] : []), 'backlog-ticket', 'about', 'kitchen-sink', 'account', 'admin', 'admin-analytics']
+const PAGES = ['home', 'dashboard', 'features', 'get-started', 'design-with-a1', 'presentation', 'blog', 'blog-article', 'foundations', ...FOUNDATION_PAGE_IDS, ...COMPONENT_ROUTE_IDS, ...PATTERN_ROUTE_IDS, 'patterns', 'playground', 'editor', 'editor-preview', 'image-library', 'custom-icons', 'data', 'theme-editor', 'rules', 'label-editor', 'priority-guide', 'projects', 'help', ...HELP_ARTICLE_PAGE_IDS, 'accessibility', 'releases', 'backlog', ...(import.meta.env.DEV ? ['virtual-team'] : []), 'backlog-ticket', 'about', 'kitchen-sink', 'account', 'admin', 'admin-analytics', 'skills']
 
 const PAGE_TITLES = {
   home: 'A1 Design System',
@@ -227,6 +229,7 @@ const PAGE_TITLES = {
   account: 'Account',
   admin: 'Administration',
   'admin-analytics': 'Visit analytics',
+  skills: 'Skills',
 }
 
 const colorSchemeOptions = [
@@ -318,6 +321,7 @@ function getPage(search = window.location.search, pathname = window.location.pat
   // /backlog/A1-{n} → 'backlog-ticket'
   if (/^backlog\/A1-\d+$/i.test(path)) return 'backlog-ticket'
 
+  if (path === 'admin/skills') return 'skills'
   if (path === 'admin/analytics') return 'admin-analytics'
 
   if (path.startsWith('help/')) {
@@ -348,6 +352,7 @@ function getPath(page) {
   if (page.startsWith('patterns-')) return `/pattern-library/${page.slice('patterns-'.length)}`
   if (page.startsWith('pattern-')) return `/pattern-library/${page.slice('pattern-'.length)}`
   if (page === 'backlog-ticket') return '/backlog'
+  if (page === 'skills') return '/admin/skills'
   if (page === 'admin-analytics') return '/admin/analytics'
   if (page.startsWith(HELP_ARTICLE_PAGE_PREFIX)) return getHelpArticlePath(helpArticleIdFromPage(page))
   return `/${page}`
@@ -450,6 +455,7 @@ const PAGE_TITLE_LABEL_KEYS = {
   account: 'app.page.account',
   admin: 'app.page.admin',
   'admin-analytics': 'app.access.visitAnalyticsTitle',
+  skills: 'app.skills.title',
   'foundation-content-standards': 'app.contentStandards.title',
 }
 
@@ -1957,7 +1963,7 @@ function App() {
       id: 'editor',
       icon: 'design_services',
       label: t('app.nav.editors', 'Editors'),
-      active: activePage === 'editor' || activePage === 'patterns' || activePage === 'playground' || activePage === 'image-library' || activePage === 'custom-icons' || activePage === 'data' || activePage === 'theme-editor' || activePage === 'rules' || activePage === 'label-editor' || activePage === 'priority-guide' || activePage === 'admin' || activePage === 'admin-analytics',
+      active: activePage === 'editor' || activePage === 'patterns' || activePage === 'playground' || activePage === 'image-library' || activePage === 'custom-icons' || activePage === 'data' || activePage === 'theme-editor' || activePage === 'rules' || activePage === 'label-editor' || activePage === 'priority-guide' || activePage === 'admin' || activePage === 'admin-analytics' || activePage === 'skills',
       items: [
         {
           icon: 'folder',
@@ -2057,7 +2063,7 @@ function App() {
         ...(canAccessPage('admin') ? [{
           icon: PAGE_ICONS.admin,
           label: pageTitle('admin'),
-          active: activePage === 'admin' || activePage === 'admin-analytics',
+          active: activePage === 'admin' || activePage === 'admin-analytics' || activePage === 'skills',
           items: [
             {
               icon: PAGE_ICONS.admin,
@@ -2065,6 +2071,13 @@ function App() {
               href: getPath('admin'),
               active: activePage === 'admin',
               onClick: (e) => handleNavClick(e, 'admin'),
+            },
+            {
+              icon: PAGE_ICONS.skills,
+              label: pageTitle('skills'),
+              href: getPath('skills'),
+              active: activePage === 'skills',
+              onClick: (e) => handleNavClick(e, 'skills'),
             },
             {
               icon: PAGE_ICONS['admin-analytics'],
@@ -2680,6 +2693,7 @@ function App() {
         )}
         {activePage === 'account' && <AccountPage onNavigate={navigate} />}
         {activePage === 'admin' && <Admin onNavigate={navigate} />}
+        {activePage === 'skills' && <Skills onNavigate={navigate} />}
         {activePage === 'admin-analytics' && <AdminAnalytics onNavigate={navigate} />}
         {activePage === 'accessibility' && <Accessibility onNavigate={navigate} />}
         {(activePage === 'help' || activePage.startsWith(HELP_ARTICLE_PAGE_PREFIX)) && (
