@@ -1,6 +1,92 @@
 {
   "label": {
     "app": {
+      "skills": {
+        "title": {
+          "$type": "string",
+          "$value": "Skills",
+          "$description": "Title of the administrator skills page.",
+          "locale": {
+            "es": "Habilidades",
+            "fr": "Compétences",
+            "de": "Fähigkeiten",
+            "pt": "Habilidades",
+            "ja": "スキル",
+            "zh": "技能",
+            "ar": "المهارات"
+          }
+        },
+        "description": {
+          "$type": "string",
+          "$value": "View the agent skills maintained in this repository.",
+          "$description": "Description of the administrator skills page.",
+          "locale": {
+            "es": "Consulta las habilidades de agentes mantenidas en este repositorio.",
+            "fr": "Consultez les compétences des agents gérées dans ce dépôt.",
+            "de": "Agentenfähigkeiten in diesem Repository anzeigen.",
+            "pt": "Veja as habilidades de agentes mantidas neste repositório.",
+            "ja": "このリポジトリで管理されているエージェントのスキルを表示します。",
+            "zh": "查看此代码库中维护的代理技能。",
+            "ar": "اعرض مهارات الوكلاء المحفوظة في هذا المستودع."
+          }
+        },
+        "error": {
+          "$type": "string",
+          "$value": "Could not load skills",
+          "$description": "Error heading when skills cannot be loaded.",
+          "locale": {
+            "es": "No se pudieron cargar las habilidades",
+            "fr": "Impossible de charger les compétences",
+            "de": "Fähigkeiten konnten nicht geladen werden",
+            "pt": "Não foi possível carregar as habilidades",
+            "ja": "スキルを読み込めませんでした",
+            "zh": "无法加载技能",
+            "ar": "تعذر تحميل المهارات"
+          }
+        },
+        "errorDetail": {
+          "$type": "string",
+          "$value": "Check your connection and administrator session, then reload the page.",
+          "$description": "Recovery guidance when skills cannot be loaded.",
+          "locale": {
+            "es": "Comprueba tu conexión y sesión de administrador y vuelve a cargar la página.",
+            "fr": "Vérifiez votre connexion et votre session administrateur, puis rechargez la page.",
+            "de": "Prüfen Sie Ihre Verbindung und Administratorsitzung und laden Sie die Seite neu.",
+            "pt": "Verifique sua conexão e sessão de administrador e recarregue a página.",
+            "ja": "接続と管理者セッションを確認し、ページを再読み込みしてください。",
+            "zh": "检查网络连接和管理员会话，然后重新加载页面。",
+            "ar": "تحقق من الاتصال وجلسة المسؤول، ثم أعد تحميل الصفحة."
+          }
+        },
+        "loading": {
+          "$type": "string",
+          "$value": "Loading skills…",
+          "$description": "Loading state for the skills page.",
+          "locale": {
+            "es": "Cargando habilidades…",
+            "fr": "Chargement des compétences…",
+            "de": "Fähigkeiten werden geladen…",
+            "pt": "Carregando habilidades…",
+            "ja": "スキルを読み込み中…",
+            "zh": "正在加载技能…",
+            "ar": "جارٍ تحميل المهارات…"
+          }
+        },
+        "empty": {
+          "$type": "string",
+          "$value": "No skills are available.",
+          "$description": "Empty state for the skills page.",
+          "locale": {
+            "es": "No hay habilidades disponibles.",
+            "fr": "Aucune compétence disponible.",
+            "de": "Keine Fähigkeiten verfügbar.",
+            "pt": "Nenhuma habilidade disponível.",
+            "ja": "利用可能なスキルはありません。",
+            "zh": "没有可用的技能。",
+            "ar": "لا توجد مهارات متاحة."
+          }
+        }
+      },
       "nav": {
         "explore": {
           "$type": "string",

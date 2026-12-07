@@ -34,16 +34,16 @@ function BlogCard({ post, onNavigate }) {
     <article>
       <Card >
         <Stack direction="column" gap="sm">
-          <Figure
+          {post.image && <Figure
             src={post.image}
             alt={post.imageAlt}
             aspectRatio="21:9"
             radius="md"
             crop="top"
             captionSrOnly
-          />
+          />}
           <Stack direction="column" gap="xs">
-            <Paragraph size="xs" color="muted">{post.kicker} · {post.version} · {post.date}</Paragraph>
+            <Paragraph size="xs" color="muted">{[post.kicker, post.version, post.date].filter(Boolean).join(' · ')}</Paragraph>
             <Heading as="h2" size="md">
               <Link
                 href={href}

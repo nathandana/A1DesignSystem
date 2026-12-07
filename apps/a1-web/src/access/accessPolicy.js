@@ -55,6 +55,7 @@ const PAGE_ACCESS = Object.freeze({
   'virtual-team': USER_ROLES.ADMIN,
   admin: USER_ROLES.ADMIN,
   'admin-analytics': USER_ROLES.ADMIN,
+  skills: USER_ROLES.ADMIN,
 })
 
 export function normalizeRole(value, fallback = USER_ROLES.USER) {

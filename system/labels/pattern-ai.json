@@ -1,0 +1,188 @@
+{
+  "label": {
+    "patternAi": {
+      "button": {
+        "$type": "string",
+        "$value": "Configure with AI",
+        "$description": "Pattern AI configuration: button.",
+        "locale": {
+          "es": "Configurar con IA",
+          "fr": "Configurer avec l’IA",
+          "de": "Mit KI konfigurieren",
+          "pt": "Configurar com IA",
+          "ja": "AIで設定",
+          "zh": "使用 AI 配置",
+          "ar": "التهيئة باستخدام الذكاء الاصطناعي"
+        }
+      },
+      "title": {
+        "$type": "string",
+        "$value": "Configure with AI",
+        "$description": "Pattern AI configuration: title.",
+        "locale": {
+          "es": "Configurar con IA",
+          "fr": "Configurer avec l’IA",
+          "de": "Mit KI konfigurieren",
+          "pt": "Configurar com IA",
+          "ja": "AIで設定",
+          "zh": "使用 AI 配置",
+          "ar": "التهيئة باستخدام الذكاء الاصطناعي"
+        }
+      },
+      "cancel": {
+        "$type": "string",
+        "$value": "Cancel",
+        "$description": "Pattern AI configuration: cancel.",
+        "locale": {
+          "es": "Cancelar",
+          "fr": "Annuler",
+          "de": "Abbrechen",
+          "pt": "Cancelar",
+          "ja": "キャンセル",
+          "zh": "取消",
+          "ar": "إلغاء"
+        }
+      },
+      "apply": {
+        "$type": "string",
+        "$value": "Configure",
+        "$description": "Pattern AI configuration: apply.",
+        "locale": {
+          "es": "Configurar",
+          "fr": "Configurer",
+          "de": "Konfigurieren",
+          "pt": "Configurar",
+          "ja": "設定",
+          "zh": "配置",
+          "ar": "تهيئة"
+        }
+      },
+      "working": {
+        "$type": "string",
+        "$value": "Configuring…",
+        "$description": "Pattern AI configuration: working.",
+        "locale": {
+          "es": "Configurando…",
+          "fr": "Configuration…",
+          "de": "Konfiguration läuft…",
+          "pt": "Configurando…",
+          "ja": "設定中…",
+          "zh": "正在配置…",
+          "ar": "جارٍ التهيئة…"
+        }
+      },
+      "help": {
+        "$type": "string",
+        "$value": "Describe what you want this pattern to do. Your request and current configuration are sent to OpenAI, which can use the A1 MCP server.",
+        "$description": "Pattern AI configuration: help.",
+        "locale": {
+          "es": "Describe lo que quieres que haga este patrón. Tu solicitud y configuración actual se envían a OpenAI, que puede usar el servidor MCP de A1.",
+          "fr": "Décrivez le comportement souhaité. Votre demande et la configuration actuelle sont envoyées à OpenAI, qui peut utiliser le serveur MCP A1.",
+          "de": "Beschreiben Sie das gewünschte Verhalten. Ihre Anfrage und die aktuelle Konfiguration werden an OpenAI gesendet, das den A1-MCP-Server nutzen kann.",
+          "pt": "Descreva o que deseja que este padrão faça. Sua solicitação e configuração atual são enviadas à OpenAI, que pode usar o servidor MCP da A1.",
+          "ja": "このパターンの目的を説明してください。リクエストと現在の設定はOpenAIに送信され、A1 MCPサーバーが使用される場合があります。",
+          "zh": "描述此模式应实现的功能。您的请求和当前配置将发送给 OpenAI，OpenAI 可以使用 A1 MCP 服务器。",
+          "ar": "صف ما تريد أن يفعله هذا النمط. يُرسل طلبك والتهيئة الحالية إلى OpenAI، التي يمكنها استخدام خادم A1 MCP."
+        }
+      },
+      "description": {
+        "$type": "string",
+        "$value": "What should this pattern do?",
+        "$description": "Pattern AI configuration: description.",
+        "locale": {
+          "es": "¿Qué debe hacer este patrón?",
+          "fr": "Que doit faire ce modèle ?",
+          "de": "Was soll dieses Muster tun?",
+          "pt": "O que este padrão deve fazer?",
+          "ja": "このパターンで何をしますか？",
+          "zh": "此模式应实现什么功能？",
+          "ar": "ماذا يجب أن يفعل هذا النمط؟"
+        }
+      },
+      "error": {
+        "$type": "string",
+        "$value": "Could not configure pattern",
+        "$description": "Pattern AI configuration: error.",
+        "locale": {
+          "es": "No se pudo configurar el patrón",
+          "fr": "Impossible de configurer le modèle",
+          "de": "Muster konnte nicht konfiguriert werden",
+          "pt": "Não foi possível configurar o padrão",
+          "ja": "パターンを設定できませんでした",
+          "zh": "无法配置模式",
+          "ar": "تعذرت تهيئة النمط"
+        }
+      },
+      "signIn": {
+        "$type": "string",
+        "$value": "Sign in to use AI configuration.",
+        "$description": "Pattern AI configuration: signIn.",
+        "locale": {
+          "es": "Inicia sesión para usar la configuración con IA.",
+          "fr": "Connectez-vous pour utiliser la configuration par IA.",
+          "de": "Melden Sie sich für die KI-Konfiguration an.",
+          "pt": "Entre para usar a configuração com IA.",
+          "ja": "AI設定を使用するにはサインインしてください。",
+          "zh": "请登录以使用 AI 配置。",
+          "ar": "سجّل الدخول لاستخدام التهيئة بالذكاء الاصطناعي."
+        }
+      },
+      "adminOnly": {
+        "$type": "string",
+        "$value": "AI configuration is available to administrators.",
+        "$description": "Pattern AI configuration: adminOnly.",
+        "locale": {
+          "es": "La configuración con IA está disponible para administradores.",
+          "fr": "La configuration par IA est réservée aux administrateurs.",
+          "de": "Die KI-Konfiguration ist für Administratoren verfügbar.",
+          "pt": "A configuração com IA está disponível para administradores.",
+          "ja": "AI設定は管理者が利用できます。",
+          "zh": "AI 配置仅供管理员使用。",
+          "ar": "التهيئة بالذكاء الاصطناعي متاحة للمسؤولين."
+        }
+      },
+      "unavailable": {
+        "$type": "string",
+        "$value": "AI configuration is not configured on the server.",
+        "$description": "Pattern AI configuration: unavailable.",
+        "locale": {
+          "es": "La configuración con IA no está configurada en el servidor.",
+          "fr": "La configuration par IA n’est pas configurée sur le serveur.",
+          "de": "Die KI-Konfiguration ist auf dem Server nicht eingerichtet.",
+          "pt": "A configuração com IA não está configurada no servidor.",
+          "ja": "サーバーでAI設定が構成されていません。",
+          "zh": "服务器尚未设置 AI 配置。",
+          "ar": "لم تتم تهيئة الذكاء الاصطناعي على الخادم."
+        }
+      },
+      "failed": {
+        "$type": "string",
+        "$value": "Try again. The pattern was not changed.",
+        "$description": "Pattern AI configuration: failed.",
+        "locale": {
+          "es": "Inténtalo de nuevo. El patrón no se modificó.",
+          "fr": "Réessayez. Le modèle n’a pas été modifié.",
+          "de": "Versuchen Sie es erneut. Das Muster wurde nicht geändert.",
+          "pt": "Tente novamente. O padrão não foi alterado.",
+          "ja": "もう一度お試しください。パターンは変更されていません。",
+          "zh": "请重试。模式未更改。",
+          "ar": "حاول مجددًا. لم يتغير النمط."
+        }
+      },
+      "incompatible": {
+        "$type": "string",
+        "$value": "This request is not compatible with the pattern.",
+        "$description": "Pattern AI configuration: incompatible.",
+        "locale": {
+          "es": "Esta solicitud no es compatible con el patrón.",
+          "fr": "Cette demande n’est pas compatible avec le modèle.",
+          "de": "Diese Anfrage ist mit dem Muster nicht vereinbar.",
+          "pt": "Esta solicitação não é compatível com o padrão.",
+          "ja": "このリクエストはパターンに対応していません。",
+          "zh": "此请求与模式不兼容。",
+          "ar": "هذا الطلب غير متوافق مع النمط."
+        }
+      }
+    }
+  }
+}

@@ -437,3 +437,19 @@ test('accepts the user ID as deletion confirmation when an account has no email'
   assert.equal(response.status, 200)
   assert.deepEqual(client.deleted, ['phone-account-id'])
 })
+
+test('skills are returned only to administrators', async () => {
+  for (const role of ['user', 'editor', 'admin']) {
+    const client = { auth: { getUser: async () => ({ data: { user: { app_metadata: { role } } } }) } }
+    const response = await handleUserAdminRequest(
+      new Request('http://localhost/?resource=skills', { headers: { authorization: 'Bearer test' } }),
+      dependencies(client),
+    )
+    assert.equal(response.status, role === 'admin' ? 200 : 403)
+    if (role === 'admin') {
+      const { skills } = await response.json()
+      assert.ok(skills.some(skill => skill.path === '.agents/skills/ponytail/SKILL.md' && skill.content.includes('# Ponytail')))
+      assert.ok(skills.some(skill => skill.path.endsWith('/productOwnerSkill.md')))
+    }
+  }
+})

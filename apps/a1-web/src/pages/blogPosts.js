@@ -1,5 +1,19 @@
 export const BLOG_POSTS = [
   {
+    id: 'decision-hierarchy',
+    slug: 'design-systems-should-eliminate-decisions',
+    aliases: ['design-systems-should-eliminate-decisions-short'],
+    shareMetadata: true,
+    title: 'Which decisions should a design system make?',
+    kicker: 'Design systems / Artificial intelligence',
+    date: 'Dec. 5, 2026',
+    image: '/blog/decision-hierarchy-thumbnail.webp',
+    imageAlt: '',
+    description: 'A mature design system carries decisions from one project to the next. Products become more consistent, and the choices that reach people and AI agents are the ones that still need judgment.',
+    keywords: ['decision ownership', 'design systems', 'artificial intelligence', 'agents'],
+    sections: [],
+  },
+  {
   "id": "release-036-design-with-agents",
   "slug": "a1-036-design-with-agents",
   "title": "A1 0.36.0 connects agents to working interfaces",
@@ -921,5 +935,5 @@ export const BLOG_POSTS = [
 ]
 
 export function getBlogPostBySlug(slug) {
-  return BLOG_POSTS.find((post) => post.slug === slug) || null
+  return BLOG_POSTS.find((post) => post.slug === slug || post.aliases?.includes(slug)) || null
 }

@@ -285,3 +285,5 @@ For the generated design.md, agent setup page and maintenance checks:
 [Billboard patterns](packages/react/ai/labs-banner-patterns.md).
 
 [Numbered Labs templates](packages/react/ai/labs-templates.md).
+
+[Decision hierarchy article](packages/react/ai/decision-hierarchy-article.md).
