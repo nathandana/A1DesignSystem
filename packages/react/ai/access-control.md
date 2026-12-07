@@ -62,6 +62,7 @@ These recommendations are the policy implemented in
 | Label editor | Editor | Workspace label writes are restricted by Supabase policy |
 | Priority Guide editor | Editor | Shared content-planning authoring |
 | Theme editor | Administrator | High-impact preview that changes shared visual foundations |
+| Skills | Administrator | View repository agent skills and the backlog product-owner skill |
 | Administration | Administrator | Account list, detailed profiles, invitations, role assignment, deletion, lifecycle and login history, and preview entry point |
 | Visit analytics | Administrator | First-party metrics, charts, visitor map, visit list, device/request context, full session timeline and on-demand approximate IP location and network details |
 | Virtual team | Administrator | Development-only administrative automation |

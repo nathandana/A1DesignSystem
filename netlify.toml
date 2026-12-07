@@ -20,6 +20,9 @@
 [functions]
   node_bundler = "esbuild"
 
+[functions."user-admin"]
+  included_files = [".agents/skills/**/SKILL.md", ".claude/skills/**/SKILL.md", "apps/a1-web/src/services/backlog/personas/productOwnerSkill.md"]
+
 # The preview banner resolves identity; rendered content stays in an opaque-origin iframe.
 [[redirects]]
   from = "/preview/*"

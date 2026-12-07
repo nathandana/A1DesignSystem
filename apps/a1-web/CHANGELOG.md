@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Skills page** (A1-2813) — administrators can view repository agent skills and the backlog product-owner skill.
+
 - **Decision hierarchy article** (A1-2812) — explore a hypothetical model of decision ownership across design system maturity and project familiarity. The article opens with an illustrated Background Banner and pairs two sliders with one muted bar chart in an A1 Card.
 
 ## 0.40.1 — 2026-11-27
