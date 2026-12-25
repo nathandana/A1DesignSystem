@@ -1,6 +1,6 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { mkdir, readFile, writeFile, access, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,27 +88,49 @@ for (const k of [
   "VP_REPORT_OWNER",
 ])
   delete cleanEnv[k];
-const run = async (program, args, cwd, options = {}) =>
-  (
-    await exec(program, args, {
-      cwd,
-      env: cleanEnv,
-      timeout: 1200000,
-      maxBuffer: 64 * 1024 * 1024,
-      ...options,
-    })
-  ).stdout.trim();
+const run = async (program, args, cwd, options = {}) => {
+  const task = exec(program, args, {
+    cwd,
+    env: cleanEnv,
+    timeout: 1200000,
+    maxBuffer: 64 * 1024 * 1024,
+    ...options,
+  });
+  // Codex appends piped input to its prompt and starts after the input closes.
+  task.child.stdin?.end();
+  const { stdout } = await task;
+  return stdout.trim();
+};
 const git = (args, cwd = work) => run("git", args, cwd);
 const allowed = (file) =>
   file.startsWith("apps/vermont-professor/") ||
   /^packages\/react\/ai\/vermont-professor(?:-roadmap|-todo)?\.md$/.test(file);
+let stage = "preparing the checkout";
 try {
   await mkdir(folder, { recursive: true, mode: 0o700 });
   await git(["fetch", "origin", branch], root);
   try {
     await access(path.join(work, ".git"));
   } catch {
-    await git(["worktree", "add", "--detach", work, "origin/" + branch], root);
+    await git(
+      [
+        "worktree",
+        "add",
+        "--detach",
+        "--no-checkout",
+        work,
+        "origin/" + branch,
+      ],
+      root,
+    );
+    await git([
+      "sparse-checkout",
+      "set",
+      "--cone",
+      "apps/vermont-professor",
+      "packages/react/ai",
+    ]);
+    await git(["checkout", "HEAD"]);
   }
   await git(["rebase", "--autostash", "origin/" + branch]);
   await run(
@@ -116,6 +138,7 @@ try {
     ["ci", "--workspaces=false", "--no-audit", "--no-fund"],
     workApp,
   );
+  stage = "evaluating the request";
   const schema = path.join(folder, "result-schema.json"),
     output = path.join(folder, "result.json");
   await writeFile(
@@ -193,7 +216,9 @@ try {
       )
     )
       throw Error("Changes outside the Professor project require review.");
+    stage = "testing the change";
     await run("npm", ["test", "--workspaces=false"], workApp);
+    stage = "building the release preview";
     const deploy = JSON.parse(
       await run(
         "netlify",
@@ -214,6 +239,7 @@ try {
     );
     if (deploy.site_id !== site || !deploy.deploy_id)
       throw Error("Deploy did not identify the Professor project");
+    stage = "verifying the signed-in release preview";
     const url =
       "https://" + deploy.deploy_id + "--a1design-professor.netlify.app";
     await run(
@@ -235,6 +261,7 @@ try {
       workApp,
       { env: { ...cleanEnv, VP_VERIFY_URL: url } },
     );
+    stage = "saving the verified change";
     if (changed.length) {
       await git([
         "add",
@@ -253,6 +280,7 @@ try {
       ]);
     }
     await git(["push", "origin", "HEAD:refs/heads/" + branch]);
+    stage = "publishing and verifying the release";
     await run(
       "netlify",
       [
@@ -282,16 +310,33 @@ try {
       claim_token: null,
     });
   }
+  if (result.decision === "ready") {
+    await git(["worktree", "remove", "--force", work], root);
+  } else {
+    for (const dependency of ["node_modules", ".next", ".netlify"]) {
+      await rm(path.join(workApp, dependency), {
+        recursive: true,
+        force: true,
+      });
+    }
+  }
 } catch (error) {
   // Keep the lease and isolated checkout. A later pass resumes after the lease expires.
   await update({
     resolution:
-      "The automatic check will retry. The last verified live version is available.",
+      "The monitor stopped while " +
+      stage +
+      ". It will retry after an hour. Troubleshooting reference " +
+      candidate.id +
+      ".",
   });
   await mkdir(folder, { recursive: true, mode: 0o700 });
+  const detail = String(error.stderr || error.message);
   await writeFile(
     path.join(folder, "last-error.log"),
-    String(error.stderr || error.message).slice(-12000),
+    detail.length > 12000
+      ? detail.slice(0, 6000) + "\n…\n" + detail.slice(-6000)
+      : detail,
     { mode: 0o600 },
   );
   process.exitCode = 1;
