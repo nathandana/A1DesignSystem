@@ -417,9 +417,9 @@ export function DressingRoom({ section, config, garmentId }: Props) {
             ) : section === "fit-check" ? (
               <FitCheck data={data} api={api} />
             ) : section === "wishlist" ? (
-              <Wishlist api={api} />
+              <Wishlist api={api} refresh={refresh} data={data} />
             ) : section === "shopping" ? (
-              <Shopping />
+              <Shopping api={api} refresh={refresh} data={data} />
             ) : section === "settings" ? (
               <Settings data={data} api={api} refresh={refresh} />
             ) : (

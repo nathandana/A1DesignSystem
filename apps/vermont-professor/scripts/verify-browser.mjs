@@ -87,25 +87,17 @@ export async function verifyBrowser(origin, account) {
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await page.getByRole("link", { name: "Wishlist", exact: true }).click();
     await page.getByRole("heading", { name: "Wishlist", level: 1 }).waitFor();
-    await page.getByRole("heading", { name: "Sample wishlist" }).waitFor();
-    await page.getByRole("heading", { name: "Wool cardigan" }).waitFor();
-    assert.equal(
-      await page
-        .getByRole("list", { name: "Sample wishlist items" })
-        .getByRole("listitem")
-        .count(),
-      2,
-    );
-    assert.ok(
-      await page.getByRole("button", { name: "Add item" }).isDisabled(),
-    );
+    await page
+      .getByRole("heading", { name: "Your wishlist is empty" })
+      .waitFor();
+    assert.ok(await page.getByRole("button", { name: "Add item" }).isEnabled());
     await capture("wishlist-mobile");
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await page.getByRole("link", { name: "Shopping", exact: true }).click();
     await page.getByRole("heading", { name: "Shopping", level: 1 }).waitFor();
-    const purchase = page.getByRole("checkbox", { name: "Wool scarf" });
-    await purchase.check();
-    assert.ok(await purchase.isChecked());
+    await page
+      .getByRole("heading", { name: "Your shopping list is empty" })
+      .waitFor();
     await page.getByRole("button", { name: "Evaluate an item" }).click();
     const evaluator = page.getByRole("dialog", { name: "Evaluate an item" });
     await evaluator.getByLabel("Item photo").setInputFiles({
@@ -119,18 +111,19 @@ export async function verifyBrowser(origin, account) {
     await evaluator
       .getByRole("img", { name: "Item selected for evaluation" })
       .evaluate((img) => img.decode());
-    assert.deepEqual(await evaluator.locator("dt").allTextContents(), [
-      "Brand",
-      "Size",
-      "Fit",
-      "Condition",
-    ]);
+    assert.ok(
+      await evaluator
+        .getByRole("button", { name: "Add to wardrobe" })
+        .isEnabled(),
+    );
     await capture("shopping-evaluator-mobile");
     await evaluator.getByRole("button", { name: "Done" }).click();
     await page.setViewportSize({ width: 1365, height: 860 });
     await capture("shopping-desktop");
     await page.getByRole("link", { name: "Wishlist", exact: true }).click();
-    await page.getByRole("heading", { name: "Sample wishlist" }).waitFor();
+    await page
+      .getByRole("heading", { name: "Your wishlist is empty" })
+      .waitFor();
     await capture("wishlist-desktop");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(origin);

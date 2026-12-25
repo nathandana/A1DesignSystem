@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import type { Garment, Outfit, Workspace } from "../lib/wardrobe";
+import { ItemActions } from "./ItemActions";
 import { GarmentForm, GarmentRecord } from "./Wardrobe";
 import {
   Button,
@@ -64,6 +65,9 @@ export function OutfitPiece({
         refresh={refresh}
         garment={garment}
         customCategories={data.customCategories}
+        destination={
+          garment.catalog_state === "wishlist" ? "wishlist" : "wardrobe"
+        }
         live={data.garments.find((g) => g.id === garment.id)}
         garments={data.garments}
         close={close}
@@ -78,10 +82,50 @@ export function OutfitPiece({
     >
       <Stack gap={16} align="start">
         <GarmentRecord garment={garment} />
-        <Link href={"/wardrobe/" + garment.id}>Open full details</Link>
+        {garment.catalog_state === "wishlist" ? (
+          <>
+            <Link href="/wishlist">View wishlist</Link>
+            <ItemActions
+              item={garment}
+              api={api}
+              refresh={refresh}
+              done={close}
+            />
+          </>
+        ) : (
+          <Link href={"/wardrobe/" + garment.id}>Open full details</Link>
+        )}
         <Button variant="secondary" onClick={() => setEditing(true)}>
-          Edit wardrobe record
+          {garment.catalog_state === "wishlist"
+            ? "Edit proposed item"
+            : "Edit wardrobe record"}
         </Button>
+        {garment.catalog_state === "wishlist" && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={task.pending}
+            onClick={() =>
+              void task.run(async () => {
+                await api(
+                  "outfits",
+                  jsonPost({
+                    action: "manual",
+                    outfit: base.id,
+                    version: base.adjustment_version ?? null,
+                    request_id: crypto.randomUUID(),
+                    day: base.day,
+                    ids: selected.filter((id) => id !== garment.id),
+                  }),
+                );
+                await refresh();
+                close();
+              })
+            }
+          >
+            Remove from this outfit
+          </Button>
+        )}
         <SelectField
           label="Replace this piece"
           value={replacement}

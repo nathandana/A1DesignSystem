@@ -193,7 +193,15 @@ export async function endpoint(
     );
   }
 }
-export async function getGarments({ db, owner }: Session) {
+export async function getGarments(
+  { db, owner }: Session,
+  list:
+    | "wardrobe"
+    | "wishlist"
+    | "shopping"
+    | "active"
+    | "stylist" = "wardrobe",
+) {
   const batchSize = 500;
   const garments = [];
   let after: string | undefined;
@@ -201,11 +209,15 @@ export async function getGarments({ db, owner }: Session) {
     const query = db
       .from("vp_garments")
       .select(
-        "id,code,name,brand,rating,category,color,note,available,updated_at,photo_path,generated_path,source_details",
+        "id,code,name,brand,rating,category,color,note,available,updated_at,photo_path,generated_path,source_details,catalog_state,date_added,shopping_at,bought",
       )
       .eq("owner_id", owner)
       .order("id")
       .limit(batchSize);
+    if (list === "shopping")
+      query.not("shopping_at", "is", null).neq("catalog_state", "deleted");
+    else if (list === "active") query.neq("catalog_state", "deleted");
+    else if (list !== "stylist") query.eq("catalog_state", list);
     const { data, error } = await (after ? query.gt("id", after) : query);
     check(error);
     garments.push(...(data ?? []));

@@ -110,7 +110,7 @@ try {
   } catch {
     await git(["worktree", "add", "--detach", work, "origin/" + branch], root);
   }
-  await git(["rebase", "origin/" + branch]);
+  await git(["rebase", "--autostash", "origin/" + branch]);
   await run(
     "npm",
     ["ci", "--workspaces=false", "--no-audit", "--no-fund"],
@@ -166,21 +166,32 @@ try {
       claim_token: null,
     });
   } else {
-    const changed = [
-      ...new Set(
-        (
-          await git([
-            "ls-files",
-            "--modified",
-            "--others",
-            "--exclude-standard",
-          ])
-        )
-          .split("\n")
-          .filter(Boolean),
-      ),
-    ];
-    if (changed.some((f) => !allowed(f)))
+    const tracked = await git([
+      "diff",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      "HEAD",
+    ]);
+    const untracked = await git([
+      "ls-files",
+      "--others",
+      "--exclude-standard",
+      "-z",
+    ]);
+    const committed = await git([
+      "diff",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      "origin/" + branch + "...HEAD",
+    ]);
+    const changed = (tracked + untracked).split("\0").filter(Boolean);
+    if (
+      [...changed, ...committed.split("\0").filter(Boolean)].some(
+        (file) => !allowed(file),
+      )
+    )
       throw Error("Changes outside the Professor project require review.");
     await run("npm", ["test", "--workspaces=false"], workApp);
     const deploy = JSON.parse(
@@ -225,7 +236,15 @@ try {
       { env: { ...cleanEnv, VP_VERIFY_URL: url } },
     );
     if (changed.length) {
-      await git(["add", "--", ...changed]);
+      await git([
+        "add",
+        "-A",
+        "--",
+        "apps/vermont-professor",
+        "packages/react/ai/vermont-professor.md",
+        "packages/react/ai/vermont-professor-roadmap.md",
+        "packages/react/ai/vermont-professor-todo.md",
+      ]);
       await git(["diff", "--cached", "--check"]);
       await git([
         "commit",

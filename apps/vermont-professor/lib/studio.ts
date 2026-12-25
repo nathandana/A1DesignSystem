@@ -22,6 +22,8 @@ export type GarmentDraft = GarmentDetails & {
   color: string;
   brand: string;
   note: string;
+  condition?: string;
+  size?: string;
 };
 export type FitAdvice = {
   works: string;
@@ -50,6 +52,20 @@ const schemas = {
     tags: strings,
     subcategory: str,
   },
+  evaluate: {
+    name: str,
+    category: { type: "string", enum: slots },
+    color: str,
+    brand: str,
+    note: str,
+    materials: strings,
+    tags: strings,
+    subcategory: str,
+    size: str,
+    condition: str,
+    fit: str,
+    advice: str,
+  },
   fit: { works: str, adjustment: str, swapId: str, uncertainty: str },
   plan: {
     day: str,
@@ -69,6 +85,8 @@ const schemas = {
 const directions = {
   garment:
     "Draft a garment record for review from the description and optional photo. Choose one provided category, including dresses, skirts, childrenswear and accessories when applicable. Only enter brands, materials or size details that the wearer states or a visible label supports. Use empty strings and arrays for unknowns.",
+  evaluate:
+    "Evaluate a garment for a potential purchase using the photo, any label, the wearer's stated details and buying preferences. Identify visible design, brand, size only when legible, observable condition, and what remains uncertain. Explain fit or measurements to check, wardrobe compatibility and whether it is worth considering at the known price. Do not invent market prices or details. Give a short note, fit advice and purchase advice. Use only supplied garment categories.",
   fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. Only suggest a swap from the available wardrobe and return its exact ID, otherwise an empty string. Use saved corrections.",
   plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. List the exact available owned garment IDs in wearing order, including relevant basics and layers. Put missing or optional generic pieces in additions. Never invent owned IDs. Return a concise occasion and reason.",
   shopping_preferences:

@@ -135,31 +135,54 @@ export function Reports({
   const [items, setItems] = useState<Report[] | null>(null),
     [more, setMore] = useState(false),
     [error, setError] = useState(""),
-    task = useAction();
+    [pages, setPages] = useState(1),
+    [loading, setLoading] = useState(false);
   useEffect(() => {
-    let active = true;
-    api<Page>("reports")
-      .then((r) => {
+    let active = true,
+      busy = false;
+    async function load() {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      setLoading(true);
+      try {
+        const result = await Promise.all(
+          Array.from({ length: pages }, (_, i) =>
+            api<Page>("reports?offset=" + i * 25),
+          ),
+        );
         if (active) {
-          setItems(r.reports);
-          setMore(r.more);
+          setItems([
+            ...new Map(
+              result.flatMap((p) => p.reports).map((r) => [r.id, r]),
+            ).values(),
+          ]);
+          setMore(result[result.length - 1].more);
           setError("");
         }
-      })
-      .catch((e) => {
-        if (active) setError(e.message);
-      });
+      } catch (e) {
+        if (active)
+          setError(e instanceof Error ? e.message : "Could not load reports.");
+      } finally {
+        busy = false;
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    const timer = window.setInterval(load, 30000);
+    document.addEventListener("visibilitychange", load);
     return () => {
       active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
     };
-  }, [api, revision]);
+  }, [api, revision, pages]);
   return (
     <Stack gap={20}>
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
         <Heading as="h1">My reports</Heading>
         <Button onClick={open}>New report</Button>
       </Stack>
-      <ErrorNote message={error || task.error} />
+      <ErrorNote message={error} />
       {items === null && !error && (
         <Paragraph role="status">Loading reports…</Paragraph>
       )}
@@ -197,21 +220,8 @@ export function Reports({
       {more && (
         <Button
           variant="secondary"
-          loading={task.pending}
-          onClick={() =>
-            void task.run(async () => {
-              const next = await api<Page>(
-                "reports?offset=" + (items?.length ?? 0),
-              );
-              setItems((list) => [
-                ...(list ?? []),
-                ...next.reports.filter(
-                  (r) => !list?.some((p) => p.id === r.id),
-                ),
-              ]);
-              setMore(next.more);
-            })
-          }
+          loading={loading}
+          onClick={() => setPages((n) => n + 1)}
         >
           Show older reports
         </Button>

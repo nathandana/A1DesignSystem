@@ -83,7 +83,7 @@ export async function runDailyOutfit(db: SupabaseClient, ticket: string) {
       );
     session.quiz = readQuiz(identity.data.user?.user_metadata?.vp_style_quiz);
     const [wardrobe, forecast] = await Promise.all([
-      getGarments(session),
+      getGarments(session, "stylist"),
       getForecast(session.forecastLocation, day),
     ]);
     const occasion = "Everyday outfit for " + weekdayFor(day);
@@ -101,17 +101,18 @@ export async function runDailyOutfit(db: SupabaseClient, ticket: string) {
         occasion,
       };
     }
-    const saved = await db.rpc("vp_finish_styling", {
+    const saved = await db.rpc("vp_save_stylist_proposals", {
       p_owner: owner,
-      p_id: ticket,
-      p_day: day,
-      p_base: null,
-      p_ids: outfit.ids,
-      p_occasion: outfit.occasion,
-      p_explanation: outfit.explanation,
-      p_forecast: forecast,
-      p_previous_memory: null,
-      p_memory: null,
+      p_request: {
+        mode: "daily",
+        id: ticket,
+        day,
+        ids: outfit.ids,
+        proposals: "proposals" in outfit ? outfit.proposals : [],
+        occasion: outfit.occasion,
+        explanation: outfit.explanation,
+        forecast,
+      },
     });
     check(saved.error);
     if (saved.data !== ticket) return;

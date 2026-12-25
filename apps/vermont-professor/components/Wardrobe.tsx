@@ -7,6 +7,7 @@ import {
   wardrobeOrders,
 } from "../lib/wardrobe-sort";
 import {
+  localDay,
   slotLabels,
   slots,
   starRatings,
@@ -50,6 +51,7 @@ import { PromptGarment } from "./PromptGarment";
 import { GarmentGallery } from "./GarmentGallery";
 import type { CustomCategory } from "../lib/wardrobe";
 import { jsonPost } from "./ui";
+import { ItemActions } from "./ItemActions";
 import { FitCheck } from "./FitCheck";
 import { Link, DefinitionList } from "./ui";
 import { GarmentWearNotes } from "./OutfitVerification";
@@ -79,6 +81,7 @@ function ratingLabel(stars: number) {
 export function GarmentForm({
   draft,
   draftPhoto,
+  destination = "wardrobe",
   customCategories = [],
   garment,
   garments,
@@ -90,6 +93,7 @@ export function GarmentForm({
   garment: Garment | null;
   draft?: Partial<GarmentDraft>;
   draftPhoto?: File;
+  destination?: "wardrobe" | "wishlist" | "shopping";
   customCategories?: CustomCategory[];
   garments: Garment[];
   live?: Garment;
@@ -106,6 +110,8 @@ export function GarmentForm({
   const [collection, setCollection] = useState(
     garment?.source_details?.collection?.id ?? "",
   );
+  const [createCategory, setCreateCategory] = useState(false),
+    [categoryName, setCategoryName] = useState("");
   const [category, setCategory] = useState(
     garment?.category ?? draft?.category,
   );
@@ -135,7 +141,14 @@ export function GarmentForm({
       return;
     }
     await task.run(async () => {
-      form.set("collection", collection);
+      const custom = createCategory
+        ? await api<CustomCategory>(
+            "wardrobe-categories",
+            jsonPost({ name: categoryName }),
+          )
+        : null;
+      form.set("collection", custom?.id ?? collection);
+      if (!garment) form.set("destination", destination);
       form.set("details", JSON.stringify(details));
       if (category) form.set("category", category);
       form.set("available", String(available));
@@ -171,17 +184,20 @@ export function GarmentForm({
       const file = form.get("photo");
       if (file instanceof File && file.size)
         form.set("photo", await resizePhoto(file));
-      else if (draftPhoto) form.set("photo", draftPhoto);
+      else if (draftPhoto) form.set("photo", await resizePhoto(draftPhoto));
       await api("garments", { method: "POST", body: form });
       await refresh();
       close();
     });
   }
+  const itemLabel =
+    destination === "wardrobe" ? "garment" : destination + " item";
+  const title = (garment ? "Edit " : "Add ") + itemLabel;
   return (
     <Dialog
       open
-      title={garment ? "Edit garment" : "Add garment"}
-      aria-label={garment ? "Edit garment" : "Add garment"}
+      title={title}
+      aria-label={title}
       onClose={task.pending ? undefined : close}
     >
       <form onSubmit={submit}>
@@ -256,6 +272,7 @@ export function GarmentForm({
             error={categoryError ? "Choose a category." : undefined}
             onChange={(v) => {
               setCategoryError(false);
+              setCreateCategory(false);
               if (customCategories.some((c) => c.id === v)) {
                 setCollection(v as string);
               } else {
@@ -265,7 +282,29 @@ export function GarmentForm({
               }
             }}
           />
-          {collection && (
+          <Button
+            variant="tertiary"
+            size="sm"
+            type="button"
+            onClick={() => {
+              setCreateCategory(!createCategory);
+              if (!category) setCategory("other");
+            }}
+          >
+            {createCategory
+              ? "Choose an existing category"
+              : "Create a custom category"}
+          </Button>
+          {createCategory && (
+            <TextField
+              label="New category name"
+              maxLength={80}
+              required
+              value={categoryName}
+              onChange={(e) => setCategoryName(e.target.value)}
+            />
+          )}
+          {(collection || createCategory) && (
             <SelectField
               label="Outfit role"
               required
@@ -312,11 +351,43 @@ export function GarmentForm({
             multiple
             allowCreate
             label="Style tags"
-            options={[...new Set([...commonTags, ...details.tags])]}
+            options={[
+              ...new Set([
+                ...commonTags,
+                ...garments.flatMap((g) => garmentDetails(g).tags),
+                ...details.tags,
+              ]),
+            ]}
             value={details.tags}
             onChange={(v) => {
               if (Array.isArray(v)) setDetails({ ...details, tags: v });
             }}
+          />
+          <TextField
+            type="date"
+            name="date_added"
+            label="Date added"
+            required
+            defaultValue={garment?.date_added || localDay()}
+          />
+          <TextField
+            label="Size"
+            name="size_override"
+            maxLength={100}
+            defaultValue={
+              garment?.source_details?.size_override ??
+              garment?.source_details?.size ??
+              draft?.size ??
+              ""
+            }
+          />
+          <TextField
+            label="Condition"
+            name="condition"
+            maxLength={200}
+            defaultValue={
+              garment?.source_details?.condition ?? draft?.condition ?? ""
+            }
           />
           <TextField
             name="color"
@@ -333,11 +404,13 @@ export function GarmentForm({
             showCount={false}
           />
           {garment && <GarmentWearNotes id={garment.id} api={api} />}
-          <Switch
-            label="Available to wear"
-            checked={available}
-            onChange={setAvailable}
-          />
+          {destination === "wardrobe" && (
+            <Switch
+              label="Available to wear"
+              checked={available}
+              onChange={setAvailable}
+            />
+          )}
           {garment?.photo_url && !removePhoto && (
             <Stack
               direction="row"
@@ -369,7 +442,7 @@ export function GarmentForm({
           <ErrorNote message={task.error} />
           <ButtonContainer align="end">
             <Button type="submit" loading={task.pending}>
-              Save garment
+              {"Save " + itemLabel}
             </Button>
             <Button
               variant="secondary"
@@ -464,6 +537,16 @@ export function Wardrobe(
               <Stack gap={16} align="start">
                 <Button onClick={() => setEditing(full)}>Edit garment</Button>
                 <GarmentRecord garment={full} large />
+                <ItemActions
+                  item={full}
+                  api={props.api}
+                  refresh={props.refresh}
+                  done={(a) =>
+                    window.location.assign(
+                      a === "wishlist" ? "/wishlist" : "/wardrobe",
+                    )
+                  }
+                />
                 <GarmentWearNotes id={full.id} api={props.api} />
                 <FitCheck garment={full} data={data} api={props.api} />
               </Stack>
@@ -698,6 +781,17 @@ export function Wardrobe(
         >
           <Stack gap={16} align="start">
             <GarmentRecord garment={quick} />
+            <ItemActions
+              item={quick}
+              api={props.api}
+              refresh={props.refresh}
+              done={(a) => {
+                setPreview(null);
+                setImportResult(
+                  a === "wishlist" ? "Moved to Wishlist." : "Item deleted.",
+                );
+              }}
+            />
             <Link href={"/wardrobe/" + quick.id}>Open full details</Link>
             <Button
               variant="secondary"
@@ -744,7 +838,9 @@ export function GarmentRecord({
     ["Color", g.color],
     ["Materials", d.materials.join(", ")],
     ["Style tags", d.tags.join(", ")],
-    ["Size", g.source_details?.size],
+    ["Size", g.source_details?.size_override ?? g.source_details?.size],
+    ["Condition", g.source_details?.condition],
+    ["Date added", g.date_added],
     ["Rating", g.rating != null ? g.rating + " / 5" : ""],
     ["Availability", g.available ? "Available" : "Unavailable"],
     ...(large

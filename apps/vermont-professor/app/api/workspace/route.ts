@@ -34,7 +34,7 @@ export function GET(request: Request) {
       lastWorn,
       customCategories,
     ] = await Promise.all([
-      getGarments(session),
+      getGarments(session, "active"),
       db
         .from("vp_outfits")
         .select(
@@ -67,7 +67,13 @@ export function GET(request: Request) {
     );
     check(references.error);
     check(lastWorn.error);
-    const paths = garments.flatMap((g) =>
+    const selectedIds = new Set(
+      outfit.data?.vp_outfit_pieces.map((p) => p.garment_id),
+    );
+    const relevant = garments.filter(
+      (g) => g.catalog_state === "wardrobe" || selectedIds.has(g.id),
+    );
+    const paths = relevant.flatMap((g) =>
       [
         g.photo_path,
         g.generated_path,
@@ -88,15 +94,17 @@ export function GET(request: Request) {
     for (const photo of signed?.data ?? [])
       if (photo.path && photo.signedUrl) urls.set(photo.path, photo.signedUrl);
     const catalog = new Map(garments.map((g) => [g.id, g]));
+    const visible = relevant.map((g) => ({
+      photos: garmentPhotos(g).map((p) => ({ ...p, url: urls.get(p.path) })),
+      ...g,
+      last_worn: lastWorn.data?.[g.id] ?? null,
+      photo_url: urls.get(g.photo_path),
+      generated_url: urls.get(g.generated_path),
+    }));
     return {
       customCategories,
-      garments: garments.map((g) => ({
-        photos: garmentPhotos(g).map((p) => ({ ...p, url: urls.get(p.path) })),
-        ...g,
-        last_worn: lastWorn.data?.[g.id] ?? null,
-        photo_url: urls.get(g.photo_path),
-        generated_url: urls.get(g.generated_path),
-      })),
+      garments: visible.filter((g) => g.catalog_state === "wardrobe"),
+      proposedItems: visible.filter((g) => g.catalog_state === "wishlist"),
       references: (references.data || []).map(
         ({ photo_path, ...reference }) => ({
           ...reference,

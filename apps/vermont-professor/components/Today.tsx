@@ -142,7 +142,9 @@ export function Today(props: Props) {
   }
   const wear = data.wears.find((w) => w.outfit_id === outfit?.id);
   const logged = Boolean(outfit?.review_outcome || wear);
-  const catalog = new Map(data.garments.map((g) => [g.id, g]));
+  const catalog = new Map(
+    [...data.garments, ...(data.proposedItems ?? [])].map((g) => [g.id, g]),
+  );
   const selected =
     wear?.pieces ??
     outfit?.saved_pieces ??
@@ -296,7 +298,7 @@ export function Today(props: Props) {
             >
               {selected.map((piece) => {
                 const g = catalog.get(piece.id);
-                const photo = g?.generated_url || g?.photo_url;
+                const photo = g?.photo_url || g?.generated_url;
                 return (
                   <Stack
                     key={piece.id}
@@ -327,7 +329,11 @@ export function Today(props: Props) {
                         {piece.name ?? "Garment details unavailable"}
                       </Paragraph>
                       {!logged && !g?.available && (
-                        <Paragraph size="sm">Unavailable</Paragraph>
+                        <Paragraph size="sm">
+                          {g?.catalog_state === "wishlist"
+                            ? "Proposed · On your wishlist"
+                            : "Unavailable"}
+                        </Paragraph>
                       )}
                     </Stack>
                   </Stack>
@@ -343,7 +349,11 @@ export function Today(props: Props) {
             )}
             {invalid && !logged && (
               <Paragraph>
-                A piece has changed. Swap it before logging this outfit.
+                {selected.some(
+                  (p) => catalog.get(p.id)?.catalog_state === "wishlist",
+                )
+                  ? "This look includes a proposed piece. Add it to Wardrobe if you own it, or replace it before logging the wear."
+                  : "A piece has changed. Swap it before logging this outfit."}
               </Paragraph>
             )}
             <ButtonContainer className="outfit-inline-actions">
@@ -361,7 +371,8 @@ export function Today(props: Props) {
       ) : (
         <Stack gap={20} align="start">
           {headline}
-          {missing.length ? (
+          {missing.length &&
+          (!data.aiEnabled || !data.garments.some((g) => g.available)) ? (
             <Paragraph>
               Add an available{" "}
               {missing.map((s) => slotLabels[s].toLowerCase()).join(", ")} to{" "}

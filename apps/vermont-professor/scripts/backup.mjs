@@ -41,23 +41,15 @@ async function storageObjects(store, prefix) {
   return files;
 }
 export async function exportWardrobe(db, owner, folder) {
-  const archive = value(await db.rpc("vp_export", { p_owner: owner }));
+  const archive = value(await db.rpc("vp_catalog_export", { p_owner: owner }));
   if (!archive) throw new Error("Choose an enrolled A1 owner.");
   const imports = db.storage.from("vp-history-imports"),
     storage = db.storage.from("vp-garments");
-  const [documents, historyPhotos, wishlistPhotos, jobs, identity] =
+  const [documents, historyPhotos, wishlistPhotos, identity] =
     await Promise.all([
       storageObjects(imports, owner),
       storageObjects(storage, owner + "/history-preview"),
       storageObjects(storage, owner + "/wishlist-preview"),
-      db
-        .from("vp_image_jobs")
-        .select(
-          "id,owner_id,outfit_id,instruction,reference_paths,created_at,updated_at,status",
-        )
-        .eq("owner_id", owner)
-        .eq("status", "completed")
-        .like("instruction", "vp-view:%"),
       db.auth.admin.getUserById(owner),
     ]);
   archive.documents = await Promise.all(
@@ -69,8 +61,8 @@ export async function exportWardrobe(db, owner, folder) {
     })),
   );
   archive.attachments = [...historyPhotos, ...wishlistPhotos];
-  archive.angle_jobs = value(jobs);
-  if (!identity.error && identity.data.user.user_metadata?.vp_style_quiz)
+  value(identity);
+  if (identity.data.user.user_metadata?.vp_style_quiz)
     archive.style_quiz = identity.data.user.user_metadata.vp_style_quiz;
   await mkdir(folder, { mode: 0o700 });
   const assets = [];
@@ -184,22 +176,15 @@ export async function restoreWardrobe(db, owner, folder) {
         throw Error("The target contains a different private document.");
     }
   }
-  value(await db.rpc("vp_restore", { p_owner: owner, p_archive: archive }));
-  if (archive.angle_jobs?.length)
-    value(
-      await db
-        .from("vp_image_jobs")
-        .upsert(archive.angle_jobs, {
-          onConflict: "id",
-          ignoreDuplicates: true,
-        }),
-    );
   if (archive.style_quiz)
     value(
       await db.auth.admin.updateUserById(owner, {
         user_metadata: { vp_style_quiz: archive.style_quiz },
       }),
     );
+  value(
+    await db.rpc("vp_catalog_restore", { p_owner: owner, p_archive: archive }),
+  );
 }
 if (
   process.argv[1] &&

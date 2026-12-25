@@ -32,6 +32,10 @@ export const starRatings = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 export type CustomCategory = { id: string; name: string };
 export type Garment = {
   photos?: GarmentPhoto[];
+  catalog_state?: "wardrobe" | "wishlist" | "deleted";
+  date_added?: string;
+  shopping_at?: string | null;
+  bought?: boolean;
   id: string;
   code: string | null;
   name: string;
@@ -48,6 +52,9 @@ export type Garment = {
   generated_path?: string | null;
   generated_url?: string;
   source_details?: {
+    origin?: string;
+    target_price?: string;
+    sheet_index?: number;
     description?: string;
     collection?: CustomCategory | null;
     gallery?: GarmentPhoto[];
@@ -59,6 +66,8 @@ export type Garment = {
     care?: string;
     material?: string;
     size?: string;
+    size_override?: string;
+    condition?: string;
     group?: string;
     notes?: string;
     color?: string;
@@ -198,6 +207,7 @@ export type Workspace = {
   customCategories?: CustomCategory[];
   references: ReferencePhoto[];
   garments: Garment[];
+  proposedItems?: Garment[];
   profile: string;
   previewInstructions: string;
   learnedStyle: string;

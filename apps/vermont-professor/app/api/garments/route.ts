@@ -7,6 +7,7 @@ import type { Garment } from "../../../lib/wardrobe";
 import { bucket, check, endpoint, usageClient } from "../../../lib/server";
 import {
   AppError,
+  dateField,
   field,
   ratingField,
   slots,
@@ -24,6 +25,9 @@ export function POST(request: Request) {
       : crypto.randomUUID();
     const name = field(form.get("name"), "the garment name", 100, true);
     const preferences = {
+      ...(form.has("date_added") && {
+        date_added: dateField(form.get("date_added")),
+      }),
       ...(form.has("brand") && {
         brand: field(form.get("brand"), "the brand", 120) || null,
       }),
@@ -95,6 +99,23 @@ export function POST(request: Request) {
               },
             }
           : {};
+    if (form.has("size_override") || form.has("condition"))
+      details.source_details = {
+        ...previous?.source_details,
+        ...details.source_details,
+        ...(form.has("size_override")
+          ? {
+              size_override: field(
+                form.get("size_override"),
+                "the garment size",
+                100,
+              ),
+            }
+          : {}),
+        ...(form.has("condition")
+          ? { condition: field(form.get("condition"), "the condition", 200) }
+          : {}),
+      };
     if (form.has("collection")) {
       const collectionId = form.get("collection");
       const collection = collectionId
@@ -146,11 +167,23 @@ export function POST(request: Request) {
         gallery,
       };
     }
-    const writer = Object.hasOwn(details, "source_details")
-      ? usageClient()
-      : db;
+    const shopping = !editing && form.get("destination") === "shopping";
+    const wishlist =
+      shopping || (!editing && form.get("destination") === "wishlist");
+    const writer =
+      Object.hasOwn(details, "source_details") ||
+      form.has("date_added") ||
+      wishlist
+        ? usageClient()
+        : db;
     const fields = {
       name,
+      ...(!editing && wishlist
+        ? {
+            catalog_state: "wishlist",
+            ...(shopping && { shopping_at: new Date().toISOString() }),
+          }
+        : {}),
       ...preferences,
       ...details,
       category: storageCategory(category),

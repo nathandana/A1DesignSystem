@@ -18,6 +18,9 @@ export const commonMaterials = [
   "Hemp",
 ];
 export const commonTags = [
+  "Needs tailoring",
+  "Under evaluation",
+  "Upgrade candidate",
   "Casual",
   "Smart casual",
   "Formal",

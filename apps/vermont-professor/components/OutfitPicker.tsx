@@ -35,10 +35,18 @@ export function OutfitPiecesForm({
   task,
 }: Props & { task: ReturnType<typeof useAction> }) {
   const [base] = useState(initial);
+  const choices = [
+    ...data.garments,
+    ...(data.proposedItems ?? []).map((g) => ({
+      ...g,
+      available: true,
+      name: g.name + " (proposed)",
+    })),
+  ];
   const requestId = useRef<string | null>(null);
   const [selected, setSelected] = useState<string[]>(() =>
     (base?.vp_outfit_pieces ?? []).flatMap((p) =>
-      data.garments.some(
+      choices.some(
         (g) =>
           g.id === p.garment_id && g.available && g.category === p.category,
       )
@@ -85,7 +93,7 @@ export function OutfitPiecesForm({
           outermost.
         </Paragraph>
         {slots.map((slot) => {
-          const options = data.garments.filter(
+          const options = choices.filter(
             (g) =>
               g.category === slot && (g.available || selected.includes(g.id)),
           );
@@ -114,7 +122,7 @@ export function OutfitPiecesForm({
             <summary>Layer order</summary>
             <Stack as="ol" className="wear-list" gap={8}>
               {selected.map((id, index) => {
-                const name = data.garments.find((g) => g.id === id)?.name;
+                const name = choices.find((g) => g.id === id)?.name;
                 const move = (step: number) => {
                   requestId.current = null;
                   setSelected((previous) => {

@@ -374,15 +374,13 @@ try {
   });
   const savedGallery = () =>
     ws().then((w) => w.garments.find((item) => item.id === g.id).photos);
-  await signedPage
-    .getByLabel("Choose garment photos")
-    .setInputFiles(
-      ["back", "label"].map((name) => ({
-        name: name + ".png",
-        mimeType: "image/png",
-        buffer: photos,
-      })),
-    );
+  await signedPage.getByLabel("Choose garment photos").setInputFiles(
+    ["back", "label"].map((name) => ({
+      name: name + ".png",
+      mimeType: "image/png",
+      buffer: photos,
+    })),
+  );
   await signedPage
     .getByRole("button", { name: "Add photos", exact: true })
     .click();
@@ -459,9 +457,7 @@ try {
     signedPage.getByRole("link", { name: "View conversation" }),
   ).toHaveCount(1);
   await signedPage.goto(origin.origin + "/wishlist");
-  await signedPage
-    .getByRole("heading", { name: "From your spreadsheet" })
-    .waitFor();
+  await signedPage.getByRole("heading", { name: "Wishlist items" }).waitFor();
   await signedPage.getByRole("heading", { name: "Rain shell" }).waitFor();
   await ok(
     "garment-photos",

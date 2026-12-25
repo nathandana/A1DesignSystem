@@ -1,3 +1,5 @@
+import { suggestedRole } from "../../../lib/item-catalog";
+import { saveWishlistSuggestion } from "../../../lib/catalog-lists";
 import {
   addRecord,
   privateRecord,
@@ -62,6 +64,7 @@ export function POST(request: Request) {
         mode !== "garment" &&
         mode !== "fit" &&
         mode !== "plan" &&
+        mode !== "evaluate" &&
         mode !== "shopping_preferences"
       )
         throw new AppError(400, "Choose a stylist tool.");
@@ -69,12 +72,14 @@ export function POST(request: Request) {
         form.get("prompt") ?? "",
         "your prompt",
         1200,
-        mode !== "fit",
+        mode !== "fit" && mode !== "evaluate",
       );
       const image = form.get("photo");
       let photo = image instanceof File && image.size ? image : undefined;
       const catalog = (
-        mode === "plan" || mode === "fit" ? await getGarments(session) : []
+        mode === "plan" || mode === "fit" || mode === "evaluate"
+          ? await getGarments(session)
+          : []
       ) as Garment[];
       const target = form.get("garment");
       const g = target ? catalog.find((g) => g.id === uuidField(target)) : null;
@@ -86,7 +91,7 @@ export function POST(request: Request) {
           ? new File([saved.data], "garment", { type: saved.data.type })
           : undefined;
       }
-      if (mode === "fit" && !photo)
+      if ((mode === "fit" || mode === "evaluate") && !photo)
         throw new AppError(
           400,
           "Add a photo of the garment or outfit to evaluate it.",
@@ -100,6 +105,10 @@ export function POST(request: Request) {
           ? await getForecast(session.forecastLocation, chosen)
           : null,
         garment: g?.name,
+        buyingPreferences:
+          mode === "evaluate"
+            ? await privateRecord(owner, "shopping-preferences.json")
+            : undefined,
         corrections:
           mode === "fit" ? await recentRecords(owner, "corrections", 5) : [],
       };
@@ -112,6 +121,14 @@ export function POST(request: Request) {
         photo,
       );
       if (mode === "garment") return draftFields(row);
+      if (mode === "evaluate")
+        return {
+          ...draftFields(row),
+          size: field(row.size, "the size", 100),
+          condition: field(row.condition, "the condition", 200),
+          fit: field(row.fit, "the fit assessment", 1200),
+          advice: field(row.advice, "the purchase assessment", 1200),
+        };
       if (mode === "plan")
         return planFields({ ...row, day: chosen || row.day }, catalog, today);
       if (mode === "fit")
@@ -191,6 +208,13 @@ export function POST(request: Request) {
       const today = wearerDay(requestTimeZone(request, session));
       const plan = planFields(body.plan, catalog, today);
       await addRecord(owner, "plans", id, { id, ...plan });
+      for (const name of plan.wishlistInterest ?? [])
+        await saveWishlistSuggestion(
+          session,
+          name,
+          suggestedRole(name),
+          "planner",
+        );
       return { id };
     }
     if (body.action === "schedule") {

@@ -33,6 +33,7 @@ export function WardrobeGaps({
   refresh,
   missing,
 }: { data: Workspace; missing: Slot[] } & Actions) {
+  const [wished, setWished] = useState<Slot[]>([]);
   const [dismissed, setDismissed] = useState<Slot[]>([]),
     [add, setAdd] = useState<Slot | null>(null);
   const task = useAction(),
@@ -85,8 +86,25 @@ export function WardrobeGaps({
               <Button size="sm" onClick={() => setAdd(s)}>
                 Add to wardrobe
               </Button>
-              <Button size="sm" variant="secondary" disabled>
-                Save to wishlist
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={wished.includes(s) || task.pending}
+                onClick={() =>
+                  void task.run(async () => {
+                    await api(
+                      "catalog-items",
+                      jsonPost({
+                        action: "propose",
+                        name: labels[s] ?? slotLabels[s],
+                        category: s,
+                      }),
+                    );
+                    setWished([...wished, s]);
+                  })
+                }
+              >
+                {wished.includes(s) ? "On wishlist" : "Save to wishlist"}
               </Button>
               <Button
                 size="sm"
@@ -232,8 +250,8 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
             {pieces(plan)}
             {plan.additions.length > 0 && (
               <CheckboxGroup
-                label="Which additions would you consider for your wishlist?"
-                hint="Your choices stay with this plan."
+                label="Which additions should be saved to Wishlist?"
+                hint="Selected additions are saved when you save the plan."
                 options={plan.additions.map((a) => ({ value: a, label: a }))}
                 value={plan.wishlistInterest ?? []}
                 onChange={(choices) =>

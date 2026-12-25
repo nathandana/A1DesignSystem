@@ -35,9 +35,9 @@ export function POST(request: Request) {
       maxOutfitBrief,
       body.action === "suggest",
     );
-    const garments = (await getGarments(session)) as Garment[];
+    const garments = (await getGarments(session, "stylist")) as Garment[];
     const missing = missingSlots(garments);
-    if (missing.length)
+    if (missing.length && body.action === "manual" && !body.outfit)
       throw new AppError(
         409,
         "Add or make available these categories first: " +
@@ -103,7 +103,18 @@ export function POST(request: Request) {
       const revised =
         body.action === "manual"
           ? {
-              ids: garmentSelection(body.ids, garments),
+              ids: garmentSelection(
+                body.ids,
+                garments.map((g) =>
+                  g.catalog_state === "wishlist" &&
+                  current.data!.vp_outfit_pieces.some(
+                    (p) => p.garment_id === g.id,
+                  )
+                    ? { ...g, available: true }
+                    : g,
+                ),
+              ),
+              proposals: [],
               occasion: current.data.occasion,
               explanation: "",
               learnedStyle: null,
@@ -126,23 +137,27 @@ export function POST(request: Request) {
                   ),
                 },
               );
-      const result = await usageClient().rpc("vp_save_outfit_edit", {
+      const result = await usageClient().rpc("vp_save_stylist_proposals", {
         p_owner: session.owner,
-        p_id: id,
-        p_day: day,
-        p_base: base,
-        p_version: expectedVersion,
-        p_source: body.action === "manual" ? "manual" : "stylist",
-        p_prompt:
-          body.action === "manual"
-            ? "Use the wearer’s selected garments in their saved order."
-            : prompt,
-        p_ids: revised.ids,
-        p_occasion: revised.occasion,
-        p_explanation: revised.explanation,
-        p_forecast: forecast,
-        p_previous_memory: session.learnedStyle,
-        p_memory: revised.learnedStyle,
+        p_request: {
+          mode: "edit",
+          id,
+          day,
+          base,
+          version: expectedVersion,
+          source: body.action === "manual" ? "manual" : "stylist",
+          prompt:
+            body.action === "manual"
+              ? "Use the wearer’s selected garments in their saved order."
+              : prompt,
+          ids: revised.ids,
+          proposals: revised.proposals,
+          occasion: revised.occasion,
+          explanation: revised.explanation,
+          forecast,
+          previous_memory: session.learnedStyle,
+          memory: revised.learnedStyle,
+        },
       });
       check(result.error);
       if (!result.data)
@@ -161,13 +176,28 @@ export function POST(request: Request) {
           forecast: await getForecast(session.forecastLocation, day),
         })
       : { ids: garmentSelection(body.ids, garments), explanation: "" };
-    const { data, error } = await session.db.rpc("vp_save_outfit", {
-      p_day: day,
-      p_occasion: occasion,
-      p_explanation: outfit.explanation,
-      p_source: generated ? "stylist" : "manual",
-      p_ids: outfit.ids,
-    });
+    const { data, error } = generated
+      ? await usageClient().rpc("vp_save_stylist_proposals", {
+          p_owner: session.owner,
+          p_request: {
+            mode: "suggest",
+            id: body.request_id
+              ? uuidField(body.request_id)
+              : crypto.randomUUID(),
+            day,
+            occasion,
+            explanation: outfit.explanation,
+            ids: outfit.ids,
+            proposals: "proposals" in outfit ? outfit.proposals : [],
+          },
+        })
+      : await session.db.rpc("vp_save_outfit", {
+          p_day: day,
+          p_occasion: occasion,
+          p_explanation: outfit.explanation,
+          p_source: "manual",
+          p_ids: outfit.ids,
+        });
     check(error);
     await startPreviewAfterSave(request, session, data);
     return { id: data };
