@@ -8,6 +8,7 @@ import {
   ErrorNote,
   Grid,
   Heading,
+  IconButton,
   Link,
   Paragraph,
   Section,
@@ -265,15 +266,15 @@ export function DressingRoom({ section, config, garmentId }: Props) {
         }
         endContent={
           session ? (
-            <Button
+            <IconButton
               size="sm"
               variant="secondary"
-              icon="flag"
-              onClick={() => setReportOpen(true)}
+              icon="edit"
+              label="Report"
+              title="Report a bug or request a feature"
               aria-haspopup="dialog"
-            >
-              Report
-            </Button>
+              onClick={() => setReportOpen(true)}
+            />
           ) : (
             <Link size="sm" href={account}>
               A1 account
@@ -283,7 +284,7 @@ export function DressingRoom({ section, config, garmentId }: Props) {
       />
       {session && reportOpen && (
         <ReportForm
-          key={session.user.id}
+          key={`report-${session.user.id}`}
           api={api}
           close={() => setReportOpen(false)}
           onSaved={() => setReportRevision((n) => n + 1)}

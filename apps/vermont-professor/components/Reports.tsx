@@ -8,6 +8,7 @@ import {
   Dialog,
   ErrorNote,
   Heading,
+  IconButton,
   Link,
   MessageEmptyState,
   Paragraph,
@@ -180,7 +181,14 @@ export function Reports({
     <Stack gap={20}>
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
         <Heading as="h1">My reports</Heading>
-        <Button onClick={open}>New report</Button>
+        <IconButton
+          icon="add"
+          label="New report"
+          title="New report"
+          variant="secondary"
+          aria-haspopup="dialog"
+          onClick={open}
+        />
       </Stack>
       <ErrorNote message={error} />
       {items === null && !error && (
