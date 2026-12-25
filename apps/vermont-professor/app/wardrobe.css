@@ -19,7 +19,6 @@
 
 /* The wardrobe palette is scoped to this extension of A1 Heritage. */
 html.vp-theme {
-  color-scheme: light;
   --vp-olive: color-mix(
     in srgb,
     var(--base-color-success-700) 35%,
@@ -30,6 +29,28 @@ html.vp-theme {
     var(--base-color-error-700) 65%,
     var(--base-color-info-800)
   );
+  --component-card-navigation-border-color: var(--semantic-color-border-default);
+  --component-card-navigation-border-color-hover: var(
+    --semantic-color-text-accent
+  );
+  --component-card-navigation-border-color-pressed: var(
+    --semantic-color-text-default
+  );
+  --component-link-color: var(--semantic-color-text-accent);
+  --component-paragraph-font-family: var(--base-font-family-body);
+  --component-button-font-family: var(--base-font-family-body);
+  --component-button-focus-ring: var(--semantic-color-text-accent);
+  --component-field-border-color: var(--semantic-color-border-strong);
+  --component-field-focus-ring-color: var(--component-button-focus-ring);
+  --component-field-required-border-width: var(--base-spacing-2);
+  --component-top-header-padding-inline: max(
+    var(--base-spacing-16),
+    calc((100% - var(--base-content-width-2xl)) / 2)
+  );
+}
+
+html.vp-theme.a1-theme-light {
+  --vp-page-background: var(--base-color-neutral-25);
   --semantic-color-text-default: var(--base-color-neutral-800);
   --semantic-color-text-muted: var(--base-color-neutral-600);
   --semantic-color-border-subtle: var(--base-color-neutral-200);
@@ -40,31 +61,22 @@ html.vp-theme {
   --semantic-color-text-accent: var(--vp-olive);
   --semantic-color-status-info-background: var(--vp-olive);
   --semantic-color-status-info-border: var(--base-color-neutral-500);
-  --component-card-navigation-border-color: var(--base-color-neutral-300);
-  --component-card-navigation-border-color-hover: var(--vp-olive);
-  --component-card-navigation-border-color-pressed: var(
-    --base-color-neutral-800
-  );
-  --component-link-color: var(--vp-olive);
-  --component-paragraph-font-family: var(--base-font-family-body);
-  --component-button-font-family: var(--base-font-family-body);
-  --component-button-focus-ring: var(--vp-olive);
   --component-button-secondary-foreground: var(--vp-olive);
   --component-button-secondary-background: var(--base-color-neutral-0);
   --component-button-secondary-border: var(--base-color-neutral-500);
-  --component-field-border-color: var(--base-color-neutral-500);
-  --component-field-focus-ring-color: var(--vp-olive);
-  --component-field-required-border-width: var(--base-spacing-2);
-  --component-top-header-padding-inline: max(
-    var(--base-spacing-16),
-    calc((100% - var(--base-content-width-2xl)) / 2)
-  );
+}
+
+html.vp-theme.a1-theme-dark {
+  --component-top-header-logo-foreground: var(--semantic-color-text-default);
+  --component-card-border-color: var(--semantic-color-border-subtle);
+  --component-slider-active-color: var(--semantic-color-text-accent);
+  --component-slider-thumb-color: var(--semantic-color-text-accent);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--base-color-neutral-25);
+  background: var(--vp-page-background, var(--semantic-color-surface-page));
   color: var(--semantic-color-text-default);
   font: var(--semantic-font-size-body-md)/var(--base-font-line-height-body)
     var(--base-font-family-body);
@@ -106,7 +118,7 @@ body {
   object-fit: cover;
 }
 .wear-list time {
-  color: var(--vp-burgundy);
+  color: light-dark(var(--vp-burgundy), var(--base-color-error-200));
 }
 .wear-list time {
   flex: none;
@@ -451,10 +463,10 @@ body {
   position: absolute;
   top: var(--base-spacing-8);
   left: var(--base-spacing-8);
-  accent-color: var(--vp-olive);
+  accent-color: var(--semantic-color-text-accent);
 }
 .quiz-choice:has(:checked) {
-  outline: var(--base-spacing-2) solid var(--vp-olive);
+  outline: var(--base-spacing-2) solid var(--semantic-color-text-accent);
   outline-offset: calc(-1 * var(--base-spacing-2));
 }
 .quiz-choice:focus-within {
@@ -573,7 +585,7 @@ body {
   cursor: pointer;
 }
 .piece-hit:focus-visible {
-  outline: var(--base-spacing-2) solid var(--vp-olive);
+  outline: var(--base-spacing-2) solid var(--component-button-focus-ring);
   outline-offset: var(--base-spacing-2);
 }
 .outfit-piece:has(.piece-hit:hover) .outfit-piece-label strong {
@@ -657,7 +669,7 @@ html.vp-theme {
   border: var(--base-spacing-1) solid var(--semantic-color-border-subtle);
 }
 .photo-strip button[aria-pressed="true"] {
-  border-color: var(--vp-olive);
+  border-color: var(--semantic-color-text-accent);
 }
 .photo-strip img {
   display: block;

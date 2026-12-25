@@ -14,13 +14,37 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
 };
+
+const systemAppearance = `
+  (() => {
+    const preference = matchMedia("screen and (prefers-color-scheme: dark)");
+    const classes = document.documentElement.classList;
+    function setDark(dark) {
+      classes.toggle("a1-theme-light", !dark);
+      classes.toggle("a1-theme-dark", dark);
+    }
+    const sync = () => setDark(preference.matches);
+    sync();
+    preference.addEventListener("change", sync);
+    window.addEventListener("beforeprint", () => setDark(false));
+    window.addEventListener("afterprint", sync);
+  })();
+`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="a1-theme-heritage vp-theme">
+    <html
+      lang="en"
+      className="a1-theme-heritage a1-theme-light vp-theme"
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: systemAppearance }} />
+      </head>
       <body>{children}</body>
     </html>
   );

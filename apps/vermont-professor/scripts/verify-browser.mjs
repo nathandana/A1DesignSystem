@@ -100,13 +100,13 @@ export async function verifyBrowser(origin, account) {
     await itemForm.getByText("Layer", { exact: true }).click();
     await itemForm.getByLabel("Size", { exact: true }).fill(sizeCode);
     await itemForm.getByRole("button", { name: "Save wishlist item" }).click();
-    const wishlistCard = page
+    const itemCard = page
       .getByRole("listitem")
       .filter({ has: page.getByRole("heading", { name: itemName }) });
-    await wishlistCard.getByText(sizeCode, { exact: true }).waitFor();
+    await itemCard.getByText(sizeCode, { exact: true }).waitFor();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
-      const layout = await wishlistCard.evaluate((card) => {
+      const layout = await itemCard.evaluate((card) => {
         const details = card.querySelector("dl");
         const buttons = Array.from(card.querySelectorAll("button"));
         return {
@@ -134,6 +134,31 @@ export async function verifyBrowser(origin, account) {
     await page
       .getByRole("heading", { name: "Your shopping list is empty" })
       .waitFor();
+    await page.setViewportSize({ width: 1365, height: 860 });
+    await capture("shopping-desktop");
+    await page.getByRole("link", { name: "Wishlist", exact: true }).click();
+    await itemCard.getByRole("heading", { name: itemName }).waitFor();
+    await capture("wishlist-desktop");
+    await itemCard
+      .getByRole("button", { name: "Add to shopping list" })
+      .click();
+    await itemCard.getByRole("button", { name: "On shopping list" }).waitFor();
+
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.getByRole("link", { name: "Shopping", exact: true }).click();
+    await itemCard.getByText("Bought", { exact: true }).click();
+    await itemCard
+      .getByRole("checkbox", { name: "Bought", checked: true })
+      .waitFor();
+    const surfaces = (card) => ({
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      page: getComputedStyle(document.body).backgroundColor,
+      card: getComputedStyle(card).backgroundColor,
+    });
+    const dark = await itemCard.evaluate(surfaces);
+    assert.equal(dark.scheme, "dark");
+    await capture("shopping-list-dark-desktop");
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Evaluate an item" }).click();
     const evaluator = page.getByRole("dialog", { name: "Evaluate an item" });
     await evaluator.getByLabel("Item photo").setInputFiles({
@@ -152,14 +177,25 @@ export async function verifyBrowser(origin, account) {
         .getByRole("button", { name: "Add to wardrobe" })
         .isEnabled(),
     );
+    const questions = evaluator.getByLabel("Price, label or fit questions");
+    await questions.fill("Check the fit.");
+    await capture("shopping-evaluator-dark-mobile");
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.waitForFunction(
+      () => getComputedStyle(document.documentElement).colorScheme === "light",
+    );
+    assert.equal(await questions.inputValue(), "Check the fit.");
     await capture("shopping-evaluator-mobile");
     await evaluator.getByRole("button", { name: "Done" }).click();
-    await page.setViewportSize({ width: 1365, height: 860 });
-    await capture("shopping-desktop");
-    await page.getByRole("link", { name: "Wishlist", exact: true }).click();
-    await wishlistCard.getByRole("heading", { name: itemName }).waitFor();
-    await capture("wishlist-desktop");
-    await page.setViewportSize({ width: 390, height: 844 });
+    const light = await itemCard.evaluate(surfaces);
+    assert.notEqual(light.page, dark.page, "Page follows the system appearance");
+    assert.notEqual(
+      light.card,
+      dark.card,
+      "Item cards follow the system appearance",
+    );
+    await capture("shopping-list-light-mobile");
+    await page.emulateMedia({ colorScheme: null, reducedMotion: null });
     await page.goto(origin);
     await page
       .getByRole("heading", { name: /^Today’s outfit for /, level: 1 })
