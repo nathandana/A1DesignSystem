@@ -69,9 +69,8 @@ function ShoppingEvaluator({
         <TextField
           type="file"
           accept="image/*"
-          capture="environment"
           label="Item photo"
-          hint="Photograph the garment or its label."
+          hint="Choose or take a photo of the garment or its label."
           onChange={(e) => {
             setFile(e.target.files?.[0]);
             setAdvice(undefined);

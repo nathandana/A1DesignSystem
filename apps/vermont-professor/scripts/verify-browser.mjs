@@ -161,7 +161,14 @@ export async function verifyBrowser(origin, account) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Evaluate an item" }).click();
     const evaluator = page.getByRole("dialog", { name: "Evaluate an item" });
-    await evaluator.getByLabel("Item photo").setInputFiles({
+    const itemPhoto = evaluator.getByLabel("Item photo");
+    assert.equal(await itemPhoto.getAttribute("accept"), "image/*");
+    assert.equal(await itemPhoto.getAttribute("capture"), null);
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      itemPhoto.click(),
+    ]);
+    await chooser.setFiles({
       name: "sample.png",
       mimeType: "image/png",
       buffer: Buffer.from(
@@ -172,6 +179,11 @@ export async function verifyBrowser(origin, account) {
     await evaluator
       .getByRole("img", { name: "Item selected for evaluation" })
       .evaluate((img) => img.decode());
+    assert.ok(
+      await evaluator
+        .getByRole("button", { name: "Evaluate photo" })
+        .isEnabled(),
+    );
     assert.ok(
       await evaluator
         .getByRole("button", { name: "Add to wardrobe" })
