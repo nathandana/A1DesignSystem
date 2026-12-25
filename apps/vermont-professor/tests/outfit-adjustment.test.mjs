@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  referencedDescription,
+  explicitOutfitEdit,
+  requestedLayerOrder,
+  namedOutfitEdit,
+  adjustmentMessages,
+  requestedKinds,
+} from "../lib/outfit-adjustment.ts";
+import {
+  applyOutfitChanges,
+  chooseRecommendation,
+} from "../lib/recommendations.ts";
+const inventory = [
+  ["shirt", "White Oxford shirt", "top", "white"],
+  ["green", "Cable-knit sweater", "top", "green"],
+  ["red", "Cable-knit sweater in burgundy", "top", "burgundy"],
+  ["pants", "Brown trousers", "bottom", "brown"],
+  ["boots", "Boots", "shoes", "brown"],
+  ["hat", "Wool hat", "hat", "gray"],
+  ["socks", "Cotton socks", "socks", "gray"],
+].map(([id, name, category, color]) => ({
+  id,
+  name,
+  category,
+  color,
+  available: true,
+  rating: 3,
+}));
+const ids = ["socks", "shirt", "green", "pants", "boots", "hat"];
+test("the garment list can include every reference from an outfit description", () => {
+  const result = referencedDescription(
+    "Wear [[G1]] under [[G2]] with [[G6]].",
+    inventory,
+  );
+  assert.deepEqual(result.ids, ["shirt", "green", "hat"]);
+  assert.equal(
+    result.description,
+    "Wear White Oxford shirt under Cable-knit sweater with Wool hat.",
+  );
+});
+test("explicitly named inner and outer garments keep their requested relative order", () => {
+  const wrong = ["socks", "green", "shirt", "pants", "boots", "hat"];
+  assert.deepEqual(
+    requestedLayerOrder(
+      wrong,
+      "Add the White Oxford shirt underneath the Cable-knit sweater.",
+      inventory,
+    ),
+    ids,
+  );
+  assert.deepEqual(
+    requestedLayerOrder(
+      wrong,
+      "Wear the Cable-knit sweater over the White Oxford shirt.",
+      inventory,
+    ),
+    ids,
+  );
+});
+const base = (ids) => ({
+  id: "original",
+  occasion: "Outdoor lunch",
+  explanation: "A shirt under a sweater.",
+  vp_outfit_pieces: ids.map((garment_id) => ({
+    garment_id,
+    category: inventory.find((g) => g.id === garment_id).category,
+  })),
+});
+test("a bare garment request swaps just the sweater in its original position, or corrects the preview if the saved sweater already matches", () => {
+  const revised = namedOutfitEdit("Burgundy Sweater", base(ids), inventory);
+  const expected = ids.map((id) => (id === "green" ? "red" : id));
+  assert.deepEqual(revised.ids, expected);
+  assert.deepEqual(
+    namedOutfitEdit(
+      "Please wear the burgundy sweater",
+      base(expected),
+      inventory,
+    ).ids,
+    expected,
+  );
+  assert.equal(
+    namedOutfitEdit(
+      "Put the coat on top and change my shoes",
+      base(ids),
+      inventory,
+    ),
+    null,
+  );
+  assert.throws(
+    () =>
+      namedOutfitEdit("burgundy sweater", base(ids), [
+        ...inventory,
+        { ...inventory[2], id: "other", name: "Burgundy lambswool sweater" },
+      ]),
+    /Several garments/,
+  );
+});
+test("keeps the existing pieces when adding several named layers and accessories", () => {
+  const initial = ["green", "pants", "boots"];
+  const edit = explicitOutfitEdit(
+    "Keep every current item. Add the White Oxford shirt under the Cable-knit sweater, and the Wool hat. Also include the Cotton socks.",
+    base(initial),
+    inventory,
+  );
+  assert.deepEqual(
+    new Set(edit.ids),
+    new Set([...initial, "shirt", "hat", "socks"]),
+  );
+  assert.ok(edit.ids.indexOf("shirt") < edit.ids.indexOf("green"));
+  assert.deepEqual(
+    explicitOutfitEdit("Tuck in the sweater", base(initial), inventory).ids,
+    initial,
+  );
+  assert.equal(
+    explicitOutfitEdit(
+      "Add the Wool hat and something waterproof",
+      base(initial),
+      inventory,
+    ),
+    null,
+  );
+});
+test("the saved suggestion precedes the exact new request, with every existing piece in dressing order", () => {
+  const [background, current, last] = adjustmentMessages(
+    base(ids),
+    inventory,
+    { weekday: "Friday" },
+    "Burgundy Sweater",
+  );
+  assert.equal(background.role, "user");
+  assert.equal(current.role, "assistant");
+  assert.deepEqual(last, { role: "user", content: "Burgundy Sweater" });
+  const { currentOutfit } = JSON.parse(current.content);
+  assert.equal(currentOutfit.explanation, base(ids).explanation);
+  assert.deepEqual(
+    currentOutfit.pieces.map((p) => p.name),
+    ids.map((id) => inventory.find((g) => g.id === id).name),
+  );
+  assert.equal(currentOutfit.pieces[2].color, "green");
+  assert.deepEqual(
+    [...requestedKinds("Only change the green sweater to burgundy", inventory)],
+    ["green", "red"],
+  );
+});
+test("replacement keeps the original position and a fresh suggestion prefers a different valid combination", () => {
+  const changed = applyOutfitChanges(
+    base(ids).vp_outfit_pieces,
+    [{ action: "replace", garment_id: "green", replacement_id: "red" }],
+    inventory,
+  );
+  assert.deepEqual(
+    changed,
+    ids.map((id) => (id === "green" ? "red" : id)),
+  );
+  const choices = [
+    { ids, explanation: "First" },
+    { ids: changed, explanation: "Second" },
+  ];
+  assert.deepEqual(
+    chooseRecommendation(choices, inventory, [], () => 0, ids).ids,
+    changed,
+  );
+  assert.deepEqual(
+    chooseRecommendation([choices[0]], inventory, [], () => 0, ids).ids,
+    ids,
+  );
+});

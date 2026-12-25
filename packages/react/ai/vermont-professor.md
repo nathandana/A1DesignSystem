@@ -1,0 +1,114 @@
+# Vermont Professor
+
+The private morning stylist is a standalone Next.js and TypeScript application in `apps/vermont-professor`. Today gives the zoomable outfit illustration 40% of the column space and the outfit details 60%. Phones show the illustration first, followed by the details. The forecast sits directly under the dated headline. Each garment has its own row in the pieces list, including inner layers, hats and accessories. The description follows the pieces. History shows each confirmed wear with its own zoomable illustration, garment names by category and feedback. Open older entries by date. If a historical outfit has no image, **Create illustration** uses its logged pieces and the selected reference photos. Settings holds personal style, learned preferences, weather location, image instructions and reference photos. Wardrobe manages the owned inventory, availability, notes, original photographs and editable AI garment illustrations. [Delivery plan](vermont-professor-roadmap.md)
+
+## Design system
+
+The application uses the published A1 React library and its Heritage theme. Top Header provides desktop navigation and the mobile drawer for Today, Wardrobe, History, Wishlist and Shopping. The Settings gear opens the settings page link and the Sign out action. Wishlist shows static example cards with target prices and condition preferences. Shopping previews a purchase checklist and a photo evaluator with brand, size, fit and condition fields. Checkmarks and photos exist only while the preview is open. History uses a Card for each worn or skipped outfit. Today shows the stylist’s note beneath the garments in a small blockquote. Garments use interactive Cards. The form fields, dialogs, buttons, status messages, headings and responsive grids use the shared components. The Next.js root imports A1 tokens, themes and color-scheme CSS in package order. PostCSS resolves the package’s breakpoint definitions.
+
+On phones, Today places the lead portrait directly under the header at the full screen width. Zoom, edit image instructions and refresh use small A1 icon buttons at the bottom right of the portrait on all screen sizes. The image description identifies it as AI-generated. A1 Sticky Actions keeps one row of small outfit buttons at the bottom of the screen and reserves its height so the entire garment list can scroll into view. Version history uses a clock icon when the labels need more room. At the narrowest widths, New outfit uses a plus icon. The browser tab uses the Heritage olive and cream V favicon.
+
+The local stylesheet handles the wordmark, editorial image crops and fabric swatches. These depend on the wardrobe’s photography, so they live in the app. Its olive and burgundy accents derive from Heritage color tokens. The browser smoke test checks the rendered A1 components and garment-photo flow across phone, tablet and desktop sizes. [A1 React setup guide](../guidelines/setup.md)
+
+## Accounts and data
+
+Use the same Supabase project and email/password account as a1design.app. The Professor subdomain establishes its own session. Password recovery opens the A1 account page. A verified A1 identity also needs an enrolled `vp_members.user_id`. Sign-in alone grants no wardrobe access.
+
+The Next.js API verifies the bearer token with Supabase Auth and uses the caller’s token for wardrobe queries and private storage operations. Supabase enforces membership and ownership on the rows and the `vp-garments` bucket. Photos use signed URLs valid for an hour. New uploads from the form are resized in the browser. Public editorial photography is independent of the garment catalog. Cards use the saved AI illustration, original photo or a color swatch, in that order. Generated images carry an AI illustration label.
+
+History can also display a private import from the wearer’s ChatGPT conversations. Fit checks, plans and ideas retain their source dates and piece names. Only confirmed wears count toward garment wear totals. Store the account’s outfits.json under its user ID in the private vp-history-imports bucket. Photos belong in its history-preview folder in vp-garments. The authenticated History endpoint reads the signed-in member’s import and issues short-lived image links.
+
+Each outfit links to actual garment IDs. Saving a swap creates a new outfit. Confirming a wear captures the final garment IDs, names and categories in one transaction. Retrying the same confirmation returns the existing wear. Changing a garment later preserves its historical name. The browser supplies the wearer’s local date.
+
+## Local setup
+
+Use Node.js 24 and npm. From the repository root, install the app’s pinned dependencies.
+
+```sh
+cd apps/vermont-professor
+npm ci --workspaces=false
+cp .env.example .env.local
+npm run dev
+```
+
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the A1 project URL and its publishable or anon key. Set `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` in the local environment and in the dedicated Netlify project’s function environment. Only the Supabase URL and publishable key reach the browser. The service role handles the AI usage ledger and administrative import and recovery commands.
+
+Apply the SQL files under `supabase/migrations` in numerical order to the A1 project. Each migration is transactional. The first creates the namespaced tables, policies, outfit operations and private storage bucket. The second adds administrative export and restore. The third adds full inventory imports, hats and accessories, separate AI illustrations and private image jobs. The fourth adds editable brand and star rating fields and fills them from previously imported inventory. Apply each file once through the linked Supabase CLI or SQL editor.
+
+## Inventory and garment images
+
+In Wardrobe, **Import wardrobe** accepts a CSV export of the Inventory tab. It matches rows marked Owned by Item ID, adds new garments and refreshes source descriptions and materials. Reimporting preserves the wearer’s saved names, notes, availability, original photos and illustrations. The wardrobe includes underwear, socks, one-pieces and other items. Migration 010 stores each distinct garment in dressing order and allows any number of pieces in the same category. A complete outfit has footwear and either a top and bottom or a one-piece. Each confirmed wear keeps its full item list.
+
+In **Add garment** and **Edit garment**, **Brand** suggests existing brands from the wearer’s wardrobe and accepts a custom name. **Star rating** uses a slider with an **Unrated** stop and half-star detents from one to five stars. **Category** offers the wardrobe categories as a single-select A1 Choice Group. Import reads the spreadsheet’s Brand and Garment affinity columns, including labels such as “4 Favorite” and half-star scores such as 3.5. Blank and unassessed scores appear as **Unrated**. Reimport updates each field if it still matches the last imported value. It preserves local corrections and skips a preference column omitted from the CSV. Wardrobe search includes the saved brand. **Sort wardrobe** orders the filtered garments by name, rating or most recent confirmed wear, in either direction. Never-worn garments lead the oldest-first order. Unrated garments follow rated ones. Migration 009 calculates last-worn dates from the wearer’s full history.
+
+Open a garment and choose **Create image** or **Edit image**. Enter a correction, upload a reference photo, or do both. **Regenerate image** uses the previous illustration and any supplied reference. The original garment photo stays in private storage. You can close the editor during generation and return to the garment for its result.
+
+The server calls OpenAI’s Images API using `gpt-image-2.5-flare` at medium quality and 1024 by 1536 pixels. Each request reserves part of the existing monthly AI budget and records its usage. A Netlify background function handles generation and edits. A job replaces the current illustration only after a complete image is stored and the garment version still matches. Temporary reference uploads are deleted when the job finishes. [OpenAI image generation guide](https://developers.openai.com/api/docs/guides/image-generation)
+
+For an administrative import, set `VP_OWNER_ID` to the verified, enrolled A1 user and run the commands below from the app directory. The illustration command processes garments with no generated image and can resume after an interruption. Set `VP_BATCH_COUNT` to process a smaller batch.
+
+```sh
+node --env-file=.env.local scripts/import-inventory.mjs /private/path/inventory.csv
+node --env-file=.env.local scripts/illustrate-catalog.mjs
+```
+
+## Personal reference photos and outfit previews
+
+**Reference photos** in **Settings** is the wearer’s private library. The original reference photo URL opens this section. **Add photos** accepts one or several images and resizes them in the browser. Label each photo as full length, face, side, back or another view. The first upload becomes the default. Open any photo to rename it, replace it, make it the default or remove it. Removing the default selects another full-length view first. Library changes use A1 account ownership and private Supabase Storage.
+
+**Today** automatically creates a full-length AI preview when the stylist suggests an outfit or the wearer saves or swaps pieces. OpenAI receives the default reference and the outfit’s garment images and details under the shared monthly budget. Adding the first reference also starts the current outfit’s missing preview. Opening Today picks up an existing outfit that still needs its first image. Reloads and concurrent visits share the same job and saved image. The browser supplies its time zone so saved future outfits wait until their local day.
+
+The worker uses original garment photos when available and falls back to saved illustrations. It keeps the main wearer photo at its uploaded resolution and groups supporting images. **Refresh preview** lets the wearer choose another main photo or additional views. A failed job shows the reason and a retry action.
+
+Tap or click a detail in the saved **Outfit preview** to see it at actual size. Scroll or swipe to inspect other details, or choose **Fit image** to see the whole outfit. Keyboard users can open the magnifier, pan with the arrow keys and press Escape to return to Today.
+
+**Image instructions** is available beside the preview and on **Reference photos**. Save, revise or clear directions for future portraits, such as a preferred expression or a setting that fits the activity. **Save and refresh preview** applies the instructions to the current outfit using the named default photo. Saving instructions alone does not start another generation. The preview worker reads the wearer’s saved directions and the outfit’s occasion each time it prepares an image.
+
+The fifth database migration adds the personal photo library, owner-scoped preview jobs and version 2 backups. The sixth coordinates automatic generation for the latest outfit of the day. Recovery includes the reference photos, default selection and saved outfit previews. Version 1 archives can still be restored. Use `--live-preview` to verify automatic generation for an existing outfit and a new combination with synthetic wearer photos. Add `--compare-views` for a manual refresh with two views.
+
+## AI recommendations and spending
+
+**Today** prepares one outfit for each local day. A Netlify schedule runs at five minutes past the hour and starts checking at 5 a.m. in the wearer’s last known browser time zone. Until the wearer visits, the schedule uses their saved forecast city's time zone when available. An earlier visit to Today starts the same job. A per-member, per-day database claim coordinates concurrent visits and workers. An existing outfit takes precedence. The stylist uses the weekday, actual available pieces, preferences, ratings, recent wear feedback and the forecast. If the forecast is unavailable, the stylist skips weather claims. If the text model or its budget is unavailable, the daily worker can still choose available pieces using ratings and the forecast.
+
+In **Settings**, use **Change weather location** to search for a city or US ZIP code and save a result. Today displays the saved location, forecast, temperatures and precipitation chance as plain text. Each account stores its own choice. [Open-Meteo forecast API](https://open-meteo.com/en/docs) · [Location search](https://open-meteo.com/en/docs/geocoding-api)
+
+**Adjust outfit** opens on **Describe a change**. The stylist receives the saved outfit and its ordered garments before the wearer’s latest request. Naming a sweater changes that piece. If it is already selected, the correction updates the illustration and preserves the saved wear. **Choose pieces** opens the same outfit for manual editing, including multiple items per category and layer order. **New outfit** starts a fresh suggestion for the day using the forecast and learned preferences. An explicit recurring preference can update **Learned outfit preferences**. The wearer can review, edit or clear their notes in **Settings → Your style**. Image instructions are stored separately. Migrations 007, 008 and 013 support these flows.
+
+**Version history** on Today lists the day’s saved suggestions, manual choices, adjustments, refreshed illustrations and restores. Each version includes its time, pieces and available illustration. Restoring creates a new version and reuses the saved illustration when available. Confirmed wears keep their original outfit. Migration 014 captures changes and adds earlier individually saved outfits to the list. Version 3 backups include version records and their image files. The restore command also reads earlier backups. Failed requests show the operation’s reason and a reference that can be matched to server logs.
+
+The server sends the occasion, weekday, available forecast, style preferences, available garments with their brands and ratings, recent distinct days’ outfit requests and seven recent wear records to the OpenAI Responses API with `store: false`. For a new suggestion, the stylist supplies up to three distinct outfits that fit the brief. An explicitly requested available garment belongs in every option. The server validates the pieces and chooses one outfit with its own explanation. A manual outfit can be composed if the stylist is unavailable.
+
+Only slots that differ between options affect the draw. With one differing slot and equal recent use, a one-star advantage doubles a garment’s selection weight. Unrated garments use the neutral three-star weight. Each appearance in the last four stylist suggestions reduces the score for this draw by a quarter star. When several slots differ, the server averages their scores. An outfit that is the only suitable choice is selected regardless of its rating. Availability is checked again when saving.
+
+The pilot defaults to `gpt-4.1-mini` and a **$2 monthly limit per member**. The per-member limit can be overridden in the Netlify function environment for the UTC calendar month. Configure `VP_TEXT_MODEL`, `VP_MONTHLY_LIMIT_USD`, `VP_INPUT_USD_PER_MILLION` and `VP_OUTPUT_USD_PER_MILLION` in the function environment. Set both prices when changing models. The default pricing is $0.40 per million input tokens and $1.60 per million output tokens. Each request reserves a conservative upper bound before contacting OpenAI. The server settles the estimate using returned token counts and retains the reservation for an ambiguous provider timeout. [OpenAI model pricing](https://developers.openai.com/api/docs/models/gpt-4.1-mini)
+
+History’s **Verify an outfit** action covers saved suggestions for a selected date, including outfits the wearer never logged. The wearer can accept the suggestion, record the garments actually worn, or skip the outfit. Garment-specific notes appear in the garment editor. Verification updates the confirmed wear and its last-worn dates together. A changed combination keeps its own illustration and uses the saved reference photo to generate one when needed. The stylist receives recent verified combinations and recent observations about each available garment. Migrations 011 and 012 add these capabilities. Existing suggestions and historical wear snapshots remain readable.
+
+## Verify and publish
+
+Run `npm test` and `npm run build` in the app directory. The opt-in smoke test below creates two temporary A1 test accounts, enrolls one, exercises the real API and removes both. The browser flag uses Chrome and runs keyboard-accessible form flows and focused accessibility scans on desktop and phone layouts. The live AI flag makes one billable outfit recommendation. Add `--live-images` to exercise CSV imports, live OpenAI generation and regeneration with text and a reference photo using the temporary account.
+
+```sh
+VP_VERIFY_URL=https://professor.a1design.app node --env-file=.env.local scripts/verify-pilot.mjs --live-ai --browser
+```
+
+For a focused live daily-stylist check, run `node --env-file=.env.local scripts/verify-daily-stylist.mjs` with `VP_VERIFY_URL` set to the draft or production URL. It creates a disposable wardrobe, exercises real forecast and text requests, checks concurrent daily visits and both kinds of preference, and removes its fixtures. Add `--image` to verify a billable image refresh with saved directions. Run `scripts/verify-outfit-reviews.mjs` with the same environment to check verification, garment feedback and its use in a future outfit. Its `--image` option generates an illustration of the actual historical combination.
+
+Run `scripts/verify-outfit-edits.mjs all --ratio --compact` in the same environment to check the sweater correction, a fresh suggestion, manual editing, responsive column widths, the full garment list and an exact version restore. Add `--image` to generate a corrected illustration. The focused `versions` check also covers image reuse and stale or repeated restore requests.
+
+Group small changes and test the batch locally. Publish only when the wearer requests a release. The dedicated Netlify project is `a1design-professor` (`54e9b1b2-3b75-4234-8b2c-c635111fc3c8`). For an authorized release, create a draft from the repository root and verify it before promoting the same deploy. The Netlify Next.js adapter packages the server routes.
+
+```sh
+netlify deploy --filter vermont-professor --site 54e9b1b2-3b75-4234-8b2c-c635111fc3c8 --context production
+```
+
+## Export and recovery
+
+From the app directory, supply the verified A1 UUID in `VP_OWNER_ID`. Choose a new private directory for each export. The archive contains a consistent database snapshot and the bytes and checksums of its original photos and generated illustrations. A completed export contains `wardrobe.json`. Preserve the complete directory.
+
+```sh
+npm run backup -- export /private/path/new-backup
+npm run backup -- restore /private/path/new-backup
+```
+
+Restore into an empty wardrobe for the original A1 identity after applying all migrations. The restore verifies ownership and photo checksums and restores relational data in one transaction. The live verification script checks this round trip using a temporary account, including a byte comparison of the restored photo.

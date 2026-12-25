@@ -1,0 +1,426 @@
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("/fonts/baskerville-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Material Symbols Outlined";
+  src: url("/fonts/symbols.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+
+/* The wardrobe palette is scoped to this extension of A1 Heritage. */
+html.vp-theme {
+  color-scheme: light;
+  --vp-olive: color-mix(
+    in srgb,
+    var(--base-color-success-700) 35%,
+    var(--base-color-neutral-700)
+  );
+  --vp-burgundy: color-mix(
+    in srgb,
+    var(--base-color-error-700) 65%,
+    var(--base-color-info-800)
+  );
+  --semantic-color-text-default: var(--base-color-neutral-800);
+  --semantic-color-text-muted: var(--base-color-neutral-600);
+  --semantic-color-border-subtle: var(--base-color-neutral-200);
+  --semantic-color-action-background: var(--vp-olive);
+  --semantic-color-action-background-hover: var(--base-color-neutral-800);
+  --semantic-color-action-background-pressed: var(--base-color-neutral-900);
+  --semantic-color-action-surface: var(--base-color-neutral-50);
+  --semantic-color-text-accent: var(--vp-olive);
+  --semantic-color-status-info-background: var(--vp-olive);
+  --semantic-color-status-info-border: var(--base-color-neutral-500);
+  --component-card-navigation-border-color: var(--base-color-neutral-300);
+  --component-card-navigation-border-color-hover: var(--vp-olive);
+  --component-card-navigation-border-color-pressed: var(
+    --base-color-neutral-800
+  );
+  --component-link-color: var(--vp-olive);
+  --component-paragraph-font-family: var(--base-font-family-body);
+  --component-button-font-family: var(--base-font-family-body);
+  --component-button-focus-ring: var(--vp-olive);
+  --component-button-secondary-foreground: var(--vp-olive);
+  --component-button-secondary-background: var(--base-color-neutral-0);
+  --component-button-secondary-border: var(--base-color-neutral-500);
+  --component-field-border-color: var(--base-color-neutral-500);
+  --component-field-focus-ring-color: var(--vp-olive);
+  --component-field-required-border-width: var(--base-spacing-2);
+  --component-top-header-padding-inline: max(
+    var(--base-spacing-16),
+    calc((100% - var(--base-content-width-2xl)) / 2)
+  );
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--base-color-neutral-25);
+  color: var(--semantic-color-text-default);
+  font: var(--semantic-font-size-body-md)/var(--base-font-line-height-body)
+    var(--base-font-family-body);
+}
+.wordmark {
+  font-family: var(--component-heading-font-family-heading);
+  font-weight: var(--component-heading-font-weight-heading);
+}
+@media (--bp-xs) {
+  .vp-theme .a1-top-header__logo {
+    min-inline-size: 0;
+    flex-shrink: 1;
+    padding-inline-end: var(--base-spacing-4);
+  }
+  .wordmark {
+    font-size: var(--semantic-font-size-body-md);
+  }
+}
+.login-copy {
+  inline-size: 100%;
+  max-inline-size: var(--base-width-md);
+}
+.login-panel {
+  padding: var(--base-spacing-64) var(--base-spacing-40);
+}
+/* The editorial plate crops against the height of the adjacent A1 form. */
+.login-layout {
+  min-block-size: min(65dvh, var(--base-width-xl));
+}
+.login-photo {
+  position: relative;
+  overflow: hidden;
+}
+.editorial-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wear-list time {
+  color: var(--vp-burgundy);
+}
+.wear-list time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.wear-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (--bp-md-up) {
+  .a1-grid.today-outfit-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.outfit-reason {
+  --component-blockquote-padding-block: var(--base-spacing-4);
+  --component-blockquote-padding-inline: var(--base-spacing-12);
+  margin: 0;
+  max-inline-size: var(--base-width-2xl);
+}
+.outfit-piece-label .a1-paragraph {
+  line-height: var(--base-font-line-height-heading);
+}
+.outfit-mobile-actions {
+  display: none;
+}
+@media (--bp-sm-down) {
+  .outfit-inline-actions {
+    display: none;
+  }
+  .outfit-mobile-actions {
+    display: block;
+    --component-sticky-actions-padding-inline: var(--base-spacing-12);
+    --component-sticky-actions-padding-block: var(--base-spacing-8);
+  }
+  .outfit-mobile-actions .a1-button-container__inner {
+    gap: var(--base-spacing-4);
+    flex-flow: row wrap;
+    justify-content: center;
+    align-items: center;
+  }
+  .outfit-mobile-actions .a1-button-container__inner > .a1-button {
+    width: auto;
+  }
+  .outfit-mobile-actions .a1-icon-button {
+    display: none;
+  }
+  @container a1-button-container (max-width: 28.5rem) {
+    [data-action-count="4"] .version-history-text {
+      display: none;
+    }
+    [data-action-count="4"] .version-history-icon {
+      display: inline-flex;
+    }
+  }
+  @container a1-button-container (max-width: 21rem) {
+    [data-action-count="4"] .new-outfit-text,
+    [data-action-count="3"] .version-history-text {
+      display: none;
+    }
+    [data-action-count="4"] .new-outfit-icon,
+    [data-action-count="3"] .version-history-icon {
+      display: inline-flex;
+    }
+  }
+}
+.version-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.version-list > li {
+  display: flex;
+  align-items: start;
+  gap: var(--base-spacing-12);
+  padding-block: var(--base-spacing-16);
+}
+.version-list > li + li {
+  border-block-start: var(--base-spacing-1) solid
+    var(--semantic-color-border-subtle);
+}
+.version-list img {
+  flex: none;
+  inline-size: var(--base-spacing-64);
+  block-size: var(--base-spacing-96);
+  object-fit: contain;
+}
+.details-section {
+  padding-block-start: var(--base-spacing-24);
+  border-block-start: var(--base-spacing-1) solid
+    var(--semantic-color-border-subtle);
+}
+.personal-notes {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.catalog-filters {
+  max-inline-size: var(--base-width-xl);
+}
+.tile-content {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A real photo and its fabric swatch occupy the same frame in each garment card. */
+.outfit-piece > .swatch,
+.piece-photo {
+  display: block;
+  flex: none;
+  inline-size: var(--base-spacing-64);
+  block-size: var(--base-spacing-96);
+  overflow: hidden;
+  object-fit: cover;
+}
+.outfit-piece > .swatch,
+.piece-photo {
+  inline-size: var(--base-spacing-48);
+  block-size: var(--base-spacing-64);
+}
+.garment-visual img,
+.garment-visual .swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.swatch {
+  box-sizing: border-box;
+  background-color: var(--swatch, var(--base-color-neutral-200));
+  border: var(--base-spacing-1) solid var(--semantic-color-border-subtle);
+}
+.swatch-burgundy {
+  --swatch: var(--vp-burgundy);
+}
+.swatch-navy {
+  --swatch: var(--base-color-info-800);
+}
+.swatch-olive {
+  --swatch: color-mix(in srgb, var(--vp-olive), var(--base-color-neutral-400));
+}
+.swatch-camel {
+  --swatch: var(--base-color-neutral-300);
+}
+.swatch-ivory {
+  --swatch: var(--base-color-neutral-50);
+}
+.swatch-brown {
+  --swatch: var(--base-color-neutral-600);
+}
+.swatch-black {
+  --swatch: var(--base-color-neutral-900);
+}
+.edit-photo img {
+  max-inline-size: var(--base-spacing-96);
+  max-block-size: var(--base-spacing-128);
+  object-fit: contain;
+}
+.visually-hidden,
+.skip:not(:focus) {
+  position: absolute;
+  width: var(--base-spacing-1);
+  height: var(--base-spacing-1);
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skip:focus {
+  position: fixed;
+  inset-block-start: var(--base-spacing-4);
+  inset-inline-start: var(--base-spacing-4);
+  z-index: var(--component-overlay-z-index);
+  padding: var(--base-spacing-12);
+  color: var(--component-link-color);
+  background: var(--semantic-color-surface-page);
+}
+@media (--bp-sm-down) {
+  .login-layout {
+    min-block-size: 0;
+  }
+  .login-photo {
+    aspect-ratio: 3/1;
+  }
+  .login-panel {
+    padding: var(--base-spacing-24) var(--base-spacing-20);
+  }
+}
+
+/* A catalog plate preserves the whole garment in both the card and its editor. */
+.garment-visual {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+.garment-visual img {
+  object-fit: contain;
+}
+.catalog-figure {
+  margin: 0;
+}
+.catalog-figure img {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 100%;
+  max-block-size: var(--base-width-md);
+  object-fit: contain;
+}
+
+.outfit-preview-figure {
+  position: relative;
+  inline-size: 100%;
+}
+.outfit-preview-frame {
+  display: grid;
+  place-items: center;
+  background: var(--semantic-color-surface-panel);
+  border: var(--base-spacing-1) solid var(--semantic-color-border-subtle);
+}
+.outfit-preview-media {
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.outfit-preview-lead .outfit-preview-media {
+  position: relative;
+  isolation: isolate;
+}
+.outfit-preview-media > img,
+.outfit-preview-actions {
+  grid-area: 1 / 1;
+}
+.outfit-preview-actions {
+  align-self: end;
+  justify-self: end;
+  margin: var(--base-spacing-8);
+}
+/* Keep the whole photo zoomable and the edit and refresh buttons above its hit area. */
+.outfit-preview-actions > .a1-icon-button:not(.outfit-preview-open) {
+  position: relative;
+  z-index: 1;
+}
+.outfit-preview-frame img {
+  inline-size: auto;
+  max-inline-size: 100%;
+  max-block-size: min(70svh, var(--base-width-2xl));
+}
+@media (--bp-sm-down) {
+  .today-with-lead .outfit-preview-frame {
+    border: 0;
+  }
+  .today-with-lead .outfit-preview-media,
+  .today-with-lead .outfit-preview-media > img {
+    inline-size: 100%;
+  }
+  .today-with-lead .outfit-preview-media > img {
+    block-size: auto;
+    max-block-size: none;
+  }
+  .today-with-lead .outfit-details {
+    padding-inline: var(--base-spacing-16);
+    padding-block-end: var(--base-spacing-16);
+    min-inline-size: 0;
+  }
+  .today-with-lead .outfit-preview-section > :not(figure, dialog) {
+    margin-inline: var(--base-spacing-16);
+  }
+}
+.history-entry .outfit-preview-frame img {
+  max-block-size: var(--base-width-xs);
+}
+.history-source-image {
+  inline-size: 100%;
+  max-block-size: var(--base-width-xs);
+  object-fit: contain;
+}
+.history-source-pieces {
+  margin: 0;
+  padding-inline-start: var(--base-spacing-16);
+}
+.shopping-evaluator-photo {
+  max-inline-size: 100%;
+  max-block-size: var(--base-width-xs);
+  object-fit: contain;
+  align-self: start;
+}
+/* The photo and its magnifier share one keyboard and pointer target. */
+.outfit-preview-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: zoom-in;
+}
+.outfit-preview-dialog {
+  block-size: 100dvh;
+}
+.outfit-preview-viewport {
+  block-size: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  align-content: safe center;
+  background: var(--semantic-color-surface-panel);
+}
+.outfit-preview-viewport:focus-visible {
+  outline: var(--component-button-focus-ring-width) solid
+    var(--component-button-focus-ring);
+  outline-offset: calc(-1 * var(--component-button-focus-ring-width));
+}
+.outfit-preview-viewport img {
+  display: block;
+  margin-inline: auto;
+}
+.outfit-preview-viewport[data-size="fit"] img {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}

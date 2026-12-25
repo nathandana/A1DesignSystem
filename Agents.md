@@ -285,3 +285,9 @@ For the generated design.md, agent setup page and maintenance checks:
 [Billboard patterns](packages/react/ai/labs-banner-patterns.md).
 
 [Numbered Labs templates](packages/react/ai/labs-templates.md).
+
+[Vermont Professor delivery plan](packages/react/ai/vermont-professor-roadmap.md).
+
+[Vermont Professor application and deployment](packages/react/ai/vermont-professor.md).
+
+[Vermont Professor feature to-do list](packages/react/ai/vermont-professor-todo.md).

@@ -1,0 +1,852 @@
+import assert from "node:assert/strict";
+import { createClient } from "@supabase/supabase-js";
+import { chromium, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { sample } from "./verify-references.mjs";
+const origin = new URL(
+  process.env.VP_VERIFY_URL || "https://professor.a1design.app",
+);
+assert.ok(
+  origin.protocol === "https:" &&
+    /^(?:professor\.a1design\.app|[a-z0-9-]+--a1design-professor\.netlify\.app)$/.test(
+      origin.hostname,
+    ),
+);
+const checked = (r) => {
+  assert.ifError(r.error);
+  return r.data;
+};
+const auth = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  auth,
+);
+const user = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY,
+  auth,
+);
+const stage = process.argv[2] || "context",
+  image = process.argv.includes("--image"),
+  zone = "America/New_York";
+const day = new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(
+  new Date(),
+);
+const email = "vp-edit-" + crypto.randomUUID() + "@example.com",
+  password = crypto.randomUUID() + "Ea5!";
+const browser = await chromium.launch({
+  channel: process.env.VP_BROWSER_CHANNEL || "chrome",
+});
+let owner, token;
+const objects = new Set();
+const req = (route, method = "GET", body) =>
+  fetch(new URL("/api/" + route, origin), {
+    method,
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+      "X-Wardrobe-Time-Zone": zone,
+    },
+    body: body && JSON.stringify(body),
+  });
+async function api(...args) {
+  const r = await req(...args),
+    j = await r.json();
+  assert.ok(r.ok, r.status + " " + (j.error || ""));
+  return j;
+}
+const ws = () => api("workspace?day=" + day);
+try {
+  owner = checked(
+    await admin.auth.admin.createUser({ email, password, email_confirm: true }),
+  ).user.id;
+  checked(await admin.from("vp_members").insert({ user_id: owner }));
+  token = checked(await user.auth.signInWithPassword({ email, password }))
+    .session.access_token;
+  const garments = [
+    ["White Oxford shirt", "top", "white"],
+    ["Pine green sweater", "top", "green"],
+    ["Burgundy cable-knit sweater", "top", "burgundy"],
+    ["Brown corduroy trousers", "bottom", "brown"],
+    ["Leather boots", "shoes", "brown"],
+    ["Cotton socks", "socks", "gray"],
+    ["Black watch", "accessory", "black"],
+    ["Tan hat", "hat", "tan"],
+    ["Wool hat", "hat", "navy"],
+    ["Chinos", "bottom", "olive"],
+    ["Canvas shoes", "shoes", "white"],
+    ["Base undershirt", "underwear", "white"],
+    ["Rain coat", "layer", "tan"],
+  ].map(([name, category, color]) => ({
+    id: crypto.randomUUID(),
+    owner_id: owner,
+    name,
+    category,
+    color,
+  }));
+  checked(await admin.from("vp_garments").insert(garments));
+  if (stage === "layout" || stage === "all") {
+    const place = (await api("weather-location?q=29715")).places[0];
+    await api("weather-location", "PUT", { id: place.id });
+  }
+  const ids = [11, 5, 0, 1, 3, 4, 6, 7].map((i) => garments[i].id);
+  const { id: base } = await api("outfits", "POST", {
+    action: "manual",
+    day,
+    occasion: "Only for the first suggestion: an outdoor Christmas lunch.",
+    ids,
+  });
+  if (stage === "controls") {
+    const ref = crypto.randomUUID(),
+      source = owner + "/references/" + ref + "/front.png";
+    const preview = owner + "/outfits/" + base + "/portrait.png";
+    for (const path of [source, preview]) {
+      checked(
+        await admin.storage
+          .from("vp-garments")
+          .upload(path, await sample("front"), { contentType: "image/png" }),
+      );
+      objects.add(path);
+    }
+    checked(
+      await admin.from("vp_reference_photos").insert({
+        id: ref,
+        owner_id: owner,
+        label: "Full length",
+        view_kind: "full_length",
+        photo_path: source,
+        is_default: true,
+      }),
+    );
+    checked(
+      await admin
+        .from("vp_outfits")
+        .update({ preview_path: preview })
+        .eq("owner_id", owner)
+        .eq("id", base),
+    );
+  }
+  const context = await browser.newContext({
+    viewport: { width: 1365, height: 900 },
+    timezoneId: zone,
+  });
+  const page = await context.newPage();
+  await page.goto(origin.origin);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("heading", { name: /Today’s outfit for/ }).waitFor();
+  const adjust = page.getByRole("button", {
+    name: "Adjust outfit",
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog", { name: "Adjust today’s outfit" });
+  if (stage === "controls") {
+    const figure = page.locator("figure.outfit-preview-lead");
+    const portrait = figure.getByRole("img");
+    const group = figure.getByRole("group", { name: "Image controls" });
+    const zoom = group.getByRole("button", { name: "Zoom outfit preview" });
+    const edit = group.getByRole("button", { name: "Image instructions" });
+    const refreshPreview = group.getByRole("button", {
+      name: "Refresh preview",
+    });
+    await portrait.evaluate((img) => img.decode());
+    assert.equal(await figure.locator("figcaption").count(), 0);
+    await expect(group.getByRole("button")).toHaveCount(3);
+    for (const width of [320, 345, 360, 361, 390, 480, 481, 640, 641, 1365]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const rect = await portrait.boundingBox();
+      assert.ok(rect);
+      const overlay = await group.boundingBox();
+      const inset = await group.evaluate((el) =>
+        parseFloat(getComputedStyle(el).marginRight),
+      );
+      assert.ok(
+        overlay &&
+          Math.abs(rect.x + rect.width - overlay.x - overlay.width - inset) <
+            1 &&
+          Math.abs(rect.y + rect.height - overlay.y - overlay.height - inset) <
+            1,
+        "Image controls sit at the bottom right of the portrait",
+      );
+      for (const b of [zoom, edit, refreshPreview]) {
+        const box = await b.boundingBox();
+        assert.ok(
+          box &&
+            box.x >= rect.x - 1 &&
+            box.y >= rect.y - 1 &&
+            box.x + box.width <= rect.x + rect.width + 1 &&
+            box.y + box.height <= rect.y + rect.height + 1,
+        );
+        await expect(b).toHaveClass(/a1-icon-button--small/);
+        assert.deepEqual(
+          [box.width, box.height],
+          [28, 28],
+          "Each portrait control renders at A1's small button size",
+        );
+        const ink = await b.locator(".a1-icon").evaluate((icon) => {
+          const r = document.createRange();
+          r.selectNodeContents(icon);
+          return r.getBoundingClientRect().width;
+        });
+        assert.ok(ink > 0 && ink <= box.width, "Loaded a single icon glyph");
+      }
+      if (width <= 640) {
+        assert.ok(
+          Math.abs(rect.x) < 1 && Math.abs(rect.width - width) < 1,
+          "Mobile portrait fills the screen",
+        );
+        const header = await page
+          .locator(".a1-top-header")
+          .first()
+          .boundingBox();
+        assert.ok(
+          header && Math.abs(rect.y - header.y - header.height) <= 1,
+          "Portrait starts at the header",
+        );
+      }
+      const overflow = await page.evaluate(() =>
+        document.documentElement.scrollWidth <= innerWidth + 1
+          ? []
+          : [...document.body.querySelectorAll("*")]
+              .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+              .slice(0, 12)
+              .map((el) => [
+                el.tagName,
+                el.className,
+                Math.round(el.getBoundingClientRect().right),
+              ]),
+      );
+      assert.deepEqual(
+        overflow,
+        [],
+        "Horizontal overflow at " + width + "px: " + JSON.stringify(overflow),
+      );
+      if (process.argv.includes("--sticky")) {
+        const bar = page.getByRole("group", { name: "Outfit actions" });
+        if (width <= 640) {
+          await expect(bar.getByRole("button")).toHaveCount(4);
+          const bounds = await bar.getByRole("button").evaluateAll((nodes) =>
+            nodes.map((b) => {
+              const r = b.getBoundingClientRect();
+              return { top: r.top, height: r.height, width: r.width };
+            }),
+          );
+          assert.ok(
+            bounds.every(
+              (b) =>
+                b.width >= 24 &&
+                b.height >= 24 &&
+                b.height <= 32 &&
+                Math.abs(b.top - bounds[0].top) <= 1,
+            ),
+            "One row of small actions at " +
+              width +
+              "px: " +
+              JSON.stringify(bounds),
+          );
+          const newAction = bar.getByRole("button", {
+            name: "New outfit",
+            exact: true,
+          });
+          const versionsAction = bar.getByRole("button", {
+            name: "Version history",
+            exact: true,
+          });
+          if (width === 320) {
+            await expect(newAction).toHaveClass(/a1-icon-button/);
+            await expect(versionsAction).toHaveClass(/a1-icon-button/);
+          } else if (width === 390) {
+            await expect(newAction).toHaveText("New outfit");
+            await expect(versionsAction).toHaveClass(/a1-icon-button/);
+          } else if (width >= 481) {
+            await expect(versionsAction).toHaveText("Version history");
+          }
+          const atTop = await bar.boundingBox();
+          assert.ok(atTop && Math.abs(atTop.y + atTop.height - 800) < 1);
+          await page.evaluate(() =>
+            window.scrollTo(0, document.documentElement.scrollHeight),
+          );
+          const atBottom = await bar.boundingBox();
+          assert.ok(atBottom && Math.abs(atBottom.y - atTop.y) < 1);
+          const last = await page
+            .getByRole("list", { name: "Outfit pieces" })
+            .getByRole("listitem")
+            .last()
+            .boundingBox();
+          assert.ok(
+            last && last.y + last.height <= atBottom.y + 1,
+            "All garments clear the fixed bar",
+          );
+          await bar.getByRole("button", { name: "Adjust outfit" }).click();
+          await dialog.waitFor();
+          await page.keyboard.press("Escape");
+          await bar.getByRole("button", { name: "Version history" }).click();
+          await page
+            .getByRole("dialog", { name: "Outfit version history" })
+            .waitFor();
+          await page.keyboard.press("Escape");
+          await page.evaluate(() => window.scrollTo(0, 0));
+        } else {
+          await expect(bar).toHaveCount(0);
+          await expect(adjust).toHaveCount(1);
+        }
+      }
+    }
+    await zoom.press("Enter");
+    const viewer = page.getByRole("dialog", {
+      name: "AI-generated outfit preview",
+    });
+    await viewer.getByRole("button", { name: "Fit image" }).click();
+    await page.keyboard.press("Escape");
+    await edit.click();
+    const editor = page.getByRole("dialog", { name: "Image instructions" });
+    await editor
+      .getByLabel("What should future outfit previews show?")
+      .fill("Use a plain white background.");
+    await editor.getByRole("button", { name: "Save instructions" }).click();
+    await editor.waitFor({ state: "hidden" });
+    await expect(
+      page.getByText("Image instructions saved.", { exact: true }),
+    ).toBeVisible();
+    await refreshPreview.click();
+    const picker = page.getByRole("dialog", {
+      name: "Preview this outfit on you",
+    });
+    await picker.getByRole("button", { name: "Cancel" }).click();
+    await portrait.scrollIntoViewIfNeeded();
+    const photo = await portrait.boundingBox();
+    await page.mouse.click(photo.x + 20, photo.y + 65);
+    await viewer.waitFor();
+    await page.keyboard.press("Escape");
+    const audit = await new AxeBuilder({ page })
+      .include("figure.outfit-preview-lead")
+      .analyze();
+    assert.deepEqual(
+      audit.violations.map((v) => v.id),
+      [],
+    );
+    console.log(
+      "Verified the edge-to-edge mobile image and all three small, working controls at the bottom right of the portrait.",
+    );
+    if (process.argv.includes("--sticky")) {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const mobileBar = page.getByRole("group", { name: "Outfit actions" });
+      const barAudit = await new AxeBuilder({ page })
+        .include(".a1-sticky-actions")
+        .analyze();
+      assert.deepEqual(
+        barAudit.violations.map((v) => v.id),
+        [],
+      );
+      await mobileBar.getByRole("button", { name: "Wore this" }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Confirm wear" })
+        .click();
+      await expect(mobileBar.getByRole("button")).toHaveCount(3);
+      await expect(
+        mobileBar.getByRole("button", { name: "New outfit" }),
+      ).toHaveText("New outfit");
+      await expect(
+        mobileBar.getByRole("button", { name: "Version history" }),
+      ).toHaveClass(/a1-icon-button/);
+      console.log(
+        "Verified one row of small A1 outfit actions, responsive icon labels, safe scrolling and mobile dialogs.",
+      );
+    }
+  }
+  if (stage === "context" || stage === "all") {
+    const expected = ids.map((id) =>
+      id === garments[1].id ? garments[2].id : id,
+    );
+    const requestId = crypto.randomUUID();
+    const body = {
+      action: "adjust",
+      day,
+      outfit: base,
+      request_id: requestId,
+      prompt: "Burgundy Sweater",
+    };
+    const revised = await api("outfits", "POST", body);
+    assert.notEqual(revised.id, base);
+    let work = await ws();
+    assert.deepEqual(
+      work.outfit.vp_outfit_pieces.map((p) => p.garment_id),
+      expected,
+    );
+    assert.match(work.outfit.explanation, /burgundy/i);
+    assert.equal((await api("outfits", "POST", body)).id, revised.id);
+    await api("outfits", "POST", {
+      action: "wear",
+      day,
+      outfit: revised.id,
+      feedback: "Keep this outfit.",
+    });
+    if (image) {
+      const ref = crypto.randomUUID(),
+        path = owner + "/references/" + ref + "/person.png";
+      const old = owner + "/outfits/" + revised.id + "/existing-preview.png";
+      for (const f of [path, old]) {
+        checked(
+          await admin.storage
+            .from("vp-garments")
+            .upload(f, await sample("front"), { contentType: "image/png" }),
+        );
+        objects.add(f);
+      }
+      checked(
+        await admin.from("vp_reference_photos").insert({
+          id: ref,
+          owner_id: owner,
+          label: "Wearer",
+          view_kind: "full_length",
+          photo_path: path,
+          is_default: true,
+        }),
+      );
+      checked(
+        await admin
+          .from("vp_outfits")
+          .update({ preview_path: old })
+          .eq("id", revised.id),
+      );
+    }
+    await page.reload();
+    await adjust.click();
+    await dialog
+      .getByLabel("What would you like to change?")
+      .fill("Burgundy Sweater");
+    await dialog.getByRole("button", { name: "Update outfit" }).click();
+    await dialog.waitFor({ state: "hidden", timeout: 75000 });
+    work = await ws();
+    assert.equal(work.outfit.id, revised.id);
+    assert.deepEqual(
+      work.outfit.vp_outfit_pieces.map((p) => p.garment_id),
+      expected,
+    );
+    assert.equal(work.wears.length, 1);
+    assert.equal(work.wears[0].outfit_id, revised.id);
+    const stale = await req("outfits", "POST", {
+      ...body,
+      outfit: revised.id,
+      version: requestId,
+      request_id: crypto.randomUUID(),
+    });
+    assert.equal(stale.status, 409);
+    const err = await stale.json();
+    assert.equal(err.code, "stale_outfit");
+    assert.equal(err.reference, stale.headers.get("x-wardrobe-request-id"));
+    assert.match(err.error, /reopen/i);
+    if (image) {
+      await expect
+        .poll(
+          async () => {
+            const result = checked(
+              await admin
+                .from("vp_image_jobs")
+                .select("status,message")
+                .eq("owner_id", owner)
+                .eq("id", work.outfit.adjustment_version)
+                .single(),
+            );
+            if (result.status === "failed") throw Error(result.message);
+            return result.status;
+          },
+          { timeout: 270000, intervals: [2000] },
+        )
+        .toBe("completed");
+      const after = await ws();
+      assert.equal((await fetch(after.outfit.preview_url)).status, 200);
+      assert.ok(
+        !new URL(after.outfit.preview_url).pathname.endsWith(
+          "/existing-preview.png",
+        ),
+      );
+      await page
+        .getByRole("img", { name: /Full-length AI preview/ })
+        .evaluate((img) => img.decode());
+    }
+    console.log(
+      "Verified the single sweater swap, preview-only correction on the same saved wear, and actionable conflict details.",
+    );
+  }
+  if (stage === "new" || stage === "all") {
+    if (stage === "new")
+      await page.setViewportSize({ width: 320, height: 800 });
+    const original = (await ws()).outfit;
+    const count = checked(
+      await admin
+        .from("vp_ai_usage")
+        .select("id")
+        .eq("owner_id", owner)
+        .eq("model", "gpt-4.1-mini"),
+    ).length;
+    const pending = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/outfits") &&
+        r.request().postDataJSON()?.action === "new",
+    );
+    await page.getByRole("button", { name: "New outfit", exact: true }).click();
+    const response = await pending;
+    assert.ok(response.ok(), await response.text());
+    const work = await ws();
+    assert.notEqual(work.outfit.id, original.id);
+    assert.match(work.outfit.occasion, /^Everyday outfit for/);
+    const dbOutfit = checked(
+      await admin
+        .from("vp_outfits")
+        .select("adjustment_from,adjustment_prompt")
+        .eq("id", work.outfit.id)
+        .single(),
+    );
+    assert.deepEqual(dbOutfit, {
+      adjustment_from: null,
+      adjustment_prompt: null,
+    });
+    assert.equal(
+      (await api("outfits", "POST", response.request().postDataJSON())).id,
+      work.outfit.id,
+    );
+    assert.equal(
+      checked(
+        await admin
+          .from("vp_ai_usage")
+          .select("id")
+          .eq("owner_id", owner)
+          .eq("model", "gpt-4.1-mini"),
+      ).length,
+      count + 1,
+    );
+    console.log(
+      "Verified that New outfit makes one fresh suggestion and can safely retry.",
+    );
+  }
+  if (stage === "tabs" || stage === "all") {
+    const before = (await ws()).outfit;
+    await adjust.click();
+    await dialog
+      .getByLabel("What would you like to change?")
+      .fill("Keep this draft");
+    const tab = dialog.getByRole("tab", { name: "Choose pieces" });
+    await tab.click();
+    const panel = dialog.getByRole("tabpanel", { name: "Choose pieces" });
+    const chooser = panel.getByRole("combobox", { name: "Hat", exact: true });
+    const target =
+      garments[
+        [7, 8].find(
+          (i) =>
+            !before.vp_outfit_pieces.some(
+              (p) => p.garment_id === garments[i].id,
+            ),
+        ) ?? 7
+      ];
+    await chooser.fill(target.name);
+    const option = dialog
+      .getByRole("listbox")
+      .getByRole("option", { name: target.name, exact: true });
+    await option.click();
+    await chooser.press("Escape");
+    await dialog.getByRole("tab", { name: "Describe a change" }).click();
+    assert.equal(
+      await dialog.getByLabel("What would you like to change?").inputValue(),
+      "Keep this draft",
+    );
+    await tab.click();
+    assert.deepEqual(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze()
+      ).violations.map((v) => v.id),
+      [],
+    );
+    await panel.getByRole("button", { name: "Save outfit" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    const after = (await ws()).outfit;
+    assert.equal(after.source, "manual");
+    assert.deepEqual(
+      after.vp_outfit_pieces.map((p) => p.garment_id),
+      [...before.vp_outfit_pieces.map((p) => p.garment_id), target.id],
+    );
+    console.log(
+      "Verified preselected pieces, multiple hats, manual saving, accessible tabs and draft preservation.",
+    );
+  }
+  if (stage === "layout" || stage === "all") {
+    if (!(await ws()).outfit.explanation) {
+      const o = (await ws()).outfit;
+      checked(
+        await admin
+          .from("vp_outfits")
+          .update({ explanation: "Description after the pieces." })
+          .eq("id", o.id),
+      );
+      await page.reload();
+    }
+    for (const width of [390, 640, 641, 820, 1365]) {
+      await page.setViewportSize({ width, height: 850 });
+      await page.getByRole("heading", { name: /Today’s outfit for/ }).waitFor();
+      const forecast = page.locator("#outfit-forecast");
+      await forecast.waitFor();
+      assert.match(await forecast.innerText(), /Fort Mill/);
+      assert.equal(await forecast.locator("a,button").count(), 0);
+      const rows = page
+        .getByRole("list", { name: "Outfit pieces" })
+        .getByRole("listitem");
+      const saved = (await ws()).outfit.vp_outfit_pieces;
+      await expect(rows).toHaveCount(saved.length);
+      for (const [i, piece] of saved.entries()) {
+        await expect(rows.nth(i)).toContainText(
+          garments.find((g) => g.id === piece.garment_id).name,
+        );
+      }
+      if (process.argv.includes("--compact")) {
+        const gap = await rows
+          .first()
+          .locator(".outfit-piece-label")
+          .evaluate(
+            (label) =>
+              label.children[1].getBoundingClientRect().top -
+              label.children[0].getBoundingClientRect().bottom,
+          );
+        assert.ok(Math.abs(gap) < 1);
+      }
+      const ordered = await page.evaluate(() => {
+        const r = document;
+        const [h, f, p, d] = [
+          r.querySelector("#outfit-heading"),
+          r.querySelector("#outfit-forecast"),
+          r.querySelector('[aria-label="Outfit pieces"]'),
+          r.querySelector(".outfit-reason blockquote"),
+        ];
+        return [h, f, p].every(
+          (e, i) =>
+            !!(
+              e.compareDocumentPosition([f, p, d][i]) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+            ),
+        );
+      });
+      if (process.argv.includes("--ratio")) {
+        const bounds = await page
+          .locator(".today-outfit-layout")
+          .evaluate((grid) =>
+            Array.from(grid.children, (child) => {
+              const { width, top, bottom } = child.getBoundingClientRect();
+              return { width, top, bottom };
+            }),
+          );
+        assert.equal(bounds.length, 2);
+        if (width > 640)
+          assert.ok(
+            Math.abs(
+              bounds[0].width / (bounds[0].width + bounds[1].width) - 0.4,
+            ) < 0.002,
+          );
+        else assert.ok(bounds[1].top >= bounds[0].bottom);
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth + 1,
+          ),
+        );
+      }
+      assert.ok(ordered);
+      assert.equal(
+        await page.getByRole("button", { name: /weather location/ }).count(),
+        0,
+      );
+    }
+    console.log(
+      "Verified the text-only forecast below the headline and the description below the items on mobile and desktop.",
+    );
+  }
+  if (stage === "versions" || stage === "all") {
+    const oldPath = owner + "/outfits/" + base + "/original-look.png";
+    checked(
+      await admin.storage
+        .from("vp-garments")
+        .upload(oldPath, await sample("front"), { contentType: "image/png" }),
+    );
+    objects.add(oldPath);
+    checked(
+      await admin
+        .from("vp_outfits")
+        .update({ preview_path: oldPath })
+        .eq("owner_id", owner)
+        .eq("id", base),
+    );
+    if (stage === "versions") {
+      const replacement = ids.map((id) =>
+        id === garments[1].id ? garments[2].id : id,
+      );
+      const edit = await api("outfits", "POST", {
+        action: "manual",
+        day,
+        outfit: base,
+        version: null,
+        request_id: crypto.randomUUID(),
+        ids: replacement,
+      });
+      await api("outfits", "POST", {
+        action: "new",
+        day,
+        outfit: edit.id,
+        version: edit.id,
+        request_id: crypto.randomUUID(),
+      });
+    }
+    const before = (await ws()).outfit;
+    await page.reload();
+    const openVersions = page.getByRole("button", {
+      name: "Version history",
+      exact: true,
+    });
+    await openVersions.click();
+    const history = page.getByRole("dialog", {
+      name: "Outfit version history",
+    });
+    const versions = (await api("outfit-versions?day=" + day)).versions;
+    assert.ok(versions.length >= 3);
+    assert.equal(versions.at(-1).version_id, base);
+    checked(
+      await admin
+        .from("vp_garments")
+        .update({ available: false })
+        .eq("owner_id", owner)
+        .eq("id", garments[1].id),
+    );
+    const unavailable = await req("outfit-versions", "POST", {
+      day,
+      target: base,
+      outfit: before.id,
+      version: before.adjustment_version ?? null,
+      request_id: crypto.randomUUID(),
+    });
+    const unavailableDetails = await unavailable.json();
+    assert.equal(unavailable.status, 409);
+    assert.equal(unavailableDetails.code, "version_pieces_unavailable");
+    assert.ok(unavailableDetails.error.includes(garments[1].name));
+    checked(
+      await admin
+        .from("vp_garments")
+        .update({ available: true })
+        .eq("owner_id", owner)
+        .eq("id", garments[1].id),
+    );
+    await expect(history.getByRole("listitem")).toHaveCount(versions.length);
+    await expect(history.getByText("Current", { exact: true })).toHaveCount(1);
+    await history
+      .getByRole("img", {
+        name: "Outfit illustration for version 1",
+        exact: true,
+      })
+      .evaluate((img) => img.decode());
+    const violations = await new AxeBuilder({ page })
+      .include("dialog[open]")
+      .analyze();
+    assert.deepEqual(
+      violations.violations.map((v) => v.id),
+      [],
+    );
+    const restoration = page.waitForRequest(
+      (r) =>
+        r.method() === "POST" &&
+        new URL(r.url()).pathname === "/api/outfit-versions",
+    );
+    await history
+      .getByRole("button", { name: "Restore version 1", exact: true })
+      .click();
+    const restoreBody = (await restoration).postDataJSON();
+    await history.waitFor({ state: "hidden" });
+    await expect(
+      page.getByRole("status").filter({ hasText: "Restored version 1." }),
+    ).toBeVisible();
+    const after = (await ws()).outfit;
+    assert.notEqual(after.id, before.id);
+    assert.deepEqual(
+      after.vp_outfit_pieces.map((p) => p.garment_id),
+      ids,
+    );
+    assert.equal(
+      new URL(after.preview_url).pathname,
+      new URL(versions.at(-1).preview_url).pathname,
+    );
+    assert.equal(
+      (await api("outfit-versions", "POST", restoreBody)).id,
+      after.id,
+    );
+    const stale = await req("outfit-versions", "POST", {
+      ...restoreBody,
+      request_id: crypto.randomUUID(),
+    });
+    assert.equal(stale.status, 409);
+    assert.equal((await stale.json()).code, "stale_outfit");
+    await openVersions.click();
+    await expect(history.getByRole("listitem")).toHaveCount(
+      versions.length + 1,
+    );
+    await expect(history.getByRole("listitem").first()).toContainText(
+      "Restored version 1",
+    );
+    await expect(history.getByRole("listitem").first()).toContainText(
+      "Current",
+    );
+    await page.keyboard.press("Escape");
+    const outsider = checked(
+      await user
+        .from("vp_outfit_versions")
+        .select("version_id")
+        .neq("owner_id", owner)
+        .limit(1),
+    );
+    assert.equal(outsider.length, 0);
+    if (stage === "versions") {
+      checked(
+        await admin
+          .from("vp_garments")
+          .delete()
+          .eq("owner_id", owner)
+          .eq("id", garments[1].id),
+      );
+      await page.reload();
+      const pieces = page.getByRole("list", { name: "Outfit pieces" });
+      await expect(pieces.getByRole("listitem")).toHaveCount(ids.length);
+      await expect(
+        pieces.getByText(garments[1].name, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Wore this" }),
+      ).toBeDisabled();
+    }
+    console.log(
+      "Verified private outfit version history, exact garment and image restoration, persistence, retry safety and a stale restore.",
+    );
+  }
+} finally {
+  await browser.close();
+  if (owner) {
+    for (let i = 0; i < 115; i++) {
+      const busy = checked(
+        await admin
+          .from("vp_image_jobs")
+          .select("id")
+          .eq("owner_id", owner)
+          .in("status", ["queued", "running"]),
+      );
+      if (!busy.length) break;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    for (const table of ["vp_outfits", "vp_outfit_versions"]) {
+      for (const row of checked(
+        await admin.from(table).select("preview_path").eq("owner_id", owner),
+      ))
+        if (row.preview_path) objects.add(row.preview_path);
+    }
+    if (objects.size)
+      checked(await admin.storage.from("vp-garments").remove([...objects]));
+    checked(await admin.auth.admin.deleteUser(owner));
+  }
+}

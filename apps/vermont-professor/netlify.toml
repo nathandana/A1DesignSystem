@@ -1,0 +1,15 @@
+[build]
+  base = "."
+  command = "npm --prefix apps/vermont-professor run build --workspaces=false"
+  publish = "apps/vermont-professor/.next"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[functions]
+  directory = "apps/vermont-professor/netlify/functions"
+  node_bundler = "esbuild"
