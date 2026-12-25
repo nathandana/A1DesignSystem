@@ -256,8 +256,13 @@ function Lists({
             tags = garmentDetails(g).tags;
           return (
             <Card key={g.id} role="listitem">
-              <Stack gap={12} align="start">
-                <Stack direction="row" align="center" gap={12}>
+              <Stack gap={12} className="tile-content">
+                <Stack
+                  direction="row"
+                  align="center"
+                  gap={12}
+                  className="outfit-piece"
+                >
                   {g.photo_url ? (
                     <img className="piece-photo" src={g.photo_url} alt="" />
                   ) : typeof idx === "number" &&

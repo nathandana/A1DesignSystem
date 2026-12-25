@@ -91,6 +91,42 @@ export async function verifyBrowser(origin, account) {
       .getByRole("heading", { name: "Your wishlist is empty" })
       .waitFor();
     assert.ok(await page.getByRole("button", { name: "Add item" }).isEnabled());
+    await capture("wishlist-empty-mobile");
+    await page.getByRole("button", { name: "Add item" }).click();
+    const itemForm = page.getByRole("dialog", { name: "Add wishlist item" });
+    const itemName = "Sample cotton jacket with a detachable hood";
+    const sizeCode = "0123456789".repeat(6);
+    await itemForm.getByLabel("Garment name").fill(itemName);
+    await itemForm.getByText("Layer", { exact: true }).click();
+    await itemForm.getByLabel("Size", { exact: true }).fill(sizeCode);
+    await itemForm.getByRole("button", { name: "Save wishlist item" }).click();
+    const wishlistCard = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: itemName }) });
+    await wishlistCard.getByText(sizeCode, { exact: true }).waitFor();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const layout = await wishlistCard.evaluate((card) => {
+        const details = card.querySelector("dl");
+        const buttons = Array.from(card.querySelectorAll("button"));
+        return {
+          detailsFit:
+            details.clientWidth > 0 &&
+            details.scrollWidth <= details.clientWidth + 1,
+          actionsFit:
+            buttons.length > 0 &&
+            buttons.every(
+              (button) => Math.abs(button.offsetWidth - details.clientWidth) <= 1,
+            ),
+          pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
+        };
+      });
+      assert.deepEqual(
+        layout,
+        { detailsFit: true, actionsFit: true, pageFits: true },
+        `Wishlist at ${width}px`,
+      );
+    }
     await capture("wishlist-mobile");
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await page.getByRole("link", { name: "Shopping", exact: true }).click();
@@ -121,9 +157,7 @@ export async function verifyBrowser(origin, account) {
     await page.setViewportSize({ width: 1365, height: 860 });
     await capture("shopping-desktop");
     await page.getByRole("link", { name: "Wishlist", exact: true }).click();
-    await page
-      .getByRole("heading", { name: "Your wishlist is empty" })
-      .waitFor();
+    await wishlistCard.getByRole("heading", { name: itemName }).waitFor();
     await capture("wishlist-desktop");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(origin);
