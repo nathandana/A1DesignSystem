@@ -1,3 +1,4 @@
+import { catalogCategory } from "../../../lib/categories";
 import { bucket, check, endpoint, usageClient } from "../../../lib/server";
 import { startPreviewAfterSave } from "../../../lib/daily-preview";
 import {
@@ -49,6 +50,7 @@ export function GET(request: Request) {
     return {
       versions: versions.map(({ preview_path, ...v }) => ({
         ...v,
+        pieces: v.pieces.map((p) => ({ ...p, category: catalogCategory(p) })),
         preview_url: preview_path ? urls.get(preview_path) : undefined,
       })),
     };

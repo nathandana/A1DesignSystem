@@ -1,4 +1,4 @@
-import { AppError } from "./wardrobe";
+import { AppError } from "./wardrobe.ts";
 
 export function photoFormat(bytes: Uint8Array) {
   const head = Buffer.from(bytes.subarray(0, 12));

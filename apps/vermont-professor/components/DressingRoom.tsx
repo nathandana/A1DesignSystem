@@ -18,6 +18,10 @@ import {
   type Api,
 } from "./ui";
 import { Today } from "./Today";
+import { FitCheck } from "./FitCheck";
+import { Planner } from "./Planner";
+import { StyleQuiz } from "./StyleQuiz";
+import { readQuiz } from "../lib/style-quiz";
 import { Wardrobe } from "./Wardrobe";
 import { History } from "./History";
 import { Settings } from "./Settings";
@@ -30,11 +34,15 @@ type Props = {
     | "history"
     | "wishlist"
     | "shopping"
+    | "onboarding"
+    | "planner"
+    | "fit-check"
     | "settings";
+  garmentId?: string;
   config: { url: string; key: string };
 };
 const account = "https://a1design.app/account";
-export function DressingRoom({ section, config }: Props) {
+export function DressingRoom({ section, config, garmentId }: Props) {
   const [client] = useState(() =>
     config.url && config.key ? createClient(config.url, config.key) : null,
   );
@@ -208,6 +216,18 @@ export function DressingRoom({ section, config }: Props) {
                   active: section === "history",
                 },
                 {
+                  id: "planner",
+                  label: "Planner",
+                  href: "/planner",
+                  active: section === "planner",
+                },
+                {
+                  id: "fit-check",
+                  label: "Fit check",
+                  href: "/fit-check",
+                  active: section === "fit-check",
+                },
+                {
                   id: "wishlist",
                   label: "Wishlist",
                   href: "/wishlist",
@@ -253,7 +273,19 @@ export function DressingRoom({ section, config }: Props) {
         className={leadImage ? "today-with-lead" : undefined}
         padding={{ xs: leadImage ? "none" : "xs", md: "md" }}
       >
-        {!session ? (
+        {section === "onboarding" ? (
+          !ready ? (
+            <Paragraph role="status">Opening your style quiz…</Paragraph>
+          ) : (
+            <StyleQuiz
+              key={session?.user.id || "guest"}
+              client={client}
+              signedIn={Boolean(session)}
+              initial={readQuiz(session?.user.user_metadata?.vp_style_quiz)}
+              onSaved={() => window.location.assign("/settings")}
+            />
+          )
+        ) : !session ? (
           <Section padding="none" surface="page" borderSize="xs">
             <Grid
               columns={{ xs: 1, md: 2 }}
@@ -311,6 +343,9 @@ export function DressingRoom({ section, config }: Props) {
                       </Button>
                     </Stack>
                   </form>
+                  <Link href="/onboarding">
+                    Take the style quiz and create an account
+                  </Link>
                   <Link size="sm" href={account}>
                     Forgot your password?
                   </Link>
@@ -329,6 +364,11 @@ export function DressingRoom({ section, config }: Props) {
                 {loadError ? (
                   <>
                     <ErrorNote message={loadError} />
+                    {readQuiz(session?.user.user_metadata?.vp_style_quiz) && (
+                      <Paragraph>
+                        Your style quiz is saved to your A1 account.
+                      </Paragraph>
+                    )}
                     <Button variant="secondary" onClick={refresh}>
                       Try again
                     </Button>
@@ -343,14 +383,23 @@ export function DressingRoom({ section, config }: Props) {
               <Today data={data} api={api} refresh={refresh} />
             ) : section === "history" ? (
               <History refresh={refresh} data={data} api={api} />
+            ) : section === "planner" ? (
+              <Planner data={data} api={api} />
+            ) : section === "fit-check" ? (
+              <FitCheck data={data} api={api} />
             ) : section === "wishlist" ? (
-              <Wishlist />
+              <Wishlist api={api} />
             ) : section === "shopping" ? (
               <Shopping />
             ) : section === "settings" ? (
               <Settings data={data} api={api} refresh={refresh} />
             ) : (
-              <Wardrobe data={data} api={api} refresh={refresh} />
+              <Wardrobe
+                data={data}
+                api={api}
+                refresh={refresh}
+                garmentId={garmentId}
+              />
             )}
           </>
         )}

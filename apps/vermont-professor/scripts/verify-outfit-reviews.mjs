@@ -282,6 +282,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 840 });
   await page.getByRole("link", { name: "Wardrobe", exact: true }).click();
   await page.getByRole("button", { name: /Leather oxfords/ }).click();
+  await page.getByRole("button", { name: "Edit garment", exact: true }).click();
   const form = page.getByRole("dialog");
   await form.getByRole("heading", { name: "Wear feedback" }).waitFor();
   await form.getByText(note, { exact: true }).waitFor();

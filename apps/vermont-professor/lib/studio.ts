@@ -1,0 +1,212 @@
+import { audienceGuidance, wearerContext } from "./style-quiz.ts";
+import {
+  garmentDetails,
+  uniqueTerms,
+  type GarmentDetails,
+} from "./garment-details.ts";
+import {
+  AppError,
+  dateField,
+  field,
+  slots,
+  type Garment,
+  type Slot,
+} from "./wardrobe.ts";
+import { styleModel } from "./style-model.ts";
+import { type Session } from "./server.ts";
+import { photoFormat } from "./photo-format.ts";
+
+export type GarmentDraft = GarmentDetails & {
+  name: string;
+  category: Slot;
+  color: string;
+  brand: string;
+  note: string;
+};
+export type FitAdvice = {
+  works: string;
+  adjustment: string;
+  swapId: string;
+  uncertainty: string;
+};
+export type Plan = {
+  day: string;
+  occasion: string;
+  ids: string[];
+  additions: string[];
+  wishlistInterest?: string[];
+  reason: string;
+};
+const str = { type: "string" },
+  strings = { type: "array", items: str };
+const schemas = {
+  garment: {
+    name: str,
+    category: { type: "string", enum: slots },
+    color: str,
+    brand: str,
+    note: str,
+    materials: strings,
+    tags: strings,
+    subcategory: str,
+  },
+  fit: { works: str, adjustment: str, swapId: str, uncertainty: str },
+  plan: {
+    day: str,
+    occasion: str,
+    ids: strings,
+    additions: strings,
+    reason: str,
+  },
+  shopping_preferences: {
+    condition: str,
+    minPrice: str,
+    maxPrice: str,
+    brands: strings,
+    stores: strings,
+  },
+};
+const directions = {
+  garment:
+    "Draft a garment record for review from the description and optional photo. Choose one provided category, including dresses, skirts, childrenswear and accessories when applicable. Only enter brands, materials or size details that the wearer states or a visible label supports. Use empty strings and arrays for unknowns.",
+  fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. Only suggest a swap from the available wardrobe and return its exact ID, otherwise an empty string. Use saved corrections.",
+  plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. List the exact available owned garment IDs in wearing order, including relevant basics and layers. Put missing or optional generic pieces in additions. Never invent owned IDs. Return a concise occasion and reason.",
+  shopping_preferences:
+    "Translate the wearer’s description into editable buying preferences. Prices are nonnegative USD amounts or empty. Use only brands and stores the wearer names. Condition must be Used, New, Either, or Prefer used. Leave unknowns open.",
+};
+export async function studioAdvice(
+  session: Session,
+  mode: keyof typeof schemas,
+  brief: string,
+  garments: Garment[],
+  context: Record<string, unknown>,
+  photo?: Blob,
+) {
+  const input: {
+    type: string;
+    text?: string;
+    image_url?: string;
+    detail?: string;
+  }[] = [
+    {
+      type: "input_text",
+      text: JSON.stringify({
+        brief,
+        wearer: wearerContext(session.quiz ?? null),
+        profile: session.profile,
+        learned: session.learnedStyle,
+        ...context,
+        wardrobe: garments
+          .filter((g) => g.available)
+          .map((g) => ({
+            id: g.id,
+            name: g.name,
+            category: g.category,
+            customCategory: g.source_details?.collection?.name,
+            brand: g.brand,
+            color: g.color,
+            rating: g.rating,
+            ...garmentDetails(g),
+          })),
+      }),
+    },
+  ];
+  if (photo) {
+    if (photo.size > 4194304)
+      throw new AppError(400, "Choose a photo smaller than 4 MB.");
+    const bytes = Buffer.from(await photo.arrayBuffer());
+    const [, type] = photoFormat(bytes);
+    input.push({
+      type: "input_image",
+      image_url: "data:" + type + ";base64," + bytes.toString("base64"),
+      detail: "low",
+    });
+  }
+  const properties = schemas[mode];
+  const result = await styleModel(
+    session,
+    {
+      model: process.env.VP_TEXT_MODEL || "gpt-4.1-mini",
+      store: false,
+      max_output_tokens: 1400,
+      instructions: directions[mode] + " " + audienceGuidance,
+      input: [{ role: "user", content: input }],
+      text: {
+        format: {
+          type: "json_schema",
+          name: "wardrobe_" + mode,
+          strict: true,
+          schema: {
+            type: "object",
+            properties,
+            required: Object.keys(properties),
+            additionalProperties: false,
+          },
+        },
+      },
+    },
+    photo ? 1 : 0,
+  );
+  const message = result.output?.find(
+    (part: { type: string }) => part.type === "message",
+  );
+  const text = message?.content?.find(
+    (part: { type: string }) => part.type === "output_text",
+  )?.text;
+  if (!text || result.status === "incomplete")
+    throw new AppError(
+      502,
+      "The stylist did not finish the requested details. Try a shorter prompt or clearer photo.",
+      "incomplete_advice",
+    );
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new AppError(
+      502,
+      "The stylist returned unreadable details. Please retry.",
+      "invalid_advice",
+    );
+  }
+}
+export function draftFields(row: GarmentDraft): GarmentDraft {
+  if (!slots.includes(row.category))
+    throw new AppError(422, "Choose a recognized garment category.");
+  return {
+    name: field(row.name, "the garment name", 100, true),
+    category: row.category,
+    brand: field(row.brand, "the brand", 120),
+    color: field(row.color, "the color", 100),
+    note: field(row.note, "the notes", 1200),
+    materials: uniqueTerms(row.materials),
+    tags: uniqueTerms(row.tags),
+    subcategory: field(row.subcategory, "the subcategory", 100),
+  };
+}
+export function planFields(
+  row: Plan,
+  garments: Garment[],
+  today: string,
+): Plan {
+  const day = dateField(row.day);
+  if (day < today)
+    throw new AppError(400, "Choose today or a future date for the plan.");
+  if (
+    !Array.isArray(row.ids) ||
+    row.ids.some((id) => !garments.some((g) => g.available && g.id === id))
+  )
+    throw new AppError(
+      409,
+      "The planner selected a garment outside your available wardrobe. Generate the plan again.",
+    );
+  return {
+    day,
+    occasion: field(row.occasion, "the occasion", 600, true),
+    reason: field(row.reason, "the outfit description", 1200),
+    ids: [...new Set(row.ids)],
+    additions: uniqueTerms(row.additions),
+    wishlistInterest: uniqueTerms(row.wishlistInterest ?? []).filter((v) =>
+      row.additions.includes(v),
+    ),
+  };
+}

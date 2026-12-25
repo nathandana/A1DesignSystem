@@ -13,14 +13,28 @@ export default async function Page({
   if (view.length === 1 && section === "reference-photos")
     redirect("/settings#reference-photos");
   if (
-    view.length > 1 ||
+    (view.length > 1 &&
+      !(
+        section === "wardrobe" &&
+        view.length === 2 &&
+        /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(view[1])
+      )) ||
     (section !== undefined &&
       section !== "wardrobe" &&
       section !== "history" &&
       section !== "wishlist" &&
       section !== "shopping" &&
+      section !== "planner" &&
+      section !== "fit-check" &&
+      section !== "onboarding" &&
       section !== "settings")
   )
     notFound();
-  return <DressingRoom section={section ?? "today"} config={publicConfig()} />;
+  return (
+    <DressingRoom
+      section={section ?? "today"}
+      garmentId={view[1]}
+      config={publicConfig()}
+    />
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { type Workspace, maxStyleNotes } from "../lib/wardrobe";
+import { StyleSettings } from "./StyleSettings";
 import { WeatherLocation } from "./DailyStylist";
 import { ReferencePhotos } from "./ReferencePhotos";
 import {
@@ -11,6 +12,7 @@ import {
   Grid,
   Heading,
   Paragraph,
+  Link,
   Stack,
   TextareaField,
   jsonPost,
@@ -113,6 +115,19 @@ export function Settings(props: Props) {
           align="start"
         >
           <Heading as="h2">Your style</Heading>
+          {data.quiz && (
+            <Stack gap={4}>
+              <Paragraph>{data.quiz.brief}</Paragraph>
+              <Paragraph size="sm" color="muted">
+                {[data.quiz.age, data.quiz.range]
+                  .filter((v) => v !== "Open")
+                  .join(" · ")}
+              </Paragraph>
+            </Stack>
+          )}
+          <Link href="/onboarding">
+            {data.quiz ? "Retake style quiz" : "Take style quiz"}
+          </Link>
           <Paragraph className="personal-notes">{data.profile}</Paragraph>
           {data.learnedStyle && (
             <Stack gap={4}>
@@ -138,6 +153,7 @@ export function Settings(props: Props) {
           <WeatherLocation {...props} />
         </Stack>
       </Grid>
+      <StyleSettings {...props} />
       <ReferencePhotos {...props} />
       {editing && <Preferences {...props} close={() => setEditing(false)} />}
     </Stack>

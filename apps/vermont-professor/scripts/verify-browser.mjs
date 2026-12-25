@@ -88,6 +88,7 @@ export async function verifyBrowser(origin, account) {
     await page.getByRole("link", { name: "Wishlist", exact: true }).click();
     await page.getByRole("heading", { name: "Wishlist", level: 1 }).waitFor();
     await page.getByRole("heading", { name: "Sample wishlist" }).waitFor();
+    await page.getByRole("heading", { name: "Wool cardigan" }).waitFor();
     assert.equal(
       await page
         .getByRole("list", { name: "Sample wishlist items" })
@@ -173,6 +174,9 @@ export async function verifyBrowser(origin, account) {
     await page
       .getByRole("button", { name: "Add garment", exact: true })
       .click();
+    const manual = page.getByRole("button", { name: "Enter manually" });
+    await manual.waitFor();
+    await manual.click();
     await page.getByLabel("Garment name").fill("Browser test cardigan");
     await page.getByLabel("Brand", { exact: true }).fill("Green Mill");
     const rating = page.getByRole("slider", { name: "Star rating" });
@@ -184,7 +188,7 @@ export async function verifyBrowser(origin, account) {
       name: "Category",
       exact: true,
     });
-    assert.equal(await categories.getByRole("radio").count(), 10);
+    assert.equal(await categories.getByRole("radio").count(), 11);
     await page
       .getByRole("button", { name: "Save garment", exact: true })
       .click();
@@ -225,6 +229,10 @@ export async function verifyBrowser(origin, account) {
     );
     assert.match(await cardigan.innerText(), /4\.5\/5/);
     await cardigan.click();
+    await page.getByRole("link", { name: "Open full details" }).waitFor();
+    await page
+      .getByRole("button", { name: "Edit garment", exact: true })
+      .click();
     assert.equal(await rating.getAttribute("aria-valuetext"), "4.5 stars");
     assert.ok(
       await categories
@@ -249,6 +257,9 @@ export async function verifyBrowser(origin, account) {
     await cardigan.waitFor();
     assert.match(await cardigan.innerText(), /4\/5/);
     await cardigan.click();
+    await page
+      .getByRole("button", { name: "Edit garment", exact: true })
+      .click();
     await rating.press("Home");
     assert.equal(await rating.getAttribute("aria-valuetext"), "Unrated");
     await page
@@ -261,80 +272,19 @@ export async function verifyBrowser(origin, account) {
     await capture("wardrobe-tablet");
     await page.setViewportSize({ width: 1365, height: 860 });
     await capture("wardrobe-desktop");
-    if (process.argv.includes("--live-image-ui")) {
-      await cardigan.click();
-      await page
-        .getByRole("button", { name: "Create image", exact: true })
-        .click();
-      const swatch = await page.evaluate(() => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 180;
-        canvas.height = 240;
-        const c = canvas.getContext("2d");
-        c.fillStyle = "#f3eddd";
-        c.fillRect(0, 0, 180, 240);
-        c.fillStyle = "#4c6555";
-        c.beginPath();
-        c.moveTo(64, 45);
-        c.lineTo(35, 60);
-        c.lineTo(12, 151);
-        c.lineTo(39, 160);
-        c.lineTo(54, 111);
-        c.lineTo(51, 202);
-        c.lineTo(130, 202);
-        c.lineTo(127, 111);
-        c.lineTo(142, 160);
-        c.lineTo(167, 151);
-        c.lineTo(142, 60);
-        c.lineTo(115, 45);
-        c.lineTo(90, 85);
-        c.closePath();
-        c.fill();
-        c.fillStyle = "#473b31";
-        for (let y = 88; y < 190; y += 20) {
-          c.beginPath();
-          c.arc(90, y, 2, 0, Math.PI * 2);
-          c.fill();
-        }
-        return canvas.toDataURL("image/png").split(",")[1];
-      });
-      await page.getByLabel("Reference photo").setInputFiles({
-        name: "reference-cardigan.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(swatch, "base64"),
-      });
-      await page
-        .getByRole("button", { name: "Generate image", exact: true })
-        .click();
-      await page
-        .getByRole("button", { name: "Regenerate image", exact: true })
-        .waitFor({ timeout: 255000 });
-      await page
-        .getByRole("dialog")
-        .locator("figure img")
-        .first()
-        .evaluate((img) => img.decode());
-      await page.getByRole("button", { name: "Back to garment" }).click();
-      await page.getByRole("button", { name: "Cancel", exact: true }).click();
-      assert.ok(await cardigan.getByText(/AI illustration/).isVisible());
-      console.log(
-        "Verified a live image returned to the production browser after uploading a reference photo.",
-      );
-    }
-
+    assert.doesNotMatch(await cardigan.innerText(), /AI illustration/i);
     if (process.argv.includes("--live-images")) {
       await page.getByRole("button", { name: /Verification wool cap/ }).click();
+      await page.getByRole("link", { name: "Open full details" }).click();
+      await page.getByRole("heading", { name: "Garment photos" }).waitFor();
+      assert.equal(
+        await page.getByRole("button", { name: /generate image/i }).count(),
+        0,
+      );
       await page
-        .getByRole("button", { name: "Edit image", exact: true })
+        .getByRole("link", { name: "Wardrobe", exact: true })
+        .last()
         .click();
-      await page.getByLabel("Describe a change").fill("Darker gray");
-      await page.getByLabel("Reference photo").waitFor();
-      await page
-        .getByRole("button", { name: "Regenerate image", exact: true })
-        .waitFor();
-      await capture("garment-image-editor");
-      await page.getByRole("button", { name: "Back to garment" }).click();
-      await page.getByRole("button", { name: "Cancel", exact: true }).click();
     }
     await settingsMenu.press("Enter");
     await accountMenu

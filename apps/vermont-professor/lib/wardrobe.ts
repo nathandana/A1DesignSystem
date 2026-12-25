@@ -1,8 +1,12 @@
+import type { GarmentPhoto } from "./garment-photos.ts";
+import type { StyleQuiz } from "./style-quiz.ts";
+import type { GarmentDetails } from "./garment-details.ts";
 export const slots = [
   "top",
   "bottom",
   "shoes",
   "layer",
+  "outerwear",
   "hat",
   "accessory",
   "underwear",
@@ -16,6 +20,7 @@ export const slotLabels: Record<Slot, string> = {
   bottom: "Bottom",
   shoes: "Footwear",
   layer: "Layer",
+  outerwear: "Outerwear",
   hat: "Hat",
   accessory: "Accessory",
   underwear: "Underwear",
@@ -24,7 +29,9 @@ export const slotLabels: Record<Slot, string> = {
   other: "Other item",
 };
 export const starRatings = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+export type CustomCategory = { id: string; name: string };
 export type Garment = {
+  photos?: GarmentPhoto[];
   id: string;
   code: string | null;
   name: string;
@@ -42,6 +49,14 @@ export type Garment = {
   generated_url?: string;
   source_details?: {
     description?: string;
+    collection?: CustomCategory | null;
+    gallery?: GarmentPhoto[];
+    category_override?: Slot | null;
+    catalog_category?: Slot;
+    subcategory?: string;
+    tags?: string[];
+    wearer?: Partial<GarmentDetails>;
+    care?: string;
     material?: string;
     size?: string;
     group?: string;
@@ -160,6 +175,15 @@ export type Wear = {
   } | null;
 };
 export type WearPage = { wears: Wear[]; nextWear: string | null };
+export type WishlistPreviewItem = {
+  id: string;
+  name: string;
+  color: string;
+  material: string;
+  price: string;
+  size: string;
+  note: string;
+};
 export type ChatHistoryLook = {
   day: string;
   title: string;
@@ -170,6 +194,8 @@ export type ChatHistoryLook = {
   imageUrl?: string;
 };
 export type Workspace = {
+  quiz?: StyleQuiz | null;
+  customCategories?: CustomCategory[];
   references: ReferencePhoto[];
   garments: Garment[];
   profile: string;

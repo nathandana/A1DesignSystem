@@ -136,7 +136,11 @@ export function namedOutfitEdit(
   // A distinct layer or accessory can be added without removing a different kind of piece.
   const outer =
     targetKind === clothingKinds[0]
-      ? worn.find((g) => g.category === "layer" && !kindFor(g, targetKind))
+      ? worn.find(
+          (g) =>
+            (g.category === "layer" || g.category === "outerwear") &&
+            !kindFor(g, targetKind),
+        )
       : null;
   const insertion = outer ? current.indexOf(outer.id) : current.length;
   return {

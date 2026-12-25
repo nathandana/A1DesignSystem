@@ -11,6 +11,10 @@ import {
   field,
   maxStyleNotes,
 } from "../../../lib/wardrobe";
+import { garmentPhotos } from "../../../lib/garment-photos";
+import { recentRecords } from "../../../lib/private-records";
+import type { CustomCategory } from "../../../lib/wardrobe";
+import { catalogCategory } from "../../../lib/categories";
 import { getForecast } from "../../../lib/weather";
 import { getWearPage } from "../../../lib/wear-history";
 import { cleanRetiredPhotos } from "../../../lib/retired-photos";
@@ -21,34 +25,42 @@ export function GET(request: Request) {
   return endpoint(request, async (session) => {
     const { db, owner, profile } = session;
     const day = dateField(new URL(request.url).searchParams.get("day"));
-    const [garments, outfit, wears, references, forecast, lastWorn] =
-      await Promise.all([
-        getGarments(session),
-        db
-          .from("vp_outfits")
-          .select(
-            "id,day,occasion,explanation,source,adjustment_version,forecast,review_outcome:wear_review->>outcome,preview_path,vp_outfit_pieces(garment_id,category,position)",
-          )
-          .eq("owner_id", owner)
-          .eq("day", day)
-          .is("verified_from", null)
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        getWearPage(session),
-        db
-          .from("vp_reference_photos")
-          .select("id,label,view_kind,is_default,updated_at,photo_path")
-          .eq("owner_id", owner)
-          .order("is_default", { ascending: false })
-          .order("created_at")
-          .order("id"),
-        getForecast(session.forecastLocation, day),
-        db.rpc("vp_last_worn"),
-        cleanRetiredPhotos(db, owner),
-        rememberTimeZone(request, session),
-      ]);
+    const [
+      garments,
+      outfit,
+      wears,
+      references,
+      forecast,
+      lastWorn,
+      customCategories,
+    ] = await Promise.all([
+      getGarments(session),
+      db
+        .from("vp_outfits")
+        .select(
+          "id,day,occasion,explanation,source,adjustment_version,forecast,review_outcome:wear_review->>outcome,preview_path,vp_outfit_pieces(garment_id,category,position)",
+        )
+        .eq("owner_id", owner)
+        .eq("day", day)
+        .is("verified_from", null)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      getWearPage(session),
+      db
+        .from("vp_reference_photos")
+        .select("id,label,view_kind,is_default,updated_at,photo_path")
+        .eq("owner_id", owner)
+        .order("is_default", { ascending: false })
+        .order("created_at")
+        .order("id"),
+      getForecast(session.forecastLocation, day),
+      db.rpc("vp_last_worn"),
+      recentRecords<CustomCategory>(owner, "categories", 1000),
+      cleanRetiredPhotos(db, owner),
+      rememberTimeZone(request, session),
+    ]);
     check(outfit.error);
     outfit.data?.vp_outfit_pieces.sort(
       (a, b) => (a.position ?? Infinity) - (b.position ?? Infinity),
@@ -56,7 +68,11 @@ export function GET(request: Request) {
     check(references.error);
     check(lastWorn.error);
     const paths = garments.flatMap((g) =>
-      [g.photo_path, g.generated_path].filter(Boolean),
+      [
+        g.photo_path,
+        g.generated_path,
+        ...garmentPhotos(g).map((p) => p.path),
+      ].filter(Boolean),
     );
     const urls = new Map<string, string>();
     for (const reference of references.data || [])
@@ -71,8 +87,11 @@ export function GET(request: Request) {
     check(signed?.error ?? null);
     for (const photo of signed?.data ?? [])
       if (photo.path && photo.signedUrl) urls.set(photo.path, photo.signedUrl);
+    const catalog = new Map(garments.map((g) => [g.id, g]));
     return {
+      customCategories,
       garments: garments.map((g) => ({
+        photos: garmentPhotos(g).map((p) => ({ ...p, url: urls.get(p.path) })),
         ...g,
         last_worn: lastWorn.data?.[g.id] ?? null,
         photo_url: urls.get(g.photo_path),
@@ -86,11 +105,26 @@ export function GET(request: Request) {
       ),
       outfit: outfit.data && {
         ...outfit.data,
-        saved_pieces: pieces,
+        vp_outfit_pieces: outfit.data.vp_outfit_pieces.map((p) => ({
+          ...p,
+          category:
+            p.category === "layer" &&
+            catalog.get(p.garment_id)?.category === "outerwear"
+              ? "outerwear"
+              : p.category,
+        })),
+        saved_pieces: pieces?.map((p) => ({
+          ...p,
+          category: catalogCategory({
+            ...p,
+            source_details: catalog.get(p.id)?.source_details,
+          }),
+        })),
         preview_url: urls.get(outfit.data.preview_path),
       },
       ...wears,
       profile,
+      quiz: session.quiz,
       previewInstructions: session.previewInstructions,
       learnedStyle: session.learnedStyle,
       forecastLocation: session.forecastLocation,

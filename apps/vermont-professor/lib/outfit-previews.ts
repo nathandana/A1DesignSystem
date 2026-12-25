@@ -1,3 +1,5 @@
+import { angleFrom, angleKey, directionFor } from "./preview-angles.ts";
+import { garmentDetails } from "./garment-details.ts";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -15,6 +17,7 @@ export async function renderOutfitPreview(
   outfitId: string,
   jobId: string,
   paths: string[],
+  instruction = "",
 ) {
   const [library, outfit, member, wear] = await Promise.all([
     db
@@ -97,9 +100,24 @@ export async function renderOutfitPreview(
     "the main wearer reference (" + views.get(paths[0]) + ")",
   );
   const selectedOutfit = outfit.data!;
+  const angle = angleFrom(instruction);
+  if (
+    angle &&
+    (!selectedOutfit.preview_path ||
+      angleKey(
+        angle,
+        selectedOutfit.preview_path,
+        selectedOutfit.adjustment_version,
+      ) !== instruction)
+  )
+    throw new AppError(
+      409,
+      "The front preview changed. Choose the new preview and retry.",
+    );
   let previous = selectedOutfit.adjustment_prompt
     ? selectedOutfit.preview_path
     : null;
+  if (angle) previous = selectedOutfit.preview_path;
   if (!previous && selectedOutfit.adjustment_from) {
     const parent = await db
       .from("vp_outfits")
@@ -116,8 +134,9 @@ export async function renderOutfitPreview(
     if (base.data)
       inputs.unshift({
         photo: base.data,
-        label:
-          "the previous outfit portrait to edit, including its pose, setting and unaffected garments",
+        label: angle
+          ? "the saved front portrait; match its garment selections, colors, lighting, wearer and setting in the requested angle"
+          : "the previous outfit portrait to edit, including its pose, setting and unaffected garments",
       });
   }
   const hasOriginal = inputs.length > 1;
@@ -145,12 +164,14 @@ export async function renderOutfitPreview(
     inputs.push(...boards.slice(0, 16 - inputs.length));
   }
   const prompt = [
-    "Create a single continuous portrait photograph showing the wearer once, centered in a front-facing full-length pose in the selected garments. Include their head and footwear.",
+    "Create one continuous portrait photograph showing the wearer once, centered " +
+      (angle ? directionFor[angle] : "in a front-facing full-length pose") +
+      ". Include their head and footwear. Keep the depicted wearer’s apparent age and use age-appropriate styling.",
     previewDirection(
       member.data?.preview_instructions,
       selectedOutfit.occasion,
     ),
-    selectedOutfit.adjustment_prompt
+    !angle && selectedOutfit.adjustment_prompt
       ? [
           hasOriginal
             ? "Edit the previous portrait. Preserve its pose, framing and setting. Keep a garment from that portrait only if it is in the saved outfit list."
@@ -171,7 +192,8 @@ export async function renderOutfitPreview(
           category: g.category,
           color: g.color,
           brand: g.brand,
-          material: g.source_details?.material,
+          materials: garmentDetails(g as import("./wardrobe.ts").Garment)
+            .materials,
           notes: g.note,
         })),
       ),
@@ -192,6 +214,21 @@ export async function renderOutfitPreview(
       })
     ).error,
   );
+  if (angle) {
+    const saved = await db
+      .from("vp_image_jobs")
+      .update({ status: "completed", updated_at: new Date().toISOString() })
+      .eq("owner_id", owner)
+      .eq("id", jobId)
+      .eq("status", "running")
+      .select("id")
+      .maybeSingle();
+    if (saved.error || !saved.data) {
+      await storage.remove([output]);
+      check(saved.error);
+    }
+    return;
+  }
   const completed = await db.rpc("vp_finish_outfit_preview", {
     p_job: jobId,
     p_path: output,

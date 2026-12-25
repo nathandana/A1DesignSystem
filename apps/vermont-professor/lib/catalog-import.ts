@@ -1,3 +1,4 @@
+import { isOutdoorGarment } from "./categories.ts";
 import { AppError } from "./wardrobe.ts";
 
 const catalogCategories = {
@@ -119,8 +120,20 @@ export function inventoryRecords(rows: unknown[][]) {
     const details = {
       description,
       group,
+      ...(category === "layer" &&
+        isOutdoorGarment(description) && { catalog_category: "outerwear" }),
       ...(columns.includes("brand") && { brand }),
-      material: get("material"),
+      ...(columns.includes("material") && { material: get("material") }),
+      ...(columns.includes("subcategory") && {
+        subcategory: get("subcategory").slice(0, 100),
+      }),
+      ...(columns.includes("tags") && {
+        tags: get("tags")
+          .split(/[,;|]/)
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 24),
+      }),
       size: get("size"),
       color: get("color"),
       notes,

@@ -1,3 +1,4 @@
+import { garmentDetails } from "./garment-details.ts";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError, type Garment } from "./wardrobe.ts";
@@ -39,7 +40,8 @@ export function imagePrompt(
       color: garment.color || d?.color,
       description: d?.description,
       brand: garment.brand,
-      material: d?.material,
+      ...garmentDetails(garment),
+      sourceMaterial: d?.material,
       details: garment.note,
       inventoryNotes: d?.notes === garment.note ? undefined : d?.notes,
     }),
@@ -168,6 +170,7 @@ export async function runImageJob(
         job.outfit_id,
         job.id,
         job.reference_paths,
+        job.instruction,
       );
       return;
     }

@@ -1,6 +1,9 @@
 "use client";
+import type { WishlistPreviewItem } from "../lib/wardrobe";
 import { useEffect, useState } from "react";
 import {
+  type Api,
+  ErrorNote,
   Button,
   Card,
   CheckboxGroup,
@@ -31,7 +34,33 @@ const wishlistExamples = [
   },
 ];
 
-export function Wishlist() {
+export function Wishlist({ api }: { api: Api }) {
+  const [preview, setPreview] = useState<{
+    items: WishlistPreviewItem[];
+    plate?: string;
+  } | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    api<{ items: WishlistPreviewItem[]; plate?: string }>("wishlist-preview")
+      .then((r) => {
+        if (active) setPreview(r);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api]);
+  const personal = Boolean(preview?.items.length);
+  const items = personal
+    ? preview!.items.map((item) => ({
+        ...item,
+        category: item.material,
+        condition: "",
+      }))
+    : wishlistExamples;
   return (
     <Stack gap={24}>
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
@@ -40,49 +69,83 @@ export function Wishlist() {
         </Heading>
         <Button disabled>Add item</Button>
       </Stack>
+      <ErrorNote message={error} />
+      {!preview && !error && (
+        <Paragraph role="status">Opening wishlist…</Paragraph>
+      )}
       <Stack as="section" aria-labelledby="wishlist-examples" gap={16}>
         <Heading as="h2" size="md" id="wishlist-examples">
-          Sample wishlist
+          {personal ? "From your spreadsheet" : "Sample wishlist"}
         </Heading>
         <Grid
           role="list"
-          aria-label="Sample wishlist items"
+          aria-label={
+            personal ? "Your wishlist items" : "Sample wishlist items"
+          }
           className="wear-list"
           columns={{ xs: 1, md: 2 }}
           gap={16}
         >
-          {wishlistExamples.map((item) => (
-            <Card role="listitem" key={item.name}>
-              <Stack gap={16} align="start">
-                <Stack
-                  direction="row"
-                  align="center"
-                  gap={12}
-                  className="outfit-piece"
-                >
-                  <Swatch color={item.color} />
-                  <Stack gap={0}>
-                    <Paragraph size="sm" color="muted">
-                      {item.category}
-                    </Paragraph>
-                    <Heading as="h3" size="md">
-                      {item.name}
-                    </Heading>
+          {preview &&
+            items.map((item, i) => (
+              <Card role="listitem" key={item.name}>
+                <Stack gap={16} align="start">
+                  <Stack
+                    direction="row"
+                    align="center"
+                    gap={12}
+                    className="outfit-piece"
+                  >
+                    {personal && preview?.plate && i < 16 ? (
+                      <span
+                        role="img"
+                        aria-label={"AI illustration of " + item.name}
+                        className="wishlist-plate"
+                        style={{
+                          backgroundImage:
+                            "url(" + JSON.stringify(preview.plate) + ")",
+                          backgroundPosition:
+                            ((i % 4) * 100) / 3 +
+                            "% " +
+                            (Math.floor(i / 4) * 100) / 3 +
+                            "%",
+                        }}
+                      />
+                    ) : (
+                      <Swatch color={item.color} />
+                    )}
+                    <Stack gap={0}>
+                      <Paragraph size="sm" color="muted">
+                        {item.category}
+                      </Paragraph>
+                      <Heading as="h3" size="md">
+                        {item.name}
+                      </Heading>
+                    </Stack>
                   </Stack>
+                  <DefinitionList
+                    size="sm"
+                    items={[
+                      ...(item.price
+                        ? [{ label: "Target price", value: item.price }]
+                        : []),
+                      ...(item.condition
+                        ? [{ label: "Condition", value: item.condition }]
+                        : []),
+                      ...("size" in item && item.size
+                        ? [{ label: "Size", value: String(item.size) }]
+                        : []),
+                      ...(personal && item.color
+                        ? [{ label: "Color", value: item.color }]
+                        : []),
+                    ]}
+                  />
+                  <Button size="sm" variant="secondary" disabled>
+                    Search stores
+                  </Button>
                 </Stack>
-                <DefinitionList
-                  size="sm"
-                  items={[
-                    { label: "Target price", value: item.price },
-                    { label: "Condition", value: item.condition },
-                  ]}
-                />
-                <Button size="sm" variant="secondary" disabled>
-                  Search stores
-                </Button>
-              </Stack>
-            </Card>
-          ))}
+              </Card>
+            ))}
         </Grid>
       </Stack>
     </Stack>
@@ -101,6 +164,7 @@ function ShoppingEvaluator({ close }: { close: () => void }) {
     <Dialog
       open
       title="Evaluate an item"
+      aria-label="Evaluate an item"
       onClose={close}
       footer={
         <Button variant="secondary" onClick={close}>

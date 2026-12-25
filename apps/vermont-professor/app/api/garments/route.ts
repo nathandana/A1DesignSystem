@@ -1,4 +1,10 @@
-import { bucket, check, endpoint } from "../../../lib/server";
+import { garmentPhotos } from "../../../lib/garment-photos";
+import { privateRecord } from "../../../lib/private-records";
+import { uuidField, type CustomCategory } from "../../../lib/wardrobe";
+import { storageCategory } from "../../../lib/categories";
+import { detailOverrides, uniqueTerms } from "../../../lib/garment-details";
+import type { Garment } from "../../../lib/wardrobe";
+import { bucket, check, endpoint, usageClient } from "../../../lib/server";
 import {
   AppError,
   field,
@@ -37,12 +43,14 @@ export function POST(request: Request) {
       !["true", "false"].includes(String(available))
     )
       throw new AppError(400, "Choose a category and availability.");
-    let previous: { photo_path: string | null; updated_at: string } | null =
-      null;
+    let previous: Pick<
+      Garment,
+      "photo_path" | "updated_at" | "source_details"
+    > | null = null;
     if (editing) {
       const existing = await db
         .from("vp_garments")
-        .select("photo_path,updated_at")
+        .select("photo_path,updated_at,source_details")
         .eq("owner_id", owner)
         .eq("id", id)
         .maybeSingle();
@@ -54,6 +62,54 @@ export function POST(request: Request) {
           409,
           "The garment changed. Close and reopen it to use the latest version.",
         );
+    }
+    const metadata = form.has("details")
+      ? JSON.parse(String(form.get("details")))
+      : null;
+    const details: { source_details?: NonNullable<Garment["source_details"]> } =
+      metadata
+        ? {
+            source_details: {
+              ...previous?.source_details,
+              category_override: category,
+              wearer: detailOverrides(
+                { name, category, source_details: previous?.source_details },
+                {
+                  materials: uniqueTerms(metadata.materials),
+                  tags: uniqueTerms(metadata.tags),
+                  subcategory: field(
+                    metadata.subcategory,
+                    "the subcategory",
+                    100,
+                  ),
+                },
+              ),
+            },
+          }
+        : category === "outerwear" ||
+            previous?.source_details?.category_override
+          ? {
+              source_details: {
+                ...previous?.source_details,
+                category_override: category,
+              },
+            }
+          : {};
+    if (form.has("collection")) {
+      const collectionId = form.get("collection");
+      const collection = collectionId
+        ? await privateRecord<CustomCategory>(
+            owner,
+            "categories/" + uuidField(collectionId) + ".json",
+          )
+        : null;
+      if (collectionId && !collection)
+        throw new AppError(400, "Choose a custom category from your wardrobe.");
+      details.source_details = {
+        ...previous?.source_details,
+        ...details.source_details,
+        collection,
+      };
     }
     const photo = form.get("photo");
     let uploaded: string | null = null;
@@ -68,22 +124,43 @@ export function POST(request: Request) {
         .upload(uploaded, bytes, { contentType, upsert: false });
       check(result.error);
     }
-    const path =
+    let path =
       uploaded ||
       (form.get("remove_photo") === "true"
         ? null
         : previous?.photo_path || null);
+    if (previous && (uploaded || form.get("remove_photo") === "true")) {
+      let gallery = garmentPhotos(previous);
+      if (form.get("remove_photo") === "true")
+        gallery = gallery.filter((p) => p.path !== previous.photo_path);
+      if (uploaded)
+        gallery.push({
+          id: crypto.randomUUID(),
+          path: uploaded,
+          label: "Garment photo",
+        });
+      if (!path) path = gallery[0]?.path ?? null;
+      details.source_details = {
+        ...previous.source_details,
+        ...details.source_details,
+        gallery,
+      };
+    }
+    const writer = Object.hasOwn(details, "source_details")
+      ? usageClient()
+      : db;
     const fields = {
       name,
       ...preferences,
-      category,
+      ...details,
+      category: storageCategory(category),
       color,
       note,
       available: available === "true",
       photo_path: path,
     };
     const result = previous
-      ? await db
+      ? await writer
           .from("vp_garments")
           .update(fields)
           .eq("id", id)
@@ -91,7 +168,7 @@ export function POST(request: Request) {
           .eq("updated_at", previous.updated_at)
           .select("id")
           .maybeSingle()
-      : await db
+      : await writer
           .from("vp_garments")
           .insert({ ...fields, id, owner_id: owner })
           .select("id")
@@ -101,7 +178,11 @@ export function POST(request: Request) {
       check(result.error);
       throw new AppError(409, "The garment changed. Reopen it and try again.");
     }
-    if (previous?.photo_path && previous.photo_path !== path)
+    if (
+      form.get("remove_photo") === "true" &&
+      previous?.photo_path &&
+      previous.photo_path !== path
+    )
       await db.storage.from(bucket).remove([previous.photo_path]);
     return { id };
   });

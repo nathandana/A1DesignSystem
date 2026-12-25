@@ -1,3 +1,4 @@
+import { privateRecord } from "./private-records.ts";
 import { bucket, check, usageClient, type Session } from "./server.ts";
 import {
   AppError,
@@ -12,24 +13,14 @@ export async function getChatHistory({
   db,
   owner,
 }: Session): Promise<ChatHistoryLook[]> {
-  const store = usageClient().storage.from("vp-history-imports");
-  const listed = await store.list(owner, { search: "outfits.json", limit: 2 });
-  check(listed.error);
-  if (!listed.data?.some((item) => item.name === "outfits.json")) return [];
-  const file = await store.download(owner + "/outfits.json");
-  check(file.error);
+  const rows = await privateRecord<unknown>(owner, "outfits.json");
+  if (rows === null) return [];
   const invalid = () =>
     new AppError(
       500,
       "The private outfit history file is unreadable. Check the imported entries and try again.",
       "invalid_history_preview",
     );
-  let rows;
-  try {
-    rows = JSON.parse(await file.data!.text());
-  } catch {
-    throw invalid();
-  }
   if (!Array.isArray(rows)) throw invalid();
   const looks = rows.map((row): ChatHistoryLook & { path?: string } => {
     if (

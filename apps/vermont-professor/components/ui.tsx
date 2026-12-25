@@ -5,6 +5,7 @@ export { Button } from "@gtivr4/a1-design-system-react/components/button/Button.
 export { Blockquote } from "@gtivr4/a1-design-system-react/components/blockquote/Blockquote.jsx";
 export { Autocomplete } from "@gtivr4/a1-design-system-react/components/autocomplete/Autocomplete.jsx";
 export { ButtonContainer } from "@gtivr4/a1-design-system-react/components/button-container/ButtonContainer.jsx";
+export { StepTracker } from "@gtivr4/a1-design-system-react/components/step-tracker/StepTracker.jsx";
 export { StickyActions } from "@gtivr4/a1-design-system-react/components/sticky-actions/StickyActions.jsx";
 export { Card } from "@gtivr4/a1-design-system-react/components/card/Card.jsx";
 export { CheckboxGroup } from "@gtivr4/a1-design-system-react/components/checkbox-group/CheckboxGroup.jsx";

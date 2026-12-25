@@ -38,9 +38,23 @@ import {
   type Actions,
 } from "./ui";
 
+import {
+  commonMaterials,
+  commonTags,
+  garmentDetails,
+  subcategories,
+  type GarmentDetails,
+} from "../lib/garment-details";
+import type { GarmentDraft } from "../lib/studio";
+import { PromptGarment } from "./PromptGarment";
+import { GarmentGallery } from "./GarmentGallery";
+import type { CustomCategory } from "../lib/wardrobe";
+import { jsonPost } from "./ui";
+import { FitCheck } from "./FitCheck";
+import { Link, DefinitionList } from "./ui";
 import { GarmentWearNotes } from "./OutfitVerification";
 import { resizePhoto } from "./resize-photo";
-import { GarmentImageEditor, InventoryImport } from "./WardrobeImages";
+import { InventoryImport } from "./WardrobeImages";
 const affinityLabels: Record<number, string> = {
   1: "Disposable",
   2: "Placeholder",
@@ -62,26 +76,43 @@ function ratingLabel(stars: number) {
     .filter(Boolean)
     .join(" · ");
 }
-function GarmentForm({
+export function GarmentForm({
+  draft,
+  draftPhoto,
+  customCategories = [],
   garment,
   garments,
   live,
-  aiEnabled,
   api,
   refresh,
   close,
 }: Actions & {
   garment: Garment | null;
+  draft?: Partial<GarmentDraft>;
+  draftPhoto?: File;
+  customCategories?: CustomCategory[];
   garments: Garment[];
   live?: Garment;
-  aiEnabled: boolean;
   close: () => void;
 }) {
-  const [imageOpen, setImageOpen] = useState(false);
+  const initialDetails = garment
+    ? garmentDetails(garment)
+    : {
+        materials: draft?.materials ?? [],
+        tags: draft?.tags ?? [],
+        subcategory: draft?.subcategory ?? "",
+      };
+  const [details, setDetails] = useState<GarmentDetails>(initialDetails);
+  const [collection, setCollection] = useState(
+    garment?.source_details?.collection?.id ?? "",
+  );
+  const [category, setCategory] = useState(
+    garment?.category ?? draft?.category,
+  );
   const [available, setAvailable] = useState(garment?.available ?? true);
   const [categoryError, setCategoryError] = useState(false);
   const [rating, setRating] = useState(garment?.rating ?? 0);
-  const [brand, setBrand] = useState(garment?.brand ?? "");
+  const [brand, setBrand] = useState(garment?.brand ?? draft?.brand ?? "");
   const brands = useMemo(() => {
     const names = new Map<string, string>();
     for (const garment of garments) {
@@ -96,7 +127,7 @@ function GarmentForm({
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    if (!form.has("category")) {
+    if (!category) {
       setCategoryError(true);
       e.currentTarget
         .querySelector<HTMLInputElement>('input[name="category"]')
@@ -104,6 +135,9 @@ function GarmentForm({
       return;
     }
     await task.run(async () => {
+      form.set("collection", collection);
+      form.set("details", JSON.stringify(details));
+      if (category) form.set("category", category);
       form.set("available", String(available));
       form.set("rating", rating ? String(rating) : "");
       const entered = brand.trim();
@@ -125,7 +159,10 @@ function GarmentForm({
           "photo_path",
         ] as const;
         const current =
-          live && editableFields.every((key) => live[key] === garment[key])
+          live &&
+          JSON.stringify(live.source_details) ===
+            JSON.stringify(garment.source_details) &&
+          editableFields.every((key) => live[key] === garment[key])
             ? live
             : garment;
         form.set("updated_at", current.updated_at);
@@ -134,6 +171,7 @@ function GarmentForm({
       const file = form.get("photo");
       if (file instanceof File && file.size)
         form.set("photo", await resizePhoto(file));
+      else if (draftPhoto) form.set("photo", draftPhoto);
       await api("garments", { method: "POST", body: form });
       await refresh();
       close();
@@ -142,59 +180,28 @@ function GarmentForm({
   return (
     <Dialog
       open
-      title={
-        imageOpen ? "Garment image" : garment ? "Edit garment" : "Add garment"
-      }
+      title={garment ? "Edit garment" : "Add garment"}
+      aria-label={garment ? "Edit garment" : "Add garment"}
       onClose={task.pending ? undefined : close}
     >
-      {imageOpen && live && (
-        <GarmentImageEditor
-          garment={live}
-          api={api}
-          refresh={refresh}
-          back={() => setImageOpen(false)}
-        />
-      )}
-      <form onSubmit={submit} hidden={imageOpen}>
+      <form onSubmit={submit}>
         <Stack gap={16}>
-          {live && (
-            <Stack gap={8} align="start">
-              {live.generated_url && (
-                <figure className="catalog-figure">
-                  <img src={live.generated_url} alt={live.name} />
-                  <Paragraph as="figcaption" size="sm" color="muted">
-                    AI illustration
-                  </Paragraph>
-                </figure>
-              )}
-              {aiEnabled && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setImageOpen(true)}
-                >
-                  {live.generated_url ? "Edit image" : "Create image"}
-                </Button>
-              )}
-              {live.code && (
-                <Paragraph size="sm" color="muted">
-                  {[
-                    live.code,
-                    live.source_details?.material,
-                    live.source_details?.size,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Paragraph>
-              )}
-            </Stack>
+          {live?.code && (
+            <Paragraph size="sm" color="muted">
+              {[
+                live.code,
+                live.source_details?.material,
+                live.source_details?.size,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Paragraph>
           )}
           <TextField
             name="name"
             label="Garment name"
             required
-            defaultValue={garment?.name}
+            defaultValue={garment?.name ?? draft?.name}
             maxLength={100}
           />
           <div
@@ -241,21 +248,86 @@ function GarmentForm({
             required
             columns={{ xs: 2, sm: 3 }}
             size="compact"
-            options={categoryOptions}
-            defaultValue={garment?.category}
+            options={[
+              ...categoryOptions,
+              ...customCategories.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+            value={collection || category}
             error={categoryError ? "Choose a category." : undefined}
-            onChange={() => setCategoryError(false)}
+            onChange={(v) => {
+              setCategoryError(false);
+              if (customCategories.some((c) => c.id === v)) {
+                setCollection(v as string);
+              } else {
+                setCollection("");
+                setCategory(v as Garment["category"]);
+                setDetails({ ...details, subcategory: "" });
+              }
+            }}
+          />
+          {collection && (
+            <SelectField
+              label="Outfit role"
+              required
+              value={category ?? ""}
+              onChange={(e) => {
+                setCategory(e.target.value as Garment["category"]);
+                setCategoryError(false);
+              }}
+            >
+              <option value="">Choose an outfit role</option>
+              {categoryOptions.map((c) => (
+                <option value={c.value} key={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          <TextField
+            label="Subcategory"
+            list="garment-subcategories"
+            value={details.subcategory}
+            onChange={(e) =>
+              setDetails({ ...details, subcategory: e.target.value })
+            }
+            maxLength={100}
+          />
+          <datalist id="garment-subcategories">
+            {(category ? subcategories[category] : []).map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+          <Autocomplete
+            multiple
+            allowCreate
+            label="Materials"
+            hint="Select fibers or add a custom material."
+            options={[...new Set([...commonMaterials, ...details.materials])]}
+            value={details.materials}
+            onChange={(v) => {
+              if (Array.isArray(v)) setDetails({ ...details, materials: v });
+            }}
+          />
+          <Autocomplete
+            multiple
+            allowCreate
+            label="Style tags"
+            options={[...new Set([...commonTags, ...details.tags])]}
+            value={details.tags}
+            onChange={(v) => {
+              if (Array.isArray(v)) setDetails({ ...details, tags: v });
+            }}
           />
           <TextField
             name="color"
             label="Color"
-            defaultValue={garment?.color}
+            defaultValue={garment?.color ?? draft?.color}
             maxLength={100}
           />
           <TextareaField
             name="note"
             label="Fit and style notes"
-            defaultValue={garment?.note}
+            defaultValue={garment?.note ?? draft?.note}
             rows={3}
             maxLength={1200}
             showCount={false}
@@ -290,7 +362,7 @@ function GarmentForm({
             accept="image/*"
             label={
               garment?.photo_url && !removePhoto
-                ? "Replace photo (optional)"
+                ? "New cover photo (optional)"
                 : "Add a photo (optional)"
             }
           />
@@ -313,7 +385,9 @@ function GarmentForm({
     </Dialog>
   );
 }
-export function Wardrobe(props: Actions & { data: Workspace }) {
+export function Wardrobe(
+  props: Actions & { data: Workspace; garmentId?: string },
+) {
   const { data } = props;
   const sort = wardrobeOrder(useSearchParams().get("sort"));
   function changeSort(value: string) {
@@ -325,24 +399,82 @@ export function Wardrobe(props: Actions & { data: Workspace }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [editing, setEditing] = useState<Garment | null | undefined>(undefined);
+  const [newCategory, setNewCategory] = useState(false),
+    [categoryName, setCategoryName] = useState("");
+  const categoryTask = useAction();
+  const [preview, setPreview] = useState<string | null>(null);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [draft, setDraft] = useState<GarmentDraft>();
+  const [photo, setPhoto] = useState<File>();
   const [importOpen, setImportOpen] = useState(false);
   const [importResult, setImportResult] = useState("");
   const garments = sortWardrobe(
     data.garments.filter(
       (g) =>
-        (!category || g.category === category) &&
+        (!category ||
+          (g.source_details?.collection?.id ?? g.category) === category) &&
         [
           g.name,
+          g.source_details?.collection?.name,
           g.color,
           g.code,
           g.note,
           g.brand,
+          ...garmentDetails(g).materials,
+          ...garmentDetails(g).tags,
+          garmentDetails(g).subcategory,
           g.source_details?.material,
           g.source_details?.description,
         ].some((v) => v?.toLowerCase().includes(query.trim().toLowerCase())),
     ),
     sort,
   );
+  const full = props.garmentId
+    ? data.garments.find((g) => g.id === props.garmentId)
+    : null;
+  const quick = data.garments.find((g) => g.id === preview);
+  const editForm =
+    editing !== undefined ? (
+      <GarmentForm
+        {...props}
+        garment={editing}
+        customCategories={data.customCategories}
+        draft={draft}
+        draftPhoto={photo}
+        garments={data.garments}
+        live={
+          editing ? data.garments.find((g) => g.id === editing.id) : undefined
+        }
+        close={() => setEditing(undefined)}
+      />
+    ) : null;
+  if (props.garmentId)
+    return (
+      <Stack gap={24} align="start">
+        <Link href="/wardrobe">Wardrobe</Link>
+        {full ? (
+          <>
+            <Heading as="h1">{full.name}</Heading>
+            <Grid columns={{ xs: 1, md: 2 }} gap={24}>
+              <GarmentGallery
+                garment={full}
+                api={props.api}
+                refresh={props.refresh}
+              />
+              <Stack gap={16} align="start">
+                <Button onClick={() => setEditing(full)}>Edit garment</Button>
+                <GarmentRecord garment={full} large />
+                <GarmentWearNotes id={full.id} api={props.api} />
+                <FitCheck garment={full} data={data} api={props.api} />
+              </Stack>
+            </Grid>
+            {editForm}
+          </>
+        ) : (
+          <Heading as="h1">Garment unavailable</Heading>
+        )}
+      </Stack>
+    );
   return (
     <Stack gap={24}>
       <Stack direction="row" justify="between" align="center" wrap gap={16}>
@@ -357,10 +489,21 @@ export function Wardrobe(props: Actions & { data: Workspace }) {
           </Paragraph>
         </Stack>
         <Stack direction="row" align="center" wrap gap={8}>
+          <Button variant="secondary" onClick={() => setNewCategory(true)}>
+            Create category
+          </Button>
           <Button variant="secondary" onClick={() => setImportOpen(true)}>
             Import wardrobe
           </Button>
-          <Button icon="add" onClick={() => setEditing(null)}>
+          <Button
+            icon="add"
+            onClick={() => {
+              setDraft(undefined);
+              setPhoto(undefined);
+              if (data.aiEnabled) setPromptOpen(true);
+              else setEditing(null);
+            }}
+          >
             Add garment
           </Button>
         </Stack>
@@ -378,6 +521,11 @@ export function Wardrobe(props: Actions & { data: Workspace }) {
           onChange={(e) => setCategory(e.target.value)}
         >
           <option value="">All categories</option>
+          {data.customCategories?.map((c) => (
+            <option value={c.id} key={c.id}>
+              {c.name}
+            </option>
+          ))}
           {slots.map((s) => (
             <option key={s} value={s}>
               {slotLabels[s]}
@@ -405,24 +553,20 @@ export function Wardrobe(props: Actions & { data: Workspace }) {
         >
           {garments.map((g) => (
             <div role="listitem" key={g.id}>
-              <Card variant="navigation" onClick={() => setEditing(g)}>
+              <Card variant="navigation" onClick={() => setPreview(g.id)}>
                 <Stack gap={12}>
-                  <span className="visually-hidden">Edit garment</span>
+                  <span className="visually-hidden">Preview garment</span>
                   <span className="garment-visual">
-                    {g.generated_url || g.photo_url ? (
-                      <img
-                        src={g.generated_url || g.photo_url}
-                        alt=""
-                        loading="lazy"
-                      />
+                    {g.photo_url ? (
+                      <img src={g.photo_url} alt="" loading="lazy" />
                     ) : (
                       <Swatch color={g.color} />
                     )}
                   </span>
                   <Stack as="span" gap={4} className="tile-content">
                     <Paragraph as="span" size="sm" color="muted">
-                      {slotLabels[g.category]}
-                      {g.generated_url ? " · AI illustration" : ""}
+                      {g.source_details?.collection?.name ||
+                        slotLabels[g.category]}
                       {!g.available ? " · Unavailable" : ""}
                     </Paragraph>
                     <Paragraph as="strong" weight="semibold">
@@ -487,17 +631,85 @@ export function Wardrobe(props: Actions & { data: Workspace }) {
           }
         />
       )}
-      {editing !== undefined && (
-        <GarmentForm
-          {...props}
-          garment={editing}
-          garments={data.garments}
-          live={
-            editing ? data.garments.find((g) => g.id === editing.id) : undefined
-          }
-          aiEnabled={data.aiEnabled}
-          close={() => setEditing(undefined)}
+      {editForm}
+      {newCategory && (
+        <Dialog
+          open
+          title="Create category"
+          aria-label="Create category"
+          onClose={() => setNewCategory(false)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void categoryTask.run(async () => {
+                const c = await props.api<CustomCategory>(
+                  "wardrobe-categories",
+                  jsonPost({ name: categoryName }),
+                );
+                await props.refresh();
+                setCategoryName("");
+                setNewCategory(false);
+                setImportResult(
+                  c.name +
+                    " is ready. Edit a garment to move it into this category.",
+                );
+              });
+            }}
+          >
+            <Stack gap={12}>
+              <TextField
+                label="Category name"
+                value={categoryName}
+                onChange={(e) => setCategoryName(e.target.value)}
+                maxLength={80}
+                required
+              />
+              <Button loading={categoryTask.pending} type="submit">
+                Save category
+              </Button>
+              <ErrorNote message={categoryTask.error} />
+            </Stack>
+          </form>
+        </Dialog>
+      )}
+      {promptOpen && (
+        <PromptGarment
+          api={props.api}
+          close={() => setPromptOpen(false)}
+          manual={() => {
+            setPromptOpen(false);
+            setEditing(null);
+          }}
+          review={(d, f) => {
+            setDraft(d);
+            setPhoto(f);
+            setPromptOpen(false);
+            setEditing(null);
+          }}
         />
+      )}
+      {quick && (
+        <Dialog
+          open
+          title={quick.name}
+          aria-label={quick.name}
+          onClose={() => setPreview(null)}
+        >
+          <Stack gap={16} align="start">
+            <GarmentRecord garment={quick} />
+            <Link href={"/wardrobe/" + quick.id}>Open full details</Link>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setPreview(null);
+                setEditing(quick);
+              }}
+            >
+              Edit garment
+            </Button>
+          </Stack>
+        </Dialog>
       )}
       {importOpen && (
         <InventoryImport
@@ -506,6 +718,58 @@ export function Wardrobe(props: Actions & { data: Workspace }) {
           imported={setImportResult}
         />
       )}
+    </Stack>
+  );
+}
+export function GarmentRecord({
+  garment: g,
+  large = false,
+}: {
+  garment: Garment;
+  large?: boolean;
+}) {
+  const d = garmentDetails(g),
+    url = g.photo_url;
+  const fields = [
+    [
+      "Category",
+      [
+        g.source_details?.collection?.name || slotLabels[g.category],
+        d.subcategory,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ],
+    ["Brand", g.brand],
+    ["Color", g.color],
+    ["Materials", d.materials.join(", ")],
+    ["Style tags", d.tags.join(", ")],
+    ["Size", g.source_details?.size],
+    ["Rating", g.rating != null ? g.rating + " / 5" : ""],
+    ["Availability", g.available ? "Available" : "Unavailable"],
+    ...(large
+      ? [
+          ["Inventory ID", g.code],
+          ["Original description", g.source_details?.description],
+          ["Fabric label", g.source_details?.material],
+          ["Care", g.source_details?.care],
+          ["Fit and style notes", g.note],
+          ["Last worn", g.last_worn],
+        ]
+      : []),
+  ];
+  return (
+    <Stack gap={12}>
+      {!large && (
+        <div className="garment-quick-image">
+          {url ? <img src={url} alt={g.name} /> : <Swatch color={g.color} />}
+        </div>
+      )}
+      <DefinitionList
+        items={fields
+          .filter(([, v]) => v)
+          .map(([label, value]) => ({ label: label!, value: value! }))}
+      />
     </Stack>
   );
 }

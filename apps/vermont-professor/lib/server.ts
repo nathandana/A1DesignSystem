@@ -1,11 +1,19 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { AppError, type ForecastPlace } from "./wardrobe.ts";
 
+import { catalogCategory } from "./categories.ts";
+import {
+  legacyProfile,
+  openProfile,
+  readQuiz,
+  type StyleQuiz,
+} from "./style-quiz.ts";
 export const bucket = "vp-garments";
 export type Session = {
   db: SupabaseClient;
   owner: string;
   profile: string;
+  quiz?: StyleQuiz | null;
   previewInstructions: string;
   learnedStyle: string;
   forecastLocation: ForecastPlace | null;
@@ -56,7 +64,10 @@ export function memberSession(
   return {
     db,
     owner,
-    profile: member.style_profile,
+    profile:
+      member.style_profile === legacyProfile
+        ? openProfile
+        : member.style_profile,
     previewInstructions: member.preview_instructions ?? "",
     learnedStyle: member.learned_style ?? "",
     forecastLocation: member.forecast_location,
@@ -108,7 +119,10 @@ async function sessionFor(request: Request): Promise<Session> {
       403,
       "This A1 account has no access to the wardrobe pilot.",
     );
-  return memberSession(db, data.user.id, member.data);
+  return {
+    ...memberSession(db, data.user.id, member.data),
+    quiz: readQuiz(data.user.user_metadata?.vp_style_quiz),
+  };
 }
 export function check(error: { code?: string; message?: string } | null) {
   if (!error) return;
@@ -198,5 +212,7 @@ export async function getGarments({ db, owner }: Session) {
     if (!data || data.length < batchSize) break;
     after = data[data.length - 1].id;
   }
-  return garments.sort((a, b) => a.name.localeCompare(b.name));
+  return garments
+    .map((g) => ({ ...g, category: catalogCategory(g) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

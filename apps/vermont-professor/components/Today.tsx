@@ -1,6 +1,8 @@
 "use client";
 import NextLink from "next/link";
 import { useRef, useState } from "react";
+import { OutfitPiece } from "./OutfitPiece";
+import { WardrobeGaps } from "./Planner";
 import { OutfitPicker } from "./OutfitPicker";
 import { OutfitPreview } from "./OutfitPreview";
 import { OutfitVersions } from "./OutfitVersions";
@@ -109,6 +111,7 @@ export function Today(props: Props) {
   const [dialog, setDialog] = useState<
     "picker" | "swap" | "adjust" | "wear" | "versions" | null
   >(null);
+  const [pieceId, setPieceId] = useState<string | null>(null);
   const [restored, setRestored] = useState<{
     id: string;
     number: number;
@@ -152,7 +155,11 @@ export function Today(props: Props) {
   const missing = missingSlots(data.garments);
   const invalid = selected.some(({ id, category }) => {
     const garment = catalog.get(id);
-    return !garment?.available || garment.category !== category;
+    return (
+      !garment?.available ||
+      (garment.category !== category &&
+        !(category === "layer" && garment.category === "outerwear"))
+    );
   });
   function outfitActions(compact = false) {
     const size = compact ? "sm" : undefined;
@@ -299,6 +306,14 @@ export function Today(props: Props) {
                     gap={12}
                     className="outfit-piece"
                   >
+                    {g && (
+                      <button
+                        className="piece-hit"
+                        aria-label={"View " + g.name}
+                        aria-haspopup="dialog"
+                        onClick={() => setPieceId(g.id)}
+                      />
+                    )}
                     {photo ? (
                       <img className="piece-photo" src={photo} alt="" />
                     ) : (
@@ -306,7 +321,7 @@ export function Today(props: Props) {
                     )}
                     <Stack gap={0} className="outfit-piece-label">
                       <Paragraph as="span" size="sm" color="muted">
-                        {slotLabels[piece.category]}
+                        {slotLabels[g?.category ?? piece.category]}
                       </Paragraph>
                       <Paragraph as="strong" weight="semibold">
                         {piece.name ?? "Garment details unavailable"}
@@ -395,6 +410,17 @@ export function Today(props: Props) {
             </ButtonContainer>
           </StickyActions>
         </div>
+      )}
+      {(!outfit || data.forecast) && (
+        <WardrobeGaps {...props} missing={missing} />
+      )}
+      {outfit && pieceId && catalog.get(pieceId) && (
+        <OutfitPiece
+          {...props}
+          outfit={outfit}
+          garment={catalog.get(pieceId)!}
+          close={() => setPieceId(null)}
+        />
       )}
       {dialog === "wear" && outfit && (
         <ConfirmWear {...props} outfit={outfit} close={() => setDialog(null)} />

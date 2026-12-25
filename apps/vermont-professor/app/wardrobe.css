@@ -424,3 +424,240 @@ body {
   max-inline-size: 100%;
   max-block-size: 100%;
 }
+.quiz-heading {
+  font-family: var(--component-heading-font-family-heading);
+  font-size: var(--semantic-font-size-heading-xl);
+  line-height: var(--base-font-line-height-heading);
+  margin: 0;
+}
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: var(--base-spacing-8);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.quiz-choice {
+  position: relative;
+  display: grid;
+  gap: var(--base-spacing-8);
+  padding: var(--base-spacing-8);
+  border: var(--base-spacing-1) solid var(--semantic-color-border-subtle);
+  cursor: pointer;
+  text-align: center;
+}
+.quiz-choice input {
+  position: absolute;
+  top: var(--base-spacing-8);
+  left: var(--base-spacing-8);
+  accent-color: var(--vp-olive);
+}
+.quiz-choice:has(:checked) {
+  outline: var(--base-spacing-2) solid var(--vp-olive);
+  outline-offset: calc(-1 * var(--base-spacing-2));
+}
+.quiz-choice:focus-within {
+  outline: var(--base-spacing-2) solid var(--component-link-color);
+  outline-offset: var(--base-spacing-2);
+}
+.quiz-swatch {
+  display: block;
+  aspect-ratio: 1;
+  min-width: 0;
+  --fabric: var(--base-color-neutral-600);
+  background-color: var(--base-color-neutral-100);
+}
+.quiz-formality,
+.quiz-silhouette {
+  background-image: url("/editorial/style-quiz.webp");
+  background-size: 500% 200%;
+  background-position: var(--quiz-position) 0%;
+}
+.quiz-silhouette {
+  background-position: var(--quiz-position) 100%;
+}
+.quiz-contrast {
+  background-image: linear-gradient(
+    45deg,
+    var(--fabric) 50%,
+    var(--base-color-neutral-50) 50%
+  );
+}
+.quiz-level-1 {
+  --fabric: var(--base-color-neutral-100);
+}
+.quiz-level-2 {
+  --fabric: var(--base-color-neutral-200);
+}
+.quiz-level-3 {
+  --fabric: var(--base-color-neutral-400);
+}
+.quiz-level-4 {
+  --fabric: var(--base-color-neutral-600);
+}
+.quiz-level-5 {
+  --fabric: var(--base-color-neutral-900);
+}
+.quiz-pattern {
+  background-color: var(--base-color-neutral-200);
+}
+.quiz-pattern.quiz-level-2 {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 2px,
+    var(--base-color-neutral-300) 2px 3px
+  );
+}
+.quiz-pattern.quiz-level-3 {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 8px,
+    var(--vp-olive) 8px 10px
+  );
+}
+.quiz-pattern.quiz-level-4 {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 12px,
+      var(--base-color-neutral-500) 12px 15px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 12px,
+      var(--base-color-neutral-500) 12px 15px
+    );
+}
+.quiz-pattern.quiz-level-5 {
+  background-image: repeating-conic-gradient(
+    from 45deg,
+    var(--vp-burgundy) 0 25%,
+    var(--base-color-neutral-100) 0 50%
+  );
+  background-size: 2rem 2rem;
+}
+.wishlist-plate {
+  display: block;
+  flex: none;
+  inline-size: var(--base-spacing-96);
+  aspect-ratio: 1;
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+}
+.garment-detail-image,
+.garment-quick-image {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 2/3;
+  background: var(--semantic-color-surface-panel);
+}
+.garment-quick-image {
+  max-inline-size: var(--base-width-xs);
+}
+.garment-detail-image img,
+.garment-quick-image img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.outfit-piece:has(.piece-hit) {
+  position: relative;
+}
+.piece-hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.piece-hit:focus-visible {
+  outline: var(--base-spacing-2) solid var(--vp-olive);
+  outline-offset: var(--base-spacing-2);
+}
+.outfit-piece:has(.piece-hit:hover) .outfit-piece-label strong {
+  text-decoration: underline;
+}
+html.vp-theme {
+  --vp-portrait-ratio: 2/3;
+}
+.garment-visual,
+.garment-detail-image,
+.garment-quick-image,
+.piece-photo,
+.portrait-placeholder {
+  aspect-ratio: var(--vp-portrait-ratio);
+}
+.piece-photo {
+  height: auto;
+  object-fit: contain;
+}
+.outfit-preview-frame img,
+.history-source-image {
+  aspect-ratio: var(--vp-portrait-ratio);
+  object-fit: contain;
+}
+.portrait-placeholder {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--base-width-md);
+  padding: var(--base-spacing-24);
+}
+.image-generating {
+  background-color: var(--semantic-color-surface-panel);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .image-generating {
+    background-image: linear-gradient(
+      110deg,
+      transparent 20%,
+      var(--base-color-neutral-50) 48%,
+      transparent 75%
+    );
+    background-size: 220% 100%;
+    animation: vp-loading 2s linear infinite;
+  }
+  @keyframes vp-loading {
+    from {
+      background-position: 180% 0;
+    }
+    to {
+      background-position: -40% 0;
+    }
+  }
+}
+.garment-gallery-lead {
+  display: grid;
+  gap: var(--base-spacing-8);
+  width: 100%;
+  margin: 0;
+}
+.gallery-current {
+  width: 100%;
+  background: var(--semantic-color-surface-panel);
+  aspect-ratio: var(--vp-portrait-ratio);
+  object-fit: contain;
+}
+.photo-strip {
+  display: flex;
+  gap: var(--base-spacing-8);
+  flex-wrap: wrap;
+}
+.photo-strip button {
+  background: var(--semantic-color-surface-panel);
+  padding: var(--base-spacing-2);
+  border: var(--base-spacing-1) solid var(--semantic-color-border-subtle);
+}
+.photo-strip button[aria-pressed="true"] {
+  border-color: var(--vp-olive);
+}
+.photo-strip img {
+  display: block;
+  width: var(--base-spacing-64);
+  aspect-ratio: var(--vp-portrait-ratio);
+  object-fit: contain;
+}

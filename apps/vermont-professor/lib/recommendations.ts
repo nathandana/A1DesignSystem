@@ -26,6 +26,8 @@ export function wardrobeFallback(
       : ["top", "bottom"];
   const categories: Slot[] = [...base, "shoes", "underwear", "socks"];
   if (forecast && forecast.lowF <= 50) categories.push("layer");
+  if (forecast && (forecast.lowF <= 45 || (forecast.rainChance ?? 0) >= 50))
+    categories.push("outerwear");
   for (const category of categories) {
     const available = garments.filter(
       (g) => g.available && g.category === category,

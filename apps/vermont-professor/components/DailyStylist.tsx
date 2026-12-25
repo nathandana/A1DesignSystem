@@ -358,10 +358,59 @@ export function WeatherLocation({
           ? "Change weather location"
           : "Set weather location"}
       </Button>
+      <DeviceLocation {...actions} />
       <Link href="https://open-meteo.com/" size="sm">
         Weather by Open-Meteo
       </Link>
       {open && <LocationEditor {...actions} close={() => setOpen(false)} />}
     </Stack>
+  );
+}
+function DeviceLocation({ api, refresh }: Actions) {
+  const task = useAction();
+  return (
+    <>
+      <Button
+        variant="tertiary"
+        size="sm"
+        loading={task.pending}
+        onClick={() =>
+          void task.run(async () => {
+            if (!navigator.geolocation)
+              throw Error(
+                "Device location is unavailable in this browser. Choose a city or ZIP code.",
+              );
+            const pos = await new Promise<GeolocationPosition>(
+              (resolve, reject) =>
+                navigator.geolocation.getCurrentPosition(
+                  resolve,
+                  () =>
+                    reject(
+                      Error(
+                        "Device location was unavailable. Allow location in the browser or choose a city or ZIP code.",
+                      ),
+                    ),
+                  { timeout: 10000, maximumAge: 300000 },
+                ),
+            );
+            const { latitude, longitude } = pos.coords;
+            await api("weather-location", {
+              ...jsonPost({
+                coordinates: {
+                  latitude: Math.round(latitude * 10) / 10,
+                  longitude: Math.round(longitude * 10) / 10,
+                },
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              }),
+              method: "PUT",
+            });
+            await refresh();
+          })
+        }
+      >
+        Use device location
+      </Button>
+      <ErrorNote message={task.error} />
+    </>
   );
 }

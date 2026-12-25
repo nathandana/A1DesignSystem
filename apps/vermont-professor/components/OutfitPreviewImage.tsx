@@ -13,17 +13,21 @@ const caption = "AI-generated outfit preview";
 export function OutfitPreviewImage({
   src,
   wornOn,
+  angle = "front",
   onUnavailable,
   controls,
 }: {
   src: string;
   wornOn?: string;
+  angle?: string;
   onUnavailable?: () => Promise<void>;
   controls?: ReactNode;
 }) {
   const description = wornOn
     ? "AI illustration of the outfit worn on " + wornOn
-    : "Full-length AI preview of you wearing this outfit";
+    : angle === "front"
+      ? "Full-length AI preview of you wearing this outfit"
+      : "Full-length " + angle + " view of you wearing this outfit";
   const zoomLabel = wornOn
     ? "Zoom outfit worn on " + wornOn
     : "Zoom outfit preview";

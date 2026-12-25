@@ -44,6 +44,10 @@ export function OutfitPreview({
   previewPending?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [angle, setAngle] = useState("front"),
+    [shown, setShown] = useState("front"),
+    [views, setViews] = useState<Record<string, string>>({}),
+    [comparisonNote, setComparisonNote] = useState("");
   const [main, setMain] = useState("");
   const [extras, setExtras] = useState<string[]>([]);
   const [job, setJob] = useState<Job | null>(null);
@@ -60,6 +64,22 @@ export function OutfitPreview({
     ? defaultPhoto.id + defaultPhoto.updated_at
     : "";
   const hasPreview = Boolean(outfit.preview_url);
+  useEffect(() => {
+    let current = true;
+    if (hasPreview && !wornOn)
+      api<{ views: Record<string, string> }>(
+        "outfit-previews?views=1&outfit=" + outfit.id,
+      )
+        .then((r) => {
+          if (current) setViews(r.views ?? {});
+        })
+        .catch((e) => {
+          if (current) setStatusError(e.message);
+        });
+    return () => {
+      current = false;
+    };
+  }, [api, outfit.id, outfit.preview_url, hasPreview, wornOn, job?.status]);
   useEffect(() => {
     if (!aiEnabled || (wornOn && !previewPending && !requestId.current)) return;
     let current = true,
@@ -114,7 +134,9 @@ export function OutfitPreview({
         }
       }
     }
-    void poll(Boolean(!wornOn && referenceVersion));
+    void poll(
+      Boolean(!wornOn && referenceVersion && !requestId.current && !hasPreview),
+    );
     return () => {
       current = false;
       clearTimeout(timer);
@@ -132,11 +154,12 @@ export function OutfitPreview({
   ]);
 
   function choose() {
+    setAngle("front");
     setMain(defaultPhoto?.id ?? "");
     setExtras([]);
     setOpen(true);
   }
-  async function requestPreview(referenceIds: string[]) {
+  async function requestPreview(referenceIds: string[], angle = "front") {
     requestId.current ??= crypto.randomUUID();
     try {
       const result = await api<{ job: Job }>(
@@ -145,6 +168,7 @@ export function OutfitPreview({
           outfit: outfit.id,
           request_id: requestId.current,
           references: referenceIds,
+          angle,
         }),
       );
       setJob(result.job);
@@ -155,7 +179,11 @@ export function OutfitPreview({
   async function generate(e: React.FormEvent) {
     e.preventDefault();
     await task.run(async () => {
-      await requestPreview([main, ...extras.filter((id) => id !== main)]);
+      await requestPreview(
+        [main, ...extras.filter((id) => id !== main)],
+        angle,
+      );
+      setShown(angle);
       setOpen(false);
     });
   }
@@ -198,7 +226,8 @@ export function OutfitPreview({
     >
       {outfit.preview_url ? (
         <OutfitPreviewImage
-          src={outfit.preview_url}
+          src={views[shown] || outfit.preview_url}
+          angle={views[shown] ? shown : "front"}
           wornOn={wornOn}
           onUnavailable={refresh}
           controls={
@@ -226,6 +255,75 @@ export function OutfitPreview({
           </Heading>
         )
       )}
+      {!wornOn && Object.keys(views).length > 0 && (
+        <Stack gap={8} className="preview-views">
+          <SelectField
+            label="Outfit view"
+            value={views[shown] ? shown : "front"}
+            onChange={(e) => setShown(e.target.value)}
+          >
+            <option value="front">Front</option>
+            {Object.keys(views).map((v) => (
+              <option key={v} value={v}>
+                {v === "comparison"
+                  ? "Additional reference comparison"
+                  : v === "back"
+                    ? "Back"
+                    : "Side"}
+              </option>
+            ))}
+          </SelectField>
+          {shown === "comparison" && views.comparison && (
+            <>
+              <figure className="catalog-figure">
+                <img
+                  src={outfit.preview_url}
+                  alt="Original front preview for comparison"
+                />
+                <figcaption>Original front preview</figcaption>
+              </figure>
+              <Paragraph size="sm">
+                Which better captures the wearer and the clothing?
+              </Paragraph>
+              <ButtonContainer>
+                {["Original references", "Additional references"].map(
+                  (choice) => (
+                    <Button
+                      key={choice}
+                      size="sm"
+                      variant="secondary"
+                      disabled={task.pending}
+                      onClick={() =>
+                        void task.run(async () => {
+                          await api(
+                            "style-studio",
+                            jsonPost({
+                              action: "likeness",
+                              id: crypto.randomUUID(),
+                              outfit: outfit.id,
+                              choice,
+                            }),
+                          );
+                          setComparisonNote(
+                            "Saved your preference for " +
+                              choice.toLowerCase() +
+                              ".",
+                          );
+                        })
+                      }
+                    >
+                      {choice}
+                    </Button>
+                  ),
+                )}
+              </ButtonContainer>
+              {comparisonNote && (
+                <Paragraph role="status">{comparisonNote}</Paragraph>
+              )}
+            </>
+          )}
+        </Stack>
+      )}
       {instructionNotice && (
         <Paragraph size="sm" role="status">
           {instructionNotice}
@@ -233,9 +331,18 @@ export function OutfitPreview({
       )}
       {(active ||
         (checking && aiEnabled && referenceVersion && !hasPreview)) && (
-        <Paragraph role="status">
-          Creating your outfit preview. You can leave this page and come back.
-        </Paragraph>
+        <div
+          className={
+            !hasPreview
+              ? "image-generating portrait-placeholder"
+              : "image-generating generation-status"
+          }
+          role="status"
+        >
+          <Paragraph as="span">
+            Creating your outfit preview. You can leave this page and come back.
+          </Paragraph>
+        </div>
       )}
       <ErrorNote
         message={
@@ -299,6 +406,22 @@ export function OutfitPreview({
         >
           <form onSubmit={generate}>
             <Stack gap={16}>
+              {hasPreview && !wornOn && (
+                <SelectField
+                  label="Generate a view"
+                  value={angle}
+                  onChange={(e) => setAngle(e.target.value)}
+                >
+                  <option value="front">Front</option>
+                  <option value="side">Side</option>
+                  <option value="back">Back</option>
+                  {references.length > 1 && (
+                    <option value="comparison">
+                      Compare additional references
+                    </option>
+                  )}
+                </SelectField>
+              )}
               <SelectField
                 label="Main reference photo"
                 required
@@ -346,7 +469,11 @@ export function OutfitPreview({
                 <Button
                   type="submit"
                   loading={task.pending}
-                  disabled={!chosen || active}
+                  disabled={
+                    !chosen ||
+                    active ||
+                    (angle === "comparison" && !extras.length)
+                  }
                 >
                   Generate preview
                 </Button>

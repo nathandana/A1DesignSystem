@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readQuiz } from "./style-quiz.ts";
 import { check, getGarments, memberFields, memberSession } from "./server.ts";
 import { suggest, weekdayFor } from "./stylist.ts";
 import { getForecast } from "./weather.ts";
@@ -74,6 +75,13 @@ export async function runDailyOutfit(db: SupabaseClient, ticket: string) {
       .single();
     check(member.error);
     const session = memberSession(db, owner, member.data!);
+    const identity = await db.auth.admin.getUserById(owner);
+    if (identity.error)
+      throw new AppError(
+        503,
+        "The stylist could not read the saved wearer profile. Try again.",
+      );
+    session.quiz = readQuiz(identity.data.user?.user_metadata?.vp_style_quiz);
     const [wardrobe, forecast] = await Promise.all([
       getGarments(session),
       getForecast(session.forecastLocation, day),

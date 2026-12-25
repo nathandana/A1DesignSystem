@@ -1,4 +1,5 @@
 "use client";
+import { catalogCategory } from "../lib/categories";
 import { useCallback, useEffect, useState } from "react";
 import {
   reviewLabels,
@@ -186,7 +187,7 @@ function WornOutfit({
               >
                 {slots.flatMap((slot) =>
                   wear.pieces
-                    .filter((p) => p.category === slot)
+                    .filter((p) => catalogCategory(p) === slot)
                     .map((piece) => {
                       const garment = data.garments.find(
                         (item) => item.id === piece.id,
