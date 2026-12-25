@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { sample } from "./verify-references.mjs";
+import { verifyMobileOutfitLayout } from "./verify-mobile-layout.mjs";
 const origin = new URL(
   process.env.VP_VERIFY_URL || "https://professor.a1design.app",
 );
@@ -151,6 +152,10 @@ try {
     const refreshPreview = group.getByRole("button", {
       name: "Refresh preview",
     });
+    const actions = page.getByRole("group", { name: "Outfit actions" });
+    const bottomNav = page.getByRole("navigation", {
+      name: "Primary navigation",
+    });
     await portrait.evaluate((img) => img.decode());
     assert.equal(await figure.locator("figcaption").count(), 0);
     await expect(group.getByRole("button")).toHaveCount(3);
@@ -198,14 +203,14 @@ try {
           Math.abs(rect.x) < 1 && Math.abs(rect.width - width) < 1,
           "Mobile portrait fills the screen",
         );
-        const header = await page
-          .locator(".a1-top-header")
-          .first()
-          .boundingBox();
         assert.ok(
-          header && Math.abs(rect.y - header.y - header.height) <= 1,
-          "Portrait starts at the header",
+          Math.abs(rect.y) <= 1,
+          "Mobile portrait starts at the top of the page",
         );
+        await verifyMobileOutfitLayout(page);
+      } else {
+        await expect(bottomNav).toHaveCount(0);
+        await expect(page.getByRole("banner")).toBeVisible();
       }
       const overflow = await page.evaluate(() =>
         document.documentElement.scrollWidth <= innerWidth + 1
@@ -224,76 +229,6 @@ try {
         [],
         "Horizontal overflow at " + width + "px: " + JSON.stringify(overflow),
       );
-      if (process.argv.includes("--sticky")) {
-        const bar = page.getByRole("group", { name: "Outfit actions" });
-        if (width <= 640) {
-          await expect(bar.getByRole("button")).toHaveCount(4);
-          const bounds = await bar.getByRole("button").evaluateAll((nodes) =>
-            nodes.map((b) => {
-              const r = b.getBoundingClientRect();
-              return { top: r.top, height: r.height, width: r.width };
-            }),
-          );
-          assert.ok(
-            bounds.every(
-              (b) =>
-                b.width >= 24 &&
-                b.height >= 24 &&
-                b.height <= 32 &&
-                Math.abs(b.top - bounds[0].top) <= 1,
-            ),
-            "One row of small actions at " +
-              width +
-              "px: " +
-              JSON.stringify(bounds),
-          );
-          const newAction = bar.getByRole("button", {
-            name: "New outfit",
-            exact: true,
-          });
-          const versionsAction = bar.getByRole("button", {
-            name: "Version history",
-            exact: true,
-          });
-          if (width === 320) {
-            await expect(newAction).toHaveClass(/a1-icon-button/);
-            await expect(versionsAction).toHaveClass(/a1-icon-button/);
-          } else if (width === 390) {
-            await expect(newAction).toHaveText("New outfit");
-            await expect(versionsAction).toHaveClass(/a1-icon-button/);
-          } else if (width >= 481) {
-            await expect(versionsAction).toHaveText("Version history");
-          }
-          const atTop = await bar.boundingBox();
-          assert.ok(atTop && Math.abs(atTop.y + atTop.height - 800) < 1);
-          await page.evaluate(() =>
-            window.scrollTo(0, document.documentElement.scrollHeight),
-          );
-          const atBottom = await bar.boundingBox();
-          assert.ok(atBottom && Math.abs(atBottom.y - atTop.y) < 1);
-          const last = await page
-            .getByRole("list", { name: "Outfit pieces" })
-            .getByRole("listitem")
-            .last()
-            .boundingBox();
-          assert.ok(
-            last && last.y + last.height <= atBottom.y + 1,
-            "All garments clear the fixed bar",
-          );
-          await bar.getByRole("button", { name: "Adjust outfit" }).click();
-          await dialog.waitFor();
-          await page.keyboard.press("Escape");
-          await bar.getByRole("button", { name: "Version history" }).click();
-          await page
-            .getByRole("dialog", { name: "Outfit version history" })
-            .waitFor();
-          await page.keyboard.press("Escape");
-          await page.evaluate(() => window.scrollTo(0, 0));
-        } else {
-          await expect(bar).toHaveCount(0);
-          await expect(adjust).toHaveCount(1);
-        }
-      }
     }
     await zoom.press("Enter");
     const viewer = page.getByRole("dialog", {
@@ -331,32 +266,40 @@ try {
     console.log(
       "Verified the edge-to-edge mobile image and all three small, working controls at the bottom right of the portrait.",
     );
-    if (process.argv.includes("--sticky")) {
-      await page.setViewportSize({ width: 320, height: 800 });
-      const mobileBar = page.getByRole("group", { name: "Outfit actions" });
-      const barAudit = await new AxeBuilder({ page })
-        .include(".a1-sticky-actions")
-        .analyze();
-      assert.deepEqual(
-        barAudit.violations.map((v) => v.id),
-        [],
-      );
-      await mobileBar.getByRole("button", { name: "Wore this" }).click();
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "Confirm wear" })
-        .click();
-      await expect(mobileBar.getByRole("button")).toHaveCount(3);
-      await expect(
-        mobileBar.getByRole("button", { name: "New outfit" }),
-      ).toHaveText("New outfit");
-      await expect(
-        mobileBar.getByRole("button", { name: "Version history" }),
-      ).toHaveClass(/a1-icon-button/);
-      console.log(
-        "Verified one row of small A1 outfit actions, responsive icon labels, safe scrolling and mobile dialogs.",
-      );
-    }
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(actions.getByRole("button")).toHaveCount(4);
+    await actions.getByRole("button", { name: "Adjust outfit" }).click();
+    await dialog.waitFor();
+    await page.keyboard.press("Escape");
+    await actions.getByRole("button", { name: "Version history" }).click();
+    await page
+      .getByRole("dialog", { name: "Outfit version history" })
+      .waitFor();
+    await page.keyboard.press("Escape");
+    const navAudit = await new AxeBuilder({ page })
+      .include(".a1-bottom-drawer")
+      .analyze();
+    assert.deepEqual(
+      navAudit.violations.map((v) => v.id),
+      [],
+    );
+    await actions.getByRole("button", { name: "Wore this" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm wear" })
+      .click();
+    await expect(
+      actions.getByRole("button", { name: "Wore this" }),
+    ).toHaveCount(0);
+    await expect(
+      actions.getByRole("button", { name: "New outfit" }),
+    ).toBeVisible();
+    await expect(
+      actions.getByRole("button", { name: "Version history" }),
+    ).toBeVisible();
+    console.log(
+      "Verified inline outfit actions and fixed mobile navigation across screen sizes.",
+    );
   }
   if (stage === "context" || stage === "all") {
     const expected = ids.map((id) =>

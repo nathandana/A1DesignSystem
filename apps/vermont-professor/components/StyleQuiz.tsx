@@ -284,7 +284,7 @@ export function StyleQuiz({
           </form>
         )}
         <ErrorNote message={task.error} />
-        <StickyActions contentWidth="md">
+        <StickyActions contentWidth="md" className="vp-quiz-actions">
           <StepTracker steps={total} currentStep={step + 1} align="center" />
           <ButtonContainer align="end">
             {step > 0 && (

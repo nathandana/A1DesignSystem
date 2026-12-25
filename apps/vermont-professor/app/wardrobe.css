@@ -85,14 +85,25 @@ body {
   font-family: var(--component-heading-font-family-heading);
   font-weight: var(--component-heading-font-weight-heading);
 }
-@media (--bp-xs) {
-  .vp-theme .a1-top-header__logo {
-    min-inline-size: 0;
-    flex-shrink: 1;
-    padding-inline-end: var(--base-spacing-4);
+@media screen and (--bp-sm-down) {
+  html.vp-theme {
+    --vp-bottom-nav-space: calc(
+      var(--component-bottom-drawer-height) + env(safe-area-inset-bottom, 0px)
+    );
+    scroll-padding-block-end: var(--vp-bottom-nav-space);
   }
-  .wordmark {
-    font-size: var(--semantic-font-size-body-md);
+  body {
+    padding-block-start: env(safe-area-inset-top, 0px);
+    padding-block-end: var(--vp-bottom-nav-space);
+  }
+  .vp-theme .vp-desktop-header {
+    display: none;
+  }
+  .vp-theme .a1-bottom-drawer {
+    min-block-size: var(--vp-bottom-nav-space);
+  }
+  .vp-theme .vp-quiz-actions {
+    inset-block-end: var(--vp-bottom-nav-space);
   }
 }
 .login-copy {
@@ -143,49 +154,6 @@ body {
 }
 .outfit-piece-label .a1-paragraph {
   line-height: var(--base-font-line-height-heading);
-}
-.outfit-mobile-actions {
-  display: none;
-}
-@media (--bp-sm-down) {
-  .outfit-inline-actions {
-    display: none;
-  }
-  .outfit-mobile-actions {
-    display: block;
-    --component-sticky-actions-padding-inline: var(--base-spacing-12);
-    --component-sticky-actions-padding-block: var(--base-spacing-8);
-  }
-  .outfit-mobile-actions .a1-button-container__inner {
-    gap: var(--base-spacing-4);
-    flex-flow: row wrap;
-    justify-content: center;
-    align-items: center;
-  }
-  .outfit-mobile-actions .a1-button-container__inner > .a1-button {
-    width: auto;
-  }
-  .outfit-mobile-actions .a1-icon-button {
-    display: none;
-  }
-  @container a1-button-container (max-width: 28.5rem) {
-    [data-action-count="4"] .version-history-text {
-      display: none;
-    }
-    [data-action-count="4"] .version-history-icon {
-      display: inline-flex;
-    }
-  }
-  @container a1-button-container (max-width: 21rem) {
-    [data-action-count="4"] .new-outfit-text,
-    [data-action-count="3"] .version-history-text {
-      display: none;
-    }
-    [data-action-count="4"] .new-outfit-icon,
-    [data-action-count="3"] .version-history-icon {
-      display: inline-flex;
-    }
-  }
 }
 .version-list {
   padding: 0;

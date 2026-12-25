@@ -8,16 +8,15 @@ import {
   ErrorNote,
   Grid,
   Heading,
-  IconButton,
   Link,
   Paragraph,
   Section,
   Stack,
   TextField,
-  TopHeader,
   useAction,
   type Api,
 } from "./ui";
+import { accountUrl, AppNavigation } from "./AppNavigation";
 import { ReportForm, Reports } from "./Reports";
 import { Today } from "./Today";
 import { FitCheck } from "./FitCheck";
@@ -44,7 +43,6 @@ type Props = {
   garmentId?: string;
   config: { url: string; key: string };
 };
-const account = "https://a1design.app/account";
 export function DressingRoom({ section, config, garmentId }: Props) {
   const [client] = useState(() =>
     config.url && config.key ? createClient(config.url, config.key) : null,
@@ -195,92 +193,13 @@ export function DressingRoom({ section, config, garmentId }: Props) {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <TopHeader
+      <AppNavigation
         key={session?.user.id ?? "signed-out"}
-        logoText={<span className="wordmark">Vermont Professor</span>}
-        navIconPosition={session && data ? "start" : "hidden"}
-        navItems={
-          session && data
-            ? [
-                {
-                  id: "today",
-                  label: "Today",
-                  href: "/",
-                  active: section === "today",
-                },
-                {
-                  id: "wardrobe",
-                  label: "Wardrobe",
-                  href: "/wardrobe",
-                  active: section === "wardrobe",
-                },
-                {
-                  id: "history",
-                  label: "History",
-                  href: "/history",
-                  active: section === "history",
-                },
-                {
-                  id: "planner",
-                  label: "Planner",
-                  href: "/planner",
-                  active: section === "planner",
-                },
-                {
-                  id: "fit-check",
-                  label: "Fit check",
-                  href: "/fit-check",
-                  active: section === "fit-check",
-                },
-                {
-                  id: "wishlist",
-                  label: "Wishlist",
-                  href: "/wishlist",
-                  active: section === "wishlist",
-                },
-                {
-                  id: "shopping",
-                  label: "Shopping",
-                  href: "/shopping",
-                  active: section === "shopping",
-                },
-              ]
-            : []
-        }
-        actions={
-          session
-            ? [
-                {
-                  id: "settings",
-                  icon: "settings",
-                  label: "Settings menu",
-                  active: section === "settings",
-                  items: [
-                    { label: "Settings", href: "/settings" },
-                    { label: "My reports", href: "/reports" },
-                    { label: "Sign out", onClick: signOut },
-                  ],
-                },
-              ]
-            : []
-        }
-        endContent={
-          session ? (
-            <IconButton
-              size="sm"
-              variant="secondary"
-              icon="edit"
-              label="Report"
-              title="Report a bug or request a feature"
-              aria-haspopup="dialog"
-              onClick={() => setReportOpen(true)}
-            />
-          ) : (
-            <Link size="sm" href={account}>
-              A1 account
-            </Link>
-          )
-        }
+        section={section}
+        signedIn={Boolean(session)}
+        hasWorkspace={Boolean(session && data)}
+        openReport={() => setReportOpen(true)}
+        signOut={signOut}
       />
       {session && reportOpen && (
         <ReportForm
@@ -370,7 +289,7 @@ export function DressingRoom({ section, config, garmentId }: Props) {
                   <Link href="/onboarding">
                     Take the style quiz and create an account
                   </Link>
-                  <Link size="sm" href={account}>
+                  <Link size="sm" href={accountUrl}>
                     Forgot your password?
                   </Link>
                 </Stack>

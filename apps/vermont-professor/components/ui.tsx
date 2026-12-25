@@ -39,6 +39,8 @@ export {
 } from "@gtivr4/a1-design-system-react/components/message/Message.jsx";
 export { Paragraph } from "@gtivr4/a1-design-system-react/components/paragraph/Paragraph.jsx";
 export { Section } from "@gtivr4/a1-design-system-react/components/section/Section.jsx";
+export { BottomDrawer } from "@gtivr4/a1-design-system-react/components/bottom-drawer/BottomDrawer.jsx";
+export { Menu, MenuItem, MenuSection } from "@gtivr4/a1-design-system-react/components/menu/Menu.jsx";
 export { TopHeader } from "@gtivr4/a1-design-system-react/components/top-header/TopHeader.jsx";
 
 export type Api = <T>(path: string, options?: RequestInit) => Promise<T>;

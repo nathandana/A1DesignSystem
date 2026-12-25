@@ -85,20 +85,13 @@ try {
     name: "New report",
     exact: true,
   });
-  for (const trigger of [report, newReport]) {
-    await expect(trigger).toHaveClass(/\ba1-icon-button\b/);
-    await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
-    const glyphFits = await trigger
-      .locator('.a1-icon[aria-hidden="true"]')
-      .evaluate(async (icon) => {
-        await document.fonts.ready;
-        const range = document.createRange();
-        range.selectNodeContents(icon);
-        const width = range.getBoundingClientRect().width;
-        return width > 0 && width <= icon.clientWidth + 1;
-      });
-    assert.ok(glyphFits, "The report action displays a single icon glyph");
-  }
+  await expect(newReport).toBeVisible();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  const moreMenu = page.getByRole("dialog", { name: "More" });
+  await expect(
+    moreMenu.getByRole("link", { name: "My reports" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(report).toHaveAttribute("aria-haspopup", "dialog");
   await report.click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Feature request", { exact: true }).click();
@@ -118,14 +111,27 @@ try {
   await dialog.getByRole("link", { name: "View my reports" }).click();
   await page.getByRole("heading", { name: "Shoe care" }).waitFor();
   await page.setViewportSize({ width: 1365, height: 860 });
-  await expect(report).toBeVisible();
+  for (const trigger of [report, newReport]) {
+    await expect(trigger).toHaveClass(/\ba1-icon-button\b/);
+    await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    const glyphFits = await trigger
+      .locator('.a1-icon[aria-hidden="true"]')
+      .evaluate(async (icon) => {
+        await document.fonts.ready;
+        const range = document.createRange();
+        range.selectNodeContents(icon);
+        const width = range.getBoundingClientRect().width;
+        return width > 0 && width <= icon.clientWidth + 1;
+      });
+    assert.ok(glyphFits, "The report action displays a single icon glyph");
+  }
   await newReport.press("Enter");
   await expect(dialog.getByLabel("Title", { exact: false })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   assert.equal((await (await api(own.token)).json()).reports.length, 2);
   console.log(
-    "Verified mobile and desktop header reporting, bug and feature creation, repeat submission, accessible form, persistent report list, and account isolation.",
+    "Verified mobile and desktop reporting, bug and feature creation, repeat submission, accessible form, persistent report list, and account isolation.",
   );
 } finally {
   await browser.close();

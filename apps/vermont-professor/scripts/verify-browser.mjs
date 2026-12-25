@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { verifyMobileOutfitLayout } from "./verify-mobile-layout.mjs";
 
 export async function verifyBrowser(origin, account) {
   const artifacts = process.env.VP_ARTIFACT_DIR || "test-results";
@@ -18,6 +19,11 @@ export async function verifyBrowser(origin, account) {
   const page = await context.newPage();
   const settingsMenu = page.getByRole("button", { name: "Settings menu" });
   const accountMenu = page.getByRole("dialog", { name: "Settings menu" });
+  const bottomNav = page.getByRole("navigation", {
+    name: "Primary navigation",
+  });
+  const more = bottomNav.getByRole("button", { name: "More" });
+  const moreMenu = page.getByRole("dialog", { name: "More" });
   const exceptions = [];
   const findings = [];
   page.on("pageerror", (e) => exceptions.push(e.message));
@@ -67,6 +73,10 @@ export async function verifyBrowser(origin, account) {
     await page.setViewportSize({ width: 1365, height: 860 });
     await capture("login-desktop");
     await page.setViewportSize({ width: 390, height: 844 });
+    await expect(
+      bottomNav.getByRole("link", { name: "A1 account" }),
+    ).toBeVisible();
+    await expect(more).toHaveCount(0);
     await capture("login-mobile");
     await page.getByLabel("Email address").fill(account.email);
     await page.getByLabel("Password", { exact: false }).fill(account.password);
@@ -74,18 +84,28 @@ export async function verifyBrowser(origin, account) {
     await page
       .getByRole("heading", { name: /^Today’s outfit for /, level: 1 })
       .waitFor();
+    await page.setViewportSize({ width: 320, height: 480 });
+    await verifyMobileOutfitLayout(page);
+    await page.setViewportSize({ width: 390, height: 844 });
     await capture("today-mobile");
-    await settingsMenu.click();
-    await accountMenu
-      .getByRole("link", { name: "Settings", exact: true })
-      .waitFor();
-    assert.ok(
-      await accountMenu.getByRole("button", { name: "Sign out" }).isVisible(),
-    );
+    await more.press("Enter");
+    for (const name of [
+      "Fit check",
+      "Wishlist",
+      "Shopping",
+      "Settings",
+      "My reports",
+    ])
+      await expect(
+        moreMenu.getByRole("link", { name, exact: true }),
+      ).toBeVisible();
+    await expect(
+      moreMenu.getByRole("button", { name: "Sign out" }),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
-    await accountMenu.waitFor({ state: "hidden" });
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await page.getByRole("link", { name: "Wishlist", exact: true }).click();
+    await expect(more).toBeFocused();
+    await more.click();
+    await moreMenu.getByRole("link", { name: "Wishlist", exact: true }).click();
     await page.getByRole("heading", { name: "Wishlist", level: 1 }).waitFor();
     await page
       .getByRole("heading", { name: "Your wishlist is empty" })
@@ -128,8 +148,11 @@ export async function verifyBrowser(origin, account) {
       );
     }
     await capture("wishlist-mobile");
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await page.getByRole("link", { name: "Shopping", exact: true }).click();
+    await more.click();
+    await expect(
+      moreMenu.getByRole("link", { name: "Wishlist" }),
+    ).toHaveAttribute("aria-current", "page");
+    await moreMenu.getByRole("link", { name: "Shopping", exact: true }).click();
     await page.getByRole("heading", { name: "Shopping", level: 1 }).waitFor();
     await page
       .getByRole("heading", { name: "Your shopping list is empty" })
@@ -241,8 +264,9 @@ export async function verifyBrowser(origin, account) {
         await zoom.evaluate((button) => button === document.activeElement),
       );
     }
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await page.getByRole("link", { name: "Wardrobe", exact: true }).click();
+    await bottomNav
+      .getByRole("link", { name: "Wardrobe", exact: true })
+      .click();
     await page
       .getByRole("heading", { name: "Wardrobe", exact: true })
       .waitFor();
@@ -344,6 +368,8 @@ export async function verifyBrowser(origin, account) {
     assert.doesNotMatch(await cardigan.innerText(), /\/5/);
     await page.getByLabel("Search wardrobe").fill("");
     await page.setViewportSize({ width: 820, height: 1050 });
+    await expect(bottomNav).toHaveCount(0);
+    await expect(page.getByRole("banner")).toBeVisible();
     await capture("wardrobe-tablet");
     await page.setViewportSize({ width: 1365, height: 860 });
     await capture("wardrobe-desktop");

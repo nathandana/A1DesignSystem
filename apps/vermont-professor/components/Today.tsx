@@ -22,12 +22,10 @@ import {
   ErrorNote,
   Grid,
   Heading,
-  IconButton,
   Link,
   MessageBadge,
   Paragraph,
   Stack,
-  StickyActions,
   Swatch,
   TextareaField,
   jsonPost,
@@ -163,79 +161,6 @@ export function Today(props: Props) {
         !(category === "layer" && garment.category === "outerwear"))
     );
   });
-  function outfitActions(compact = false) {
-    const size = compact ? "sm" : undefined;
-    const openVersions = () => setDialog("versions");
-    return (
-      <>
-        {!logged && (
-          <Button
-            size={size}
-            disabled={invalid || fresh.pending}
-            onClick={() => setDialog("wear")}
-          >
-            Wore this
-          </Button>
-        )}
-        <Button
-          size={size}
-          variant="secondary"
-          disabled={fresh.pending}
-          onClick={() => setDialog(data.aiEnabled ? "adjust" : "swap")}
-        >
-          {data.aiEnabled ? "Adjust outfit" : "Swap pieces"}
-        </Button>
-        {data.aiEnabled && (
-          <>
-            <Button
-              size={size}
-              className="new-outfit-text"
-              variant="secondary"
-              loading={fresh.pending}
-              onClick={newOutfit}
-            >
-              New outfit
-            </Button>
-            {compact && (
-              <IconButton
-                className="new-outfit-icon"
-                size="sm"
-                variant="secondary"
-                icon={fresh.pending ? "hourglass_empty" : "add"}
-                label="New outfit"
-                title="New outfit"
-                disabled={fresh.pending}
-                aria-busy={fresh.pending || undefined}
-                onClick={newOutfit}
-              />
-            )}
-          </>
-        )}
-        <Button
-          size={size}
-          className="version-history-text"
-          variant="secondary"
-          disabled={fresh.pending}
-          onClick={openVersions}
-        >
-          Version history
-        </Button>
-        {compact && (
-          <IconButton
-            className="version-history-icon"
-            size="sm"
-            variant="secondary"
-            icon="history"
-            label="Version history"
-            title="Version history"
-            aria-haspopup="dialog"
-            disabled={fresh.pending}
-            onClick={openVersions}
-          />
-        )}
-      </>
-    );
-  }
   const day = localDay();
   const headline = (
     <Stack as="hgroup" gap={4}>
@@ -356,8 +281,39 @@ export function Today(props: Props) {
                   : "A piece has changed. Swap it before logging this outfit."}
               </Paragraph>
             )}
-            <ButtonContainer className="outfit-inline-actions">
-              {outfitActions()}
+            <ButtonContainer role="group" aria-label="Outfit actions">
+              {!logged && (
+                <Button
+                  disabled={invalid || fresh.pending}
+                  onClick={() => setDialog("wear")}
+                >
+                  Wore this
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                disabled={fresh.pending}
+                onClick={() => setDialog(data.aiEnabled ? "adjust" : "swap")}
+              >
+                {data.aiEnabled ? "Adjust outfit" : "Swap pieces"}
+              </Button>
+              {data.aiEnabled && (
+                <Button
+                  variant="secondary"
+                  loading={fresh.pending}
+                  onClick={newOutfit}
+                >
+                  New outfit
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                aria-haspopup="dialog"
+                disabled={fresh.pending}
+                onClick={() => setDialog("versions")}
+              >
+                Version history
+              </Button>
             </ButtonContainer>
             {restored &&
               restored.id === (outfit.adjustment_version ?? outfit.id) && (
@@ -405,22 +361,6 @@ export function Today(props: Props) {
           occasion={outfit?.occasion ?? ""}
           close={() => setDialog(null)}
         />
-      )}
-      {outfit && (
-        <div className="outfit-mobile-actions">
-          <StickyActions
-            contentWidth="2xl"
-            role="group"
-            aria-label="Outfit actions"
-          >
-            <ButtonContainer
-              align="center"
-              data-action-count={2 + Number(!logged) + Number(data.aiEnabled)}
-            >
-              {outfitActions(true)}
-            </ButtonContainer>
-          </StickyActions>
-        </div>
       )}
       {(!outfit || data.forecast) && (
         <WardrobeGaps {...props} missing={missing} />
