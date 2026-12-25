@@ -27,6 +27,7 @@ export default async function Page({
       section !== "planner" &&
       section !== "fit-check" &&
       section !== "onboarding" &&
+      section !== "reports" &&
       section !== "settings")
   )
     notFound();

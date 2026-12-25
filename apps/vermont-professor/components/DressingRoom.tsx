@@ -17,6 +17,7 @@ import {
   useAction,
   type Api,
 } from "./ui";
+import { ReportForm, Reports } from "./Reports";
 import { Today } from "./Today";
 import { FitCheck } from "./FitCheck";
 import { Planner } from "./Planner";
@@ -37,6 +38,7 @@ type Props = {
     | "onboarding"
     | "planner"
     | "fit-check"
+    | "reports"
     | "settings";
   garmentId?: string;
   config: { url: string; key: string };
@@ -53,6 +55,8 @@ export function DressingRoom({ section, config, garmentId }: Props) {
   const sequence = useRef(0);
   const uid = useRef<string | undefined>(undefined);
   const action = useAction();
+  const [reportOpen, setReportOpen] = useState(false),
+    [reportRevision, setReportRevision] = useState(0);
   useEffect(() => {
     if (!client) {
       setReady(true);
@@ -252,6 +256,7 @@ export function DressingRoom({ section, config, garmentId }: Props) {
                   active: section === "settings",
                   items: [
                     { label: "Settings", href: "/settings" },
+                    { label: "My reports", href: "/reports" },
                     { label: "Sign out", onClick: signOut },
                   ],
                 },
@@ -259,13 +264,31 @@ export function DressingRoom({ section, config, garmentId }: Props) {
             : []
         }
         endContent={
-          !session && (
+          session ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="flag"
+              onClick={() => setReportOpen(true)}
+              aria-haspopup="dialog"
+            >
+              Report
+            </Button>
+          ) : (
             <Link size="sm" href={account}>
               A1 account
             </Link>
           )
         }
       />
+      {session && reportOpen && (
+        <ReportForm
+          key={session.user.id}
+          api={api}
+          close={() => setReportOpen(false)}
+          onSaved={() => setReportRevision((n) => n + 1)}
+        />
+      )}
       <Section
         as="main"
         id="main"
@@ -381,6 +404,12 @@ export function DressingRoom({ section, config, garmentId }: Props) {
               </Stack>
             ) : section === "today" ? (
               <Today data={data} api={api} refresh={refresh} />
+            ) : section === "reports" ? (
+              <Reports
+                api={api}
+                revision={reportRevision}
+                open={() => setReportOpen(true)}
+              />
             ) : section === "history" ? (
               <History refresh={refresh} data={data} api={api} />
             ) : section === "planner" ? (

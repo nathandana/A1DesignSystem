@@ -636,6 +636,10 @@ html.vp-theme {
   width: 100%;
   margin: 0;
 }
+.report-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .gallery-current {
   width: 100%;
   background: var(--semantic-color-surface-panel);

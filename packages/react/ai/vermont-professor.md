@@ -113,3 +113,7 @@ npm run backup -- restore /private/path/new-backup
 Restore into an empty wardrobe for the original A1 identity after applying all migrations. The restore verifies ownership and photo checksums and restores relational data in one transaction. The live verification script checks this round trip using a temporary account, including a byte comparison of the restored photo.
 
 The archive also includes garment galleries, private category and planning records, history and wishlist imports, extra preview views and the account style quiz. Run `scripts/verify-roadmap.mjs` against a draft with `VP_VERIFY_URL` to exercise guest sign-up, account isolation and the garment workflow. Its `--ai` and `--views` options exercise the live providers with a disposable account.
+
+## Member reports
+
+The header’s Report button accepts a bug or feature request with the current page. My reports is available from the dialog and Settings menu. Migration 016 stores submissions under the enrolled member and protects triage and release status from client writes. The local report monitor takes its authorized member from the private VP_REPORT_OWNER setting. It claims open reports, runs the coding agent in a dedicated checkout, runs tests, verifies the Netlify draft, pushes the release branch and promotes the verified site. The report displays the release result. The LaunchAgent checks every five minutes when the signed-in Mac is awake. Check the queue without claiming a report with `node --env-file=.env.local scripts/report-monitor.mjs --check`.
