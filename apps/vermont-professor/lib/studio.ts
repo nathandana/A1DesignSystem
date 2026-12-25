@@ -67,13 +67,19 @@ const schemas = {
     advice: str,
   },
   fit: { works: str, adjustment: str, swapId: str, uncertainty: str },
-  plan: {
+  plan: (availableCount: number) => ({
     day: str,
     occasion: str,
-    ids: strings,
+    ids: {
+      type: "array",
+      maxItems: availableCount,
+      items: availableCount
+        ? { type: "integer", minimum: 1, maximum: availableCount }
+        : { type: "integer" },
+    },
     additions: strings,
     reason: str,
-  },
+  }),
   shopping_preferences: {
     condition: str,
     minPrice: str,
@@ -88,10 +94,15 @@ const directions = {
   evaluate:
     "Evaluate a garment for a potential purchase using the photo, any label, the wearer's stated details and buying preferences. Identify visible design, brand, size only when legible, observable condition, and what remains uncertain. Explain fit or measurements to check, wardrobe compatibility and whether it is worth considering at the known price. Do not invent market prices or details. Give a short note, fit advice and purchase advice. Use only supplied garment categories.",
   fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. Only suggest a swap from the available wardrobe and return its exact ID, otherwise an empty string. Use saved corrections.",
-  plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. List the exact available owned garment IDs in wearing order, including relevant basics and layers. Put missing or optional generic pieces in additions. Never invent owned IDs. Return a concise occasion and reason.",
+  plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. Choose owned pieces by their numbered IDs in the supplied wardrobe. List each chosen number once in wearing order, including relevant basics and layers. Use an empty list if no owned pieces fit. Put missing or optional pieces in additions by name. Return a concise occasion and reason, using garment names in the explanation.",
   shopping_preferences:
     "Translate the wearer’s description into editable buying preferences. Prices are nonnegative USD amounts or empty. Use only brands and stores the wearer names. Condition must be Used, New, Either, or Prefer used. Leave unknowns open.",
 };
+function isAvailableWardrobePiece(garment: Garment) {
+  return (
+    garment.available && (garment.catalog_state ?? "wardrobe") === "wardrobe"
+  );
+}
 export async function studioAdvice(
   session: Session,
   mode: keyof typeof schemas,
@@ -99,7 +110,9 @@ export async function studioAdvice(
   garments: Garment[],
   context: Record<string, unknown>,
   photo?: Blob,
+  requestAdvice = styleModel,
 ) {
+  const available = garments.filter(isAvailableWardrobePiece);
   const input: {
     type: string;
     text?: string;
@@ -114,18 +127,16 @@ export async function studioAdvice(
         profile: session.profile,
         learned: session.learnedStyle,
         ...context,
-        wardrobe: garments
-          .filter((g) => g.available)
-          .map((g) => ({
-            id: g.id,
-            name: g.name,
-            category: g.category,
-            customCategory: g.source_details?.collection?.name,
-            brand: g.brand,
-            color: g.color,
-            rating: g.rating,
-            ...garmentDetails(g),
-          })),
+        wardrobe: available.map((g, index) => ({
+          id: mode === "plan" ? index + 1 : g.id,
+          name: g.name,
+          category: g.category,
+          customCategory: g.source_details?.collection?.name,
+          brand: g.brand,
+          color: g.color,
+          rating: g.rating,
+          ...garmentDetails(g),
+        })),
       }),
     },
   ];
@@ -140,8 +151,9 @@ export async function studioAdvice(
       detail: "low",
     });
   }
-  const properties = schemas[mode];
-  const result = await styleModel(
+  const properties =
+    mode === "plan" ? schemas.plan(available.length) : schemas[mode];
+  const result = await requestAdvice(
     session,
     {
       model: process.env.VP_TEXT_MODEL || "gpt-4.1-mini",
@@ -178,7 +190,15 @@ export async function studioAdvice(
       "incomplete_advice",
     );
   try {
-    return JSON.parse(text);
+    const row = JSON.parse(text);
+    if (mode === "plan") {
+      row.ids = row.ids
+        .filter(
+          (n: number) => Number.isInteger(n) && n >= 1 && n <= available.length,
+        )
+        .map((n: number) => available[n - 1].id);
+    }
+    return row;
   } catch {
     throw new AppError(
       502,
@@ -209,10 +229,10 @@ export function planFields(
   const day = dateField(row.day);
   if (day < today)
     throw new AppError(400, "Choose today or a future date for the plan.");
-  if (
-    !Array.isArray(row.ids) ||
-    row.ids.some((id) => !garments.some((g) => g.available && g.id === id))
-  )
+  const availableIds = new Set(
+    garments.filter(isAvailableWardrobePiece).map((g) => g.id),
+  );
+  if (!Array.isArray(row.ids) || row.ids.some((id) => !availableIds.has(id)))
     throw new AppError(
       409,
       "The planner selected a garment outside your available wardrobe. Generate the plan again.",
