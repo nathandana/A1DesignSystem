@@ -49,6 +49,7 @@ The checkboxes track shipped behavior and remaining work. The delivery plan expl
 ## Phase 4 — Shopping and thrifting
 
 - [x] **Shopping preferences.** Add Settings for used versus new, price range, preferred brands and preferred stores. Let the AI help the wearer work out those preferences, and save them. Apply them to live Wishlist searches.
+- [x] **Sizing and upgrades.** Save regional clothing and shoe sizes, body measurements and fit preferences in Settings. Use them in Shopping and photo evaluations. Tag an owned garment as an upgrade candidate to track a preferred replacement with a link to the original.
 - [x] **Store search.** Compare linked product listings from the wearer's selected stores. Settings offers Poshmark, eBay and Depop for resale, Amazon for new items and custom stores. Searches respect the selected condition, brands and price range.
 - [x] **Photo shopping evaluator.** Photograph the item or label, review visible brand, size, condition, fit and purchase advice, and save the reviewed garment and photo to Wardrobe.
 - [ ] **External thrift lookup.** Let the wearer photograph an item in a store, including its label. Look up identifying details, help assess the brand, size and visible condition, and advise whether it is worth buying at the asking price for their style and wardrobe. Ask for details the photo or listing cannot establish.

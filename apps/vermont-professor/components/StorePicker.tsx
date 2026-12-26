@@ -1,6 +1,9 @@
 "use client";
 import {
   selectedStores,
+  isOnline,
+  isPhysical,
+  type StoreChannel,
   suggestedStores,
   type BuyingPreferences,
   type ShoppingStore,
@@ -35,7 +38,15 @@ export function StorePicker({
     change({
       ...value,
       custom: value.custom.map((store, i) =>
-        i === index ? { ...store, ...patch } : store,
+        i === index
+          ? {
+              ...store,
+              ...(Object.keys(patch).some((k) =>
+                ["name", "domain", "channel"].includes(k),
+              ) && { checked: false, catalogSearch: undefined }),
+              ...patch,
+            }
+          : store,
       ),
     });
   }
@@ -74,6 +85,17 @@ export function StorePicker({
           role="group"
           aria-label={"Custom store " + (i + 1)}
         >
+          <SelectField
+            label="Store type"
+            value={store.channel ?? "online"}
+            onChange={(e) =>
+              edit(i, { channel: e.target.value as StoreChannel })
+            }
+          >
+            <option value="online">Online</option>
+            <option value="physical">Brick-and-mortar</option>
+            <option value="both">Online and in-store</option>
+          </SelectField>
           <FieldRow>
             <TextField
               label="Store name"
@@ -81,14 +103,33 @@ export function StorePicker({
               maxLength={100}
               onChange={(e) => edit(i, { name: e.target.value })}
             />
-            <TextField
-              label="Website domain (optional)"
-              hint="Use the store’s domain to see its listings in Wishlist."
-              value={store.domain}
-              maxLength={255}
-              onChange={(e) => edit(i, { domain: e.target.value })}
-            />
+            {isOnline(store) && (
+              <TextField
+                label="Website domain (optional)"
+                hint="The app checks for an online catalog when you save."
+                value={store.domain}
+                maxLength={255}
+                onChange={(e) => edit(i, { domain: e.target.value })}
+              />
+            )}
+            {isPhysical(store) && (
+              <TextField
+                label="Store location (optional)"
+                value={store.location ?? ""}
+                maxLength={200}
+                onChange={(e) => edit(i, { location: e.target.value })}
+              />
+            )}
           </FieldRow>
+          {isOnline(store) && store.checked && (
+            <small>
+              {store.catalogSearch
+                ? "Store catalog search available"
+                : store.domain
+                  ? "Website listing search available"
+                  : "Website unconfirmed"}
+            </small>
+          )}
           <SelectField
             label="What this store sells"
             value={store.kind}

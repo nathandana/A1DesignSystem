@@ -39,7 +39,7 @@ function Lists({
     [notice, setNotice] = useState(""),
     [editing, setEditing] = useState<Garment | null | undefined>(),
     [assistant, setAssistant] = useState<ShoppingMode | null>(null),
-    [searching, setSearching] = useState<Garment | null>(null);
+    [searching, setSearching] = useState<Garment | "general" | null>(null);
   const task = useAction();
   const reload = useCallback(async () => {
     setPage(await api<ListPage>("catalog-items?list=" + list));
@@ -70,6 +70,13 @@ function Lists({
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
         <Heading as="h1">{wish ? "Wishlist" : "Shopping"}</Heading>
         <ButtonContainer>
+          <Button
+            variant="secondary"
+            aria-haspopup="dialog"
+            onClick={() => setSearching("general")}
+          >
+            Search all stores
+          </Button>
           {!wish && data.aiEnabled && (
             <Button
               aria-haspopup="dialog"
@@ -134,7 +141,7 @@ function Lists({
           const idx = g.source_details?.sheet_index,
             tags = garmentDetails(g).tags;
           return (
-            <Card key={g.id} role="listitem">
+            <Card id={"item-" + g.id} key={g.id} role="listitem">
               <Stack gap={12} className="tile-content">
                 <Stack
                   direction="row"
@@ -180,6 +187,20 @@ function Lists({
                     </Heading>
                   </Stack>
                 </Stack>
+                {g.source_details?.upgrade_for && (
+                  <Paragraph size="sm">
+                    Upgrade for{" "}
+                    {data.garments.some(
+                      (v) => v.id === g.source_details?.upgrade_for,
+                    ) ? (
+                      <Link href={"/wardrobe/" + g.source_details.upgrade_for}>
+                        {g.source_details.original_name || g.name}
+                      </Link>
+                    ) : (
+                      g.source_details.original_name || g.name
+                    )}
+                  </Paragraph>
+                )}
                 <DefinitionList
                   size="sm"
                   items={[
@@ -191,6 +212,8 @@ function Lists({
                     ],
                     ["Color", g.color],
                     ["Tags", tags.join(", ")],
+                    ["What you like", g.source_details?.upgrade_likes],
+                    ["What to improve", g.source_details?.upgrade_improve],
                   ]
                     .filter(([, v]) => v)
                     .map(([label, value]) => ({
@@ -279,8 +302,8 @@ function Lists({
       </Grid>
       {searching && (
         <WishlistSearch
-          key={searching.id}
-          item={searching}
+          key={searching === "general" ? "general" : searching.id}
+          item={searching === "general" ? undefined : searching}
           api={api}
           aiEnabled={data.aiEnabled}
           close={() => setSearching(null)}

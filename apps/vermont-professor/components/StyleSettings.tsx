@@ -199,7 +199,8 @@ export function StyleSettings({
       >
         <Heading as="h2">Shopping preferences</Heading>
         <TextareaField
-          label="Describe how you like to shop"
+          label="Shopping request"
+          hint="For example, add my local Goodwill for vintage and remove Amazon."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={1200}
@@ -218,20 +219,28 @@ export function StyleSettings({
               const form = new FormData();
               form.set("mode", "shopping_preferences");
               form.set("prompt", description);
+              form.set(
+                "preferences",
+                JSON.stringify({
+                  ...prefs,
+                  stores: [
+                    ...stores.presets,
+                    ...stores.custom.map((s) => s.name),
+                  ],
+                  customStores: stores.custom,
+                }),
+              );
               const proposal = await api<Buying>("style-studio", {
                 method: "POST",
                 body: form,
               });
               setPrefs(proposal);
-              if (proposal.stores.length)
-                setStores(
-                  storeDrafts({ ...proposal, customStores: stores.custom }),
-                );
+              setStores(storeDrafts(proposal));
               setNotice("Review the suggested preferences before saving.");
             })
           }
         >
-          Suggest preferences
+          Apply shopping request
         </Button>
         <SelectField
           label="Preferred condition"
@@ -267,7 +276,7 @@ export function StyleSettings({
           disabled={!buyingReady}
           onClick={() =>
             void task.run(async () => {
-              const saved = await api<Buying>(
+              const saved = await api<Buying & { lookupMessage?: string }>(
                 "style-studio",
                 jsonPost({
                   action: "shopping",
@@ -284,7 +293,7 @@ export function StyleSettings({
               );
               setPrefs(saved);
               setStores(storeDrafts(saved));
-              setNotice("Shopping preferences saved.");
+              setNotice(saved.lookupMessage || "Shopping preferences saved.");
             })
           }
         >

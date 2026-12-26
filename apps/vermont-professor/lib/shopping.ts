@@ -73,6 +73,7 @@ export async function shoppingAdvice(
   },
   buyingPreferences?: unknown,
   requestAdvice?: typeof styleModel,
+  wearerSizing?: ReturnType<typeof import("./sizing.ts").fitContext>,
 ): Promise<ShoppingAdvice> {
   const review = mode === "wardrobe_review";
   const prompt = field(
@@ -107,6 +108,7 @@ export async function shoppingAdvice(
     {
       previous,
       buyingPreferences,
+      wearerSizing,
       wishlist: wishlist.map((g) => g.name),
     },
     undefined,

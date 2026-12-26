@@ -3,12 +3,16 @@ import { useEffect, useState } from "react";
 import {
   defaultBuying,
   initialStoreKind,
+  isOnline,
+  isPhysical,
+  mapLink,
   selectedStores,
   storeSearchLink,
   storesForKind,
   type BuyingPreferences,
   type StoreKind,
 } from "../lib/store-preferences";
+import { emptySizing, searchSizing, type Sizing } from "../lib/sizing";
 import type { Listing } from "../lib/store-search";
 import type { Garment } from "../lib/wardrobe";
 import {
@@ -19,6 +23,7 @@ import {
   Link,
   Paragraph,
   SelectField,
+  Switch,
   Stack,
   TextField,
   jsonPost,
@@ -37,14 +42,17 @@ export function WishlistSearch({
   aiEnabled,
   close,
 }: {
-  item: Garment;
+  item?: Garment;
   api: Api;
   aiEnabled: boolean;
   close: () => void;
 }) {
   const [prefs, setPrefs] = useState<BuyingPreferences | null>(null);
+  const [sizing, setSizing] = useState<Sizing>(emptySizing),
+    [useSizes, setUseSizes] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState(() => {
+    if (!item) return "";
     const name = item.name.toLowerCase();
     const size =
       item.source_details?.size_override || item.source_details?.size;
@@ -63,12 +71,16 @@ export function WishlistSearch({
   const task = useAction();
   useEffect(() => {
     let active = true;
-    api<BuyingPreferences | null>("style-studio?collection=shopping")
-      .then((saved) => {
+    Promise.all([
+      api<BuyingPreferences | null>("style-studio?collection=shopping"),
+      api<Sizing>("sizing"),
+    ])
+      .then(([saved, profile]) => {
         if (!active) return;
         const initial = saved ?? defaultBuying;
         setPrefs(initial);
-        setKind(initialStoreKind(initial.condition, item.name));
+        setSizing(profile);
+        setKind(initialStoreKind(initial.condition, item?.name ?? ""));
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -76,9 +88,17 @@ export function WishlistSearch({
     return () => {
       active = false;
     };
-  }, [api, item.name]);
-  const stores = prefs ? storesForKind(selectedStores(prefs), kind) : [];
+  }, [api, item?.name]);
+  const eligible = prefs ? storesForKind(selectedStores(prefs), kind) : [];
+  const stores = eligible.filter(isOnline),
+    local = eligible.filter(isPhysical);
   const activeStores = store ? stores.filter((s) => s.name === store) : stores;
+  const sizes = searchSizing(
+    sizing,
+    query,
+    item?.category,
+    item?.source_details?.size_override || item?.source_details?.size,
+  );
   const canFind =
     aiEnabled && activeStores.some((s) => s.domain) && Boolean(query.trim());
   return (
@@ -103,7 +123,13 @@ export function WishlistSearch({
                 void task.run(async () => {
                   const result = await api<{ listings: Listing[] }>(
                     "store-search",
-                    jsonPost({ id: item.id, query: query.trim(), kind, store }),
+                    jsonPost({
+                      id: item?.id,
+                      query: query.trim(),
+                      kind,
+                      useSizes,
+                      store,
+                    }),
                   );
                   setMatches(result.listings);
                 });
@@ -112,6 +138,7 @@ export function WishlistSearch({
               <Stack gap={12}>
                 <TextField
                   label="Search for"
+                  hint="For example, find me green corduroy blazers or Levi’s 501 lightwash jeans."
                   value={query}
                   maxLength={240}
                   disabled={task.pending}
@@ -120,6 +147,19 @@ export function WishlistSearch({
                     setMatches(null);
                   }}
                 />
+                {!!sizes.length && (
+                  <Stack gap={4}>
+                    <Switch
+                      label="Use my saved sizes"
+                      checked={useSizes}
+                      onChange={(v) => {
+                        setUseSizes(v);
+                        setMatches(null);
+                      }}
+                    />
+                    <Paragraph size="sm">{sizes.join(" · ")}</Paragraph>
+                  </Stack>
+                )}
                 <SelectField
                   label="Item condition"
                   value={kind}
@@ -228,7 +268,12 @@ export function WishlistSearch({
                   {activeStores.map((s) => (
                     <Link
                       key={s.name}
-                      href={storeSearchLink(s, query.trim(), kind, prefs)}
+                      href={storeSearchLink(
+                        s,
+                        [query.trim(), ...(useSizes ? sizes : [])].join(" "),
+                        kind,
+                        prefs,
+                      )}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -238,7 +283,24 @@ export function WishlistSearch({
                 </Stack>
               </Stack>
             )}
-            {!activeStores.length && (
+            {local.length > 0 && (
+              <Stack gap={8}>
+                <Heading as="h3" size="sm">
+                  Stores to visit
+                </Heading>
+                {local.map((s) => (
+                  <Link
+                    key={s.name}
+                    href={mapLink(s)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {[s.name, s.location].filter(Boolean).join(" · ")}
+                  </Link>
+                ))}
+              </Stack>
+            )}
+            {!activeStores.length && !local.length && (
               <Paragraph>
                 Choose stores for this condition in Shopping preferences.
               </Paragraph>

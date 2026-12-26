@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { relevantSizing, type Sizing } from "../lib/sizing";
 import type { ItemEvaluation } from "../lib/studio";
 import type { Workspace } from "../lib/wardrobe";
 import { GarmentForm } from "./Wardrobe";
@@ -27,6 +28,18 @@ export function ShoppingEvaluator({
 }: Actions & { data: Workspace }) {
   const [file, setFile] = useState<File>();
   const [photoUrl, setPhotoUrl] = useState("");
+  const [profile, setProfile] = useState<Sizing>();
+  useEffect(() => {
+    let active = true;
+    api<Sizing>("sizing")
+      .then((p) => {
+        if (active) setProfile(p);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [api]);
   const [note, setNote] = useState("");
   const [evaluation, setEvaluation] = useState<ItemEvaluation>();
   const [reviewing, setReviewing] = useState(false);
@@ -86,6 +99,7 @@ export function ShoppingEvaluator({
       <Stack gap={8} align="start">
         <Link href="/shopping">Back to shopping</Link>
         <Heading as="h1">Evaluate an item</Heading>
+        <Link href="/settings#sizing">Your measurements and sizes</Link>
       </Stack>
       <Grid columns={{ xs: 1, md: 2 }} gap={24} alignItems="start">
         <form onSubmit={evaluate}>
@@ -143,7 +157,8 @@ export function ShoppingEvaluator({
                     value: (
                       <>
                         <strong>{evaluation.purchaseScore} out of 10</strong>
-                        {" · "}{evaluation.advice}
+                        {" · "}
+                        {evaluation.advice}
                       </>
                     ),
                   },
@@ -152,7 +167,8 @@ export function ShoppingEvaluator({
                     value: (
                       <>
                         <strong>{evaluation.identificationConfidence}%</strong>
-                        {" · "}{evaluation.identificationEvidence}
+                        {" · "}
+                        {evaluation.identificationEvidence}
                       </>
                     ),
                   },
@@ -162,6 +178,20 @@ export function ShoppingEvaluator({
                 items={[
                   ["Brand", evaluation.brand],
                   ["Size", evaluation.size],
+                  ...(profile &&
+                  relevantSizing(profile, evaluation.category, evaluation.name)
+                    .length
+                    ? [
+                        [
+                          "Your saved size",
+                          relevantSizing(
+                            profile,
+                            evaluation.category,
+                            evaluation.name,
+                          ).join(" · "),
+                        ],
+                      ]
+                    : []),
                   ["Fit", evaluation.fit],
                   ["Condition", evaluation.condition],
                 ].map(([label, value]) => ({

@@ -6,6 +6,8 @@ import {
   Dialog,
   ErrorNote,
   Paragraph,
+  TextareaField,
+  Link,
   Stack,
   jsonPost,
   useAction,
@@ -20,6 +22,12 @@ export function ItemActions({
 }: { item: Garment; done?: (action: string) => void } & Actions) {
   const task = useAction(),
     [confirm, setConfirm] = useState(false);
+  const [upgrade, setUpgrade] = useState(false),
+    [upgradeId, setUpgradeId] = useState(""),
+    [likes, setLikes] = useState(item.source_details?.upgrade_likes ?? ""),
+    [improve, setImprove] = useState(
+      item.source_details?.upgrade_improve ?? "",
+    );
   function change(action: string) {
     void task.run(async () => {
       await api(
@@ -53,19 +61,93 @@ export function ItemActions({
             </Button>
           </>
         ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={task.pending}
-            onClick={() => change("wishlist")}
-          >
-            Move to wishlist
-          </Button>
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={task.pending}
+              onClick={() => {
+                setUpgrade(true);
+                setUpgradeId("");
+              }}
+            >
+              Shop for an upgrade
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={task.pending}
+              onClick={() => change("wishlist")}
+            >
+              Move to wishlist
+            </Button>
+          </>
         )}
         <Button size="sm" variant="tertiary" onClick={() => setConfirm(true)}>
           Delete item
         </Button>
       </ButtonContainer>
+      {upgradeId && (
+        <Paragraph role="status">
+          Upgrade added to{" "}
+          <Link href={"/shopping#item-" + upgradeId}>your shopping list</Link>.
+        </Paragraph>
+      )}
+      {upgrade && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void task.run(async () => {
+              const result = await api<{ id: string }>(
+                "catalog-items",
+                jsonPost({
+                  action: "request-upgrade",
+                  id: item.id,
+                  likes,
+                  improve,
+                }),
+              );
+              setUpgradeId(result.id);
+              setUpgrade(false);
+              await refresh();
+            });
+          }}
+        >
+          <Stack gap={12}>
+            <Paragraph>
+              Keep {item.name} in your wardrobe and look for a better version.
+            </Paragraph>
+            <TextareaField
+              label="What do you like about this garment?"
+              value={likes}
+              rows={2}
+              maxLength={600}
+              onChange={(e) => setLikes(e.target.value)}
+            />
+            <TextareaField
+              label="What would you improve?"
+              value={improve}
+              rows={2}
+              maxLength={600}
+              onChange={(e) => setImprove(e.target.value)}
+            />
+            <ButtonContainer>
+              <Button type="submit" size="sm" loading={task.pending}>
+                Save upgrade request
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={task.pending}
+                onClick={() => setUpgrade(false)}
+              >
+                Cancel upgrade
+              </Button>
+            </ButtonContainer>
+          </Stack>
+        </form>
+      )}
       <ErrorNote message={task.error} />
       {confirm && (
         <Dialog

@@ -53,6 +53,10 @@ export type Garment = {
   generated_url?: string;
   source_details?: {
     origin?: string;
+    upgrade_for?: string;
+    original_name?: string;
+    upgrade_likes?: string;
+    upgrade_improve?: string;
     target_price?: string;
     sheet_index?: number;
     description?: string;

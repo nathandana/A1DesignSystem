@@ -31,7 +31,7 @@ test("store defaults, explicit removal, legacy names and custom sourcing survive
     customStores: [custom],
   });
   assert.deepEqual(storesForKind(selectedStores(prefs), "new"), [
-    { ...custom, domain: "sample-shop.com" },
+    { ...custom, domain: "sample-shop.com", channel: "online" },
   ]);
   assert.deepEqual(
     storesForKind(selectedStores(prefs), "resale").map((s) => s.name),

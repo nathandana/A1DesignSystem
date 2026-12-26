@@ -643,8 +643,8 @@ export function Wardrobe(
                 <Stack gap={12}>
                   <span className="visually-hidden">Preview garment</span>
                   <span className="garment-visual">
-                    {g.photo_url ? (
-                      <img src={g.photo_url} alt="" loading="lazy" />
+                    {garmentDetailImage(g) ? (
+                      <img src={garmentDetailImage(g)} alt="" loading="lazy" />
                     ) : (
                       <Swatch color={g.color} />
                     )}

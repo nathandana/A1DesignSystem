@@ -32,6 +32,18 @@ export function POST(request: Request) {
     const { owner, db } = session;
     const b = await request.json(),
       writer = usageClient();
+    if (b.action === "request-upgrade") {
+      const saved = await writer.rpc("vp_request_upgrade", {
+        p_owner: owner,
+        p_garment: uuidField(b.id),
+        p_likes: field(b.likes ?? "", "what you like", 600),
+        p_improve: field(b.improve ?? "", "what to improve", 600),
+      });
+      check(saved.error);
+      if (!saved.data)
+        throw new AppError(404, "This wardrobe garment is unavailable.");
+      return { id: saved.data };
+    }
     if (b.action === "add-shopping-items")
       return saveShoppingSelection(session, b.mode, b.items, writer);
     if (b.action === "propose") {

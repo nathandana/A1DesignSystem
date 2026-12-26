@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { type Workspace, maxStyleNotes } from "../lib/wardrobe";
+import { SizingSettings } from "./SizingSettings";
 import { StyleSettings } from "./StyleSettings";
 import { WeatherLocation } from "./DailyStylist";
 import { ReferencePhotos } from "./ReferencePhotos";
@@ -99,7 +100,11 @@ export function Settings(props: Props) {
   const [editing, setEditing] = useState(false);
   useEffect(() => {
     const section = window.location.hash.slice(1);
-    if (section === "reference-photos" || section === "shopping-preferences")
+    if (
+      section === "reference-photos" ||
+      section === "shopping-preferences" ||
+      section === "sizing"
+    )
       document.getElementById(section)?.scrollIntoView();
   }, []);
   return (
@@ -154,6 +159,7 @@ export function Settings(props: Props) {
           <WeatherLocation {...props} />
         </Stack>
       </Grid>
+      <SizingSettings api={props.api} />
       <StyleSettings {...props} />
       <ReferencePhotos {...props} />
       {editing && <Preferences {...props} close={() => setEditing(false)} />}

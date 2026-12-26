@@ -1,7 +1,54 @@
 import { AppError, field } from "./wardrobe.ts";
 
 export type StoreKind = "resale" | "new" | "both";
-export type ShoppingStore = { name: string; domain: string; kind: StoreKind };
+export type StoreChannel = "online" | "physical" | "both";
+export type CatalogSearch = { path: string; parameter: string };
+export type ShoppingStore = {
+  name: string;
+  domain: string;
+  kind: StoreKind;
+  channel?: StoreChannel;
+  location?: string;
+  catalogSearch?: CatalogSearch;
+  checked?: boolean;
+};
+export const isOnline = (store: ShoppingStore) => store.channel !== "physical";
+export const isPhysical = (store: ShoppingStore) =>
+  store.channel === "physical" || store.channel === "both";
+export function searchWords(text: string) {
+  const words = text
+    .trim()
+    .replace(
+      /^(?:(?:please\s+)?(?:(?:can|could) you\s+)?(?:find|show|get)\s+(?:me\s+)?|(?:i(?:’|')?m looking for|look for|search for)\s+)/i,
+      "",
+    )
+    .replace(/[?.!]$/, "")
+    .trim();
+  return words || text.trim();
+}
+export function mapLink(store: ShoppingStore) {
+  const url = new URL("https://www.google.com/maps/search/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set(
+    "query",
+    [store.name, store.location].filter(Boolean).join(" "),
+  );
+  return url.href;
+}
+export function catalogMethod(value: unknown): CatalogSearch | undefined {
+  const candidate = value as Partial<CatalogSearch> | null;
+  if (
+    !candidate ||
+    typeof candidate.path !== "string" ||
+    !/^\/(?!\/)[^?#\\]{0,220}$/.test(candidate.path) ||
+    typeof candidate.parameter !== "string" ||
+    !/^(q|query|search|s|k|keywords?|searchterm|search_query|searchtext|text|_nkw)$/i.test(
+      candidate.parameter,
+    )
+  )
+    return undefined;
+  return { path: candidate.path, parameter: candidate.parameter };
+}
 export type BuyingPreferences = {
   condition: string;
   minPrice: string;
@@ -25,7 +72,7 @@ export const defaultBuying: BuyingPreferences = {
   stores: ["Poshmark", "eBay", "Amazon"],
 };
 
-function domainOf(value: string): string {
+export function domainOf(value: string): string {
   if (!value || /\s/.test(value)) return "";
   try {
     const url = new URL(value.includes("://") ? value : "https://" + value);
@@ -47,23 +94,39 @@ function domainOf(value: string): string {
     return "";
   }
 }
-function preset(name: string) {
+export function preset(name: string) {
   return suggestedStores.find(
     (s) =>
       s.name.toLowerCase() === name.trim().toLowerCase() ||
       s.domain === domainOf(name.trim()),
   );
 }
+export function newStore(name: string): ShoppingStore {
+  const known = preset(name);
+  if (known) return { ...known };
+  if (/^goodwill$/i.test(name))
+    return {
+      name: "Goodwill",
+      domain: "",
+      kind: "resale",
+      channel: "physical",
+    };
+  if (/^shop\s*goodwill(?:\.com)?$/i.test(name))
+    return {
+      name: "ShopGoodwill",
+      domain: "shopgoodwill.com",
+      kind: "resale",
+      channel: "online",
+    };
+  return { name, domain: domainOf(name), kind: "both", channel: "online" };
+}
 export function selectedStores(prefs: BuyingPreferences): ShoppingStore[] {
   const custom = prefs.customStores ?? [];
   return prefs.stores.map(
     (name) =>
       preset(name) ??
-      custom.find((s) => s.name.toLowerCase() === name.toLowerCase()) ?? {
-        name,
-        domain: domainOf(name),
-        kind: "both",
-      },
+      custom.find((s) => s.name.toLowerCase() === name.toLowerCase()) ??
+      newStore(name),
   );
 }
 export function storesForKind(stores: ShoppingStore[], kind: StoreKind) {
@@ -138,7 +201,24 @@ export function buyingPreferences(
       throw new AppError(400, "Choose what this store sells.");
     if (customStores.some((s) => s.name.toLowerCase() === name.toLowerCase()))
       throw new AppError(400, "Give each custom store a different name.");
-    customStores.push({ name, domain, kind: entry.kind });
+    const channel = entry.channel ?? newStore(name).channel ?? "online";
+    if (!["physical", "online", "both"].includes(channel))
+      throw new AppError(400, "Choose where you can shop at this store.");
+    const location = field(entry.location ?? "", "the store location", 200);
+    const catalogSearch =
+      domain && channel !== "physical"
+        ? catalogMethod(entry.catalogSearch)
+        : undefined;
+    customStores.push({
+      name,
+      domain,
+      kind: entry.kind,
+      channel,
+      ...(location && channel !== "online" && { location }),
+      ...(catalogSearch && { catalogSearch }),
+      ...(entry.checked === true &&
+        channel !== "physical" && { checked: true }),
+    });
   }
   return {
     condition: ["Used", "New", "Either", "Prefer used"].includes(
@@ -160,6 +240,14 @@ export function storeSearchLink(
   kind: StoreKind,
   prefs: BuyingPreferences,
 ): string {
+  if (!isOnline(store)) return mapLink(store);
+  query = searchWords(query);
+  if (store.domain && store.catalogSearch) {
+    const url = new URL("https://" + store.domain);
+    url.pathname = store.catalogSearch.path;
+    url.searchParams.set(store.catalogSearch.parameter, query);
+    return url.href;
+  }
   let url: URL;
   switch (store.domain) {
     case "ebay.com":

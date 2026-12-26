@@ -118,16 +118,41 @@ const schemas = {
     reason: str,
   }),
   shopping_preferences: {
+    changedFields: {
+      type: "array",
+      items: {
+        type: "string",
+        enum: ["condition", "minPrice", "maxPrice", "brands"],
+      },
+    },
     condition: str,
     minPrice: str,
     maxPrice: str,
     brands: strings,
-    stores: strings,
+    storeActions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["action", "name", "kind", "channel", "domain", "location"],
+        properties: {
+          action: {
+            type: "string",
+            enum: ["add", "remove", "update", "clear"],
+          },
+          name: str,
+          kind: { type: "string", enum: ["", "resale", "new", "both"] },
+          channel: { type: "string", enum: ["", "online", "physical", "both"] },
+          domain: str,
+          location: str,
+        },
+      },
+    },
   },
 };
 const directions = {
   shopping_chat:
-    "Help the wearer add purchases to a shopping list in conversation. Use the latest request to revise the previous draft or answer your clarification question. Return the complete current list of requested items, keeping details the wearer has not changed. If the request is too vague to identify a piece, ask a short question and return no items. Reuse a wishlist name when it matches the request. Use a concise descriptive name. Capture stated brand, color, size and target price, leaving unknown fields empty. Use the note for other requirements. Reply briefly and leave saving to the wearer.",
+    "Help the wearer add purchases to a shopping list in conversation. Use the latest request to revise the previous draft or answer your clarification question. Return the complete current list of requested items, keeping details the wearer has not changed. If the request is too vague to identify a piece, ask a short question and return no items. Reuse a wishlist name when it matches the request. Use a concise descriptive name. Capture stated brand, color, size and target price. Use relevant saved retail sizing and its system if the wearer has not specified a different size. Leave unknown fields empty. Use the note for other requirements. Reply briefly and leave saving to the wearer.",
   wardrobe_review:
     "Review the owned wardrobe, style and buying preferences, and any focus the wearer supplied. Summarize its coverage in a short message. Suggest up to five new, specific pieces that fill a gap or make more combinations. Give a practical reason for each in its note, naming an actual owned piece it complements when possible. Temporarily unavailable pieces are still owned. Exclude pieces already owned or on the wishlist. An empty list is appropriate when there is no useful addition. Respect stated budget and size, use empty strings for unknowns, and do not invent listings or market prices.",
   garment:
@@ -140,7 +165,7 @@ const directions = {
   fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. For a swap, use the exact name of an available wardrobe piece in the adjustment and put its number only in swapId. Use 0 for no swap. Keep all advice free of item IDs and URLs. Use saved corrections.",
   plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. Choose owned pieces by their numbered IDs in the supplied wardrobe. List each chosen number once in wearing order, including relevant basics and layers. Use an empty list if no owned pieces fit. Put missing or optional pieces in additions by name. Return a concise occasion and reason, using garment names in the explanation.",
   shopping_preferences:
-    "Translate the wearer’s description into editable buying preferences. Prices are nonnegative USD amounts or empty. Use only brands and stores the wearer names. Condition must be Used, New, Either, or Prefer used. Leave unknowns open.",
+    "Apply only the changes the shopper asks for to their current shopping preferences. changedFields lists only explicitly changed non-store fields. Amounts are USD or empty, condition is Used, New, Prefer used or Either. Return ordered storeActions for named additions, removals or edits. A list of preferred stores adds those stores; remove others only when explicitly requested. Use clear only for an explicit clear or complete replacement. Match existing names and distinguish a local physical Goodwill from ShopGoodwill online. Infer physical, online or both when clear. Keep kind and channel empty for unchanged details. Only use a domain or location supplied by the user; official online lookup happens when saving.",
 };
 function isAvailableWardrobePiece(garment: Garment) {
   return (
@@ -209,7 +234,13 @@ export async function studioAdvice(
       model: process.env.VP_TEXT_MODEL || "gpt-4.1-mini",
       store: false,
       max_output_tokens: 1400,
-      instructions: directions[mode] + " " + audienceGuidance,
+      instructions:
+        directions[mode] +
+        " " +
+        audienceGuidance +
+        (["fit", "evaluate", "wardrobe_review"].includes(mode)
+          ? " Use relevant saved retail sizes, body measurements and fit preferences in wearerSizing. Explicit target sizes take priority. Compare actual label sizes and supplied garment dimensions; distinguish body measurements from finished garment measurements and allow ease. When a tag or dimensions are missing, say which detail to check. Never infer body measurements, regional size conversions or fit from a photograph alone."
+          : ""),
       input: [{ role: "user", content: input }],
       text: {
         format: {

@@ -8,8 +8,9 @@ import { sample } from "./verify-references.mjs";
 import { setTimeout as wait } from "node:timers/promises";
 const origin = new URL(process.env.VP_VERIFY_URL || "http://127.0.0.1:5219");
 assert.ok(
-  ["127.0.0.1", "localhost"].includes(origin.hostname) ||
-    /^[a-z0-9-]+--a1design-professor\.netlify\.app$/.test(origin.hostname),
+  ["127.0.0.1", "localhost", "professor.a1design.app"].includes(
+    origin.hostname,
+  ) || /^[a-z0-9-]+--a1design-professor\.netlify\.app$/.test(origin.hostname),
 );
 const folder = process.env.VP_ARTIFACT_DIR || "test-results/roadmap";
 await mkdir(folder, { recursive: true });
@@ -40,7 +41,9 @@ const photos = await sharp({
 })
   .png()
   .toBuffer();
-const day = new Intl.DateTimeFormat("sv-SE", { timeZone:"America/New_York" }).format(new Date()),
+const day = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/New_York",
+  }).format(new Date()),
   future = new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10);
 async function user(label, meta) {
   const e =
@@ -492,9 +495,18 @@ try {
       .single(),
   );
   await signedPage.goto(origin.origin + "/wardrobe");
-  await signedPage
-    .getByRole("button", { name: /Saved detail sweater/i })
-    .click();
+  const thumbnail = signedPage.getByRole("button", {
+    name: /Saved detail sweater/i,
+  });
+  await thumbnail.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      thumbnail
+        .locator(".garment-visual img")
+        .evaluate((img) => img.naturalWidth),
+    )
+    .toBe(32);
+  await thumbnail.click();
   const savedDialog = signedPage.getByRole("dialog", {
     name: "Saved detail sweater",
   });
@@ -518,7 +530,7 @@ try {
   ).toHaveCount(0);
   assert.ok(signedPage.url().endsWith("/wardrobe/" + savedOnly.id));
   console.log(
-    "Verified the existing saved garment image loads in the quick dialog and full details when no uploaded photo exists.",
+    "Verified the existing saved garment image loads in the Wardrobe overview, quick dialog and full details when no uploaded photo exists.",
   );
   if (process.argv.includes("--ai")) {
     const draft = await ok(

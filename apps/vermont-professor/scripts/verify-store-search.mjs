@@ -80,7 +80,9 @@ try {
   };
   assert.equal((await api("store-search", null, request)).status, 401);
   assert.equal((await api("store-search", other.token, request)).status, 404);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
   const page = await context.newPage();
   await page.goto(new URL("/settings#shopping-preferences", target).href);
   await page.getByLabel("Email address").fill(owner.email);
@@ -103,16 +105,30 @@ try {
   await page.getByLabel("Preferred condition").selectOption("New");
   await page.getByRole("button", { name: "Save shopping preferences" }).click();
   await page
-    .getByText("Shopping preferences saved.", { exact: true })
-    .waitFor();
+    .getByText(/^(?:Shopping preferences saved|Store preferences saved)\\./)
+    .last()
+    .waitFor({ timeout: 65000 });
   const saved = await prefs(owner);
   assert.deepEqual(
     new Set(saved.stores),
     new Set(["Amazon", "Poshmark", "Depop", "Patagonia"]),
   );
-  assert.deepEqual(saved.customStores, [
-    { name: "Patagonia", domain: "patagonia.com", kind: "new" },
-  ]);
+  assert.deepEqual(
+    saved.customStores.map(({ name, domain, kind, channel }) => ({
+      name,
+      domain,
+      kind,
+      channel,
+    })),
+    [
+      {
+        name: "Patagonia",
+        domain: "patagonia.com",
+        kind: "new",
+        channel: "online",
+      },
+    ],
+  );
   const { customStores, ...legacy } = saved;
   const oldSave = await api("style-studio", owner.token, {
     action: "shopping",
@@ -128,8 +144,172 @@ try {
     "Patagonia",
   );
   assert.deepEqual((await prefs(other)).stores, first.stores);
+  await page
+    .getByRole("button", { name: "Edit measurements and sizes" })
+    .click();
+  const sizes = page.getByRole("dialog", {
+    name: "Edit measurements and sizes",
+  });
+  await sizes.getByLabel("Shirt neck size", { exact: true }).fill("16");
+  await sizes.getByLabel("Sizing section").selectOption("Footwear");
+  await sizes.getByLabel("Shoe size", { exact: true }).fill("10");
+  await sizes.getByLabel("Shoe width", { exact: true }).fill("EE");
+  await sizes.getByLabel("Shoe sizing system").fill("US men's");
+  await sizes.getByLabel("Sizing section").selectOption("Body measurements");
+  await sizes.getByLabel("Neck circumference (in)", { exact: true }).fill("16");
+  await sizes.getByLabel("Measurement units").selectOption("cm");
+  await expect(
+    sizes.getByLabel("Neck circumference (cm)", { exact: true }),
+  ).toHaveValue("40.64");
+  await sizes
+    .getByRole("button", { name: "Save measurements and sizes" })
+    .click();
+  await page
+    .getByText("Measurements and sizes saved.", { exact: true })
+    .waitFor();
+  assert.equal(
+    (await (await api("sizing", owner.token)).json()).measurements.neck,
+    40.64,
+  );
+  assert.deepEqual((await (await api("sizing", other.token)).json()).sizes, {});
+  if (process.argv.includes("--live")) {
+    await page
+      .getByLabel("Shopping request", { exact: true })
+      .fill(
+        "Add Goodwill on Main Street as my local in-person thrift store, and remove Amazon. Keep all other preferences.",
+      );
+    await page.getByRole("button", { name: "Apply shopping request" }).click();
+    await page
+      .getByText("Review the suggested preferences before saving.")
+      .waitFor({ timeout: 65000 });
+    await page
+      .getByRole("button", { name: "Save shopping preferences" })
+      .click();
+    await expect
+      .poll(
+        async () =>
+          (await prefs(owner)).customStores.some(
+            (s) => /Goodwill/i.test(s.name) && s.channel === "physical",
+          ),
+        { timeout: 65000 },
+      )
+      .toBe(true);
+    const natural = await prefs(owner);
+    assert.ok(!natural.stores.includes("Amazon"));
+    assert.ok(natural.stores.includes("Patagonia"));
+    assert.equal(natural.condition, "New");
+    await page.goto(new URL("/shopping", target).href);
+    await page.getByRole("button", { name: "Search all stores" }).click();
+    const general = page.getByRole("dialog", { name: "Search stores" });
+    await general.getByLabel("Item condition").selectOption("resale");
+    await general.getByLabel("Search for").fill("Find me brown loafers");
+    await expect(
+      general.getByText(/Shoe size 10.*Shoe width EE/),
+    ).toBeVisible();
+    await expect(
+      general.getByRole("link", { name: /Goodwill/i }),
+    ).toHaveAttribute("href", /google.com\/maps/);
+    await expect(
+      general.getByRole("link", { name: "Poshmark", exact: true }),
+    ).toHaveAttribute("href", /EE/);
+    await general.getByRole("switch", { name: "Use my saved sizes" }).click();
+    await expect(
+      general.getByRole("link", { name: "Poshmark", exact: true }),
+    ).not.toHaveAttribute("href", /EE/);
+    assert.equal(
+      (
+        await api("style-studio", owner.token, {
+          action: "shopping",
+          preferences: saved,
+        })
+      ).status,
+      200,
+    );
+  }
+  const garment = checked(
+    await db
+      .from("vp_garments")
+      .insert({
+        owner_id: owner.id,
+        name: "Everyday green cardigan",
+        category: "layer",
+        available: true,
+      })
+      .select("id")
+      .single(),
+  );
+  await page.goto(new URL("/wardrobe/" + garment.id, target).href);
+  await page.getByRole("button", { name: "Shop for an upgrade" }).click();
+  await page
+    .getByLabel("What do you like about this garment?")
+    .fill("The moss green color");
+  await page
+    .getByLabel("What would you improve?")
+    .fill("A softer wool and stronger cuffs");
+  await page.getByRole("button", { name: "Save upgrade request" }).click();
+  const upgradeLink = page.getByRole("link", { name: "your shopping list" });
+  await expect(upgradeLink).toHaveAttribute("href", /shopping#item-/);
+  const childId = (await upgradeLink.getAttribute("href")).split("item-")[1];
+  const retry = {
+    action: "request-upgrade",
+    id: garment.id,
+    likes: "The moss green color",
+    improve: "A softer wool and stronger cuffs",
+  };
+  const concurrent = await Promise.all([
+    api("catalog-items", owner.token, retry),
+    api("catalog-items", owner.token, retry),
+  ]);
+  for (const response of concurrent) {
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).id, childId);
+  }
+  assert.equal((await api("catalog-items", other.token, retry)).status, 404);
+  const original = checked(
+    await db
+      .from("vp_garments")
+      .select("catalog_state,available,source_details")
+      .eq("id", garment.id)
+      .single(),
+  );
+  assert.equal(original.catalog_state, "wardrobe");
+  assert.ok(
+    original.available &&
+      original.source_details.wearer.tags.includes("Upgrade candidate"),
+  );
+  await upgradeLink.click();
+  const card = page
+    .getByRole("listitem")
+    .filter({
+      has: page.getByRole("link", { name: "Everyday green cardigan" }),
+    });
+  await expect(card).toHaveCount(1);
+  await expect(
+    card.getByText("A softer wool and stronger cuffs"),
+  ).toBeVisible();
+  checked(
+    await db
+      .from("vp_garments")
+      .insert({
+        owner_id: owner.id,
+        category: "top",
+        name: "Original tee",
+        source_details: { wearer: { tags: ["upgrade candidate"] } },
+      }),
+  );
+  const tagged = await (
+    await api("catalog-items?list=shopping", owner.token)
+  ).json();
+  assert.ok(
+    tagged.items.some((g) => g.source_details.original_name === "Original tee"),
+  );
+  console.log(
+    "Verified saved sizes, measurement conversion, linked upgrade requests, repeated submissions, tagging and account isolation.",
+  );
   await page.goto(new URL("/wishlist", target).href);
   await page
+    .getByRole("listitem")
+    .filter({ hasText: "Better Sweater fleece jacket" })
     .getByRole("button", { name: "Search stores", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: "Search stores" });
@@ -182,6 +362,8 @@ try {
         .select("reserved_micro_usd,cost_micro_usd,status")
         .eq("owner_id", owner.id)
         .eq("model", "gpt-5.4-mini")
+        .order("created_at", { ascending: false })
+        .limit(1)
         .single(),
     );
     assert.equal(usage.status, "completed");
@@ -222,6 +404,8 @@ try {
   assert.equal(clear.status, 200);
   await page.reload();
   await page
+    .getByRole("listitem")
+    .filter({ hasText: "Better Sweater fleece jacket" })
     .getByRole("button", { name: "Search stores", exact: true })
     .click();
   await dialog
@@ -238,7 +422,7 @@ try {
   for (const id of accounts) {
     await db.storage
       .from("vp-history-imports")
-      .remove([id + "/shopping-preferences.json"]);
+      .remove([id + "/shopping-preferences.json", id + "/sizing.json"]);
     checked(await db.auth.admin.deleteUser(id));
   }
 }

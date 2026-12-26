@@ -1,3 +1,7 @@
+import { readSizing } from "../../../lib/sizing-record";
+import { fitContext } from "../../../lib/sizing";
+import { applyShoppingRequest } from "../../../lib/store-changes";
+import { discoverStores } from "../../../lib/store-discovery";
 import {
   buyingPreferences,
   type BuyingPreferences,
@@ -105,7 +109,22 @@ export function POST(request: Request) {
         );
       const today = wearerDay(requestTimeZone(request, session));
       const chosen = form.get("day") ? dateField(form.get("day")) : null;
+      let currentBuying;
+      if (mode === "shopping_preferences") {
+        const draft = form.get("preferences");
+        if (typeof draft === "string" && draft.length > 18000)
+          throw new AppError(400, "Shorten the shopping preferences.");
+        currentBuying =
+          typeof draft === "string"
+            ? buyingPreferences(JSON.parse(draft))
+            : await readBuying(owner);
+      }
       const context = {
+        currentShoppingPreferences: currentBuying,
+        wearerSizing:
+          mode === "fit" || mode === "evaluate"
+            ? fitContext(await readSizing(owner))
+            : undefined,
         today,
         chosenDate: chosen,
         forecast: chosen
@@ -129,14 +148,15 @@ export function POST(request: Request) {
       if (mode === "plan")
         return planFields({ ...row, day: chosen || row.day }, catalog, today);
       if (mode === "fit" || mode === "evaluate") return row;
-      return buyingPreferences(row);
+      return applyShoppingRequest(currentBuying!, row);
     }
     const body = await request.json();
     if (body.action === "shopping_chat" || body.action === "wardrobe_review") {
       await importWishlist(session);
-      const [catalog, preferences] = await Promise.all([
+      const [catalog, preferences, sizing] = await Promise.all([
         getGarments(session, "stylist"),
         readBuying(owner),
+        readSizing(owner),
       ]);
       return shoppingAdvice(
         session,
@@ -144,6 +164,8 @@ export function POST(request: Request) {
         catalog as Garment[],
         body,
         preferences,
+        undefined,
+        fitContext(sizing),
       );
     }
     if (body.action === "shopping") {
@@ -160,11 +182,12 @@ export function POST(request: Request) {
               "shopping-preferences.json",
             )
           : null;
-      const prefs = buyingPreferences({
+      const draft = buyingPreferences({
         ...body.preferences,
         customStores:
           body.preferences.customStores ?? prior?.customStores ?? [],
       });
+      const { prefs, message } = await discoverStores(session, draft);
       const saved = await usageClient()
         .storage.from("vp-history-imports")
         .upload(owner + "/shopping-preferences.json", JSON.stringify(prefs), {
@@ -172,7 +195,7 @@ export function POST(request: Request) {
           upsert: true,
         });
       check(saved.error);
-      return prefs;
+      return { ...prefs, lookupMessage: message };
     }
     if (body.action === "dismiss-gap") {
       const day = dateField(body.day);
