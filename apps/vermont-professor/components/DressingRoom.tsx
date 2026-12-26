@@ -232,7 +232,11 @@ export function DressingRoom({
       </a>
       <AppNavigation
         key={session?.user.id ?? "signed-out"}
-        section={section === "evaluate" ? "shopping" : section}
+        section={
+          section === "evaluate" || section === "shopping"
+            ? "wishlist"
+            : section
+        }
         signedIn={Boolean(session)}
         hasWorkspace={Boolean(session && data)}
         openReport={() => setReportOpen(true)}

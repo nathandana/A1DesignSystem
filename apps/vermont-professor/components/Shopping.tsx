@@ -20,6 +20,10 @@ import {
   MessageEmptyState,
   Paragraph,
   Stack,
+  Tabs,
+  Tab,
+  TabList,
+  TabPanel,
   Swatch,
   jsonPost,
   useAction,
@@ -88,7 +92,9 @@ function Lists({
       backHref =
         origin === "today" || origin === "tomorrow"
           ? "/?tab=" + origin
-          : "/" + list;
+          : wish
+            ? "/wishlist"
+            : "/wishlist?tab=shopping";
     if (!item)
       return (
         <Stack gap={12}>
@@ -177,7 +183,6 @@ function Lists({
           }
         />
       )}
-      {!wish && <Link href="/wishlist">Open wishlist</Link>}
       {rows.length > 0 && (
         <Heading as="h2" size="md">
           {wish ? "Wishlist items" : "Shopping list"}
@@ -186,7 +191,7 @@ function Lists({
       <Grid
         role="list"
         aria-label={wish ? "Your wishlist items" : "Shopping items"}
-        columns={wish ? garmentGridColumns : { xs: 1, md: 2 }}
+        columns={garmentGridColumns}
         gap={16}
       >
         {rows.map((g) => {
@@ -194,12 +199,13 @@ function Lists({
             tags = garmentDetails(g).tags,
             itemSize =
               g.source_details?.size_override || g.source_details?.size;
-          const visual = g.photo_url ? (
-            <img className="piece-photo" src={g.photo_url} alt="" />
+          const photo = g.photo_url || g.generated_url;
+          const visual = photo ? (
+            <img className="piece-photo" src={photo} alt="" />
           ) : typeof idx === "number" && idx >= 0 && idx < 16 && page?.plate ? (
             <span
               role="img"
-              aria-label={"Wishlist illustration of " + g.name}
+              aria-label={"Illustration of " + g.name}
               className="wishlist-plate"
               style={{
                 backgroundImage: "url(" + JSON.stringify(page.plate) + ")",
@@ -231,16 +237,19 @@ function Lists({
           const itemActions = (
             <ItemActions
               item={g}
-              searchStores={wish ? () => setSearching(g) : undefined}
+              list={list}
+              searchStores={() => setSearching(g)}
               api={api}
               refresh={refreshAll}
               done={(a) =>
                 setNotice(
                   a === "wardrobe"
                     ? "Added to Wardrobe."
-                    : a === "shop"
-                      ? "Added to Shopping."
-                      : "Item removed.",
+                    : a === "unshop"
+                      ? "Removed from Shopping."
+                      : a === "shop"
+                        ? "Added to Shopping."
+                        : "Item removed.",
                 )
               }
             />
@@ -250,30 +259,16 @@ function Lists({
               id={"item-" + g.id}
               key={g.id}
               role="listitem"
-              className={wish ? "wishlist-card" : undefined}
+              className="wishlist-card"
             >
               <Stack gap={12} className="tile-content">
-                {wish ? (
-                  <>
-                    <div className="wishlist-media">
-                      <div className="wishlist-visual catalog-card-media">
-                        {visual}
-                      </div>
-                      <div className="wishlist-item-menu">{itemActions}</div>
-                    </div>
-                    {title}
-                  </>
-                ) : (
-                  <Stack
-                    direction="row"
-                    align="center"
-                    gap={12}
-                    className="outfit-piece"
-                  >
+                <div className="wishlist-media">
+                  <div className="wishlist-visual catalog-card-media">
                     {visual}
-                    {title}
-                  </Stack>
-                )}
+                  </div>
+                  <div className="wishlist-item-menu">{itemActions}</div>
+                </div>
+                {title}
                 {g.source_details?.upgrade_for && (
                   <Paragraph size="sm">
                     Upgrade for{" "}
@@ -333,49 +328,6 @@ function Lists({
                     }
                   />
                 )}
-                {!wish && (
-                  <Button
-                    size="sm"
-                    variant="tertiary"
-                    as="a"
-                    href={"/" + list + "/" + g.id + "/edit"}
-                  >
-                    Edit item
-                  </Button>
-                )}
-                {!wish && g.source_details?.upgrade_for && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    aria-haspopup="dialog"
-                    onClick={() => setSearching(g)}
-                  >
-                    Search stores
-                  </Button>
-                )}
-                {!wish && itemActions}
-                {!wish && (
-                  <Button
-                    size="sm"
-                    variant="tertiary"
-                    onClick={() =>
-                      void task.run(async () => {
-                        await api(
-                          "catalog-items",
-                          jsonPost({
-                            action: "unshop",
-                            id: g.id,
-                            updated_at: g.updated_at,
-                          }),
-                        );
-                        await reload();
-                        setNotice("Removed from Shopping.");
-                      })
-                    }
-                  >
-                    Remove from shopping list
-                  </Button>
-                )}
               </Stack>
             </Card>
           );
@@ -423,7 +375,32 @@ function Lists({
   );
 }
 export function Wishlist(props: Props) {
-  return <Lists {...props} list="wishlist" />;
+  const query = useSearchParams();
+  if (props.editId) return <Lists {...props} list="wishlist" />;
+  const list = query.get("tab") === "shopping" ? "shopping" : "wishlist";
+  return (
+    <Tabs
+      className="stylist-tabs"
+      variant="segment"
+      value={list}
+      onChange={(next) => {
+        if (next !== list)
+          window.history.pushState(
+            null,
+            "",
+            next === "shopping" ? "/wishlist?tab=shopping" : "/wishlist",
+          );
+      }}
+    >
+      <TabList>
+        <Tab value="wishlist">Wishlist</Tab>
+        <Tab value="shopping">Shopping</Tab>
+      </TabList>
+      <TabPanel value={list} key={list}>
+        <Lists {...props} list={list} />
+      </TabPanel>
+    </Tabs>
+  );
 }
 export function Shopping(props: Props) {
   return <Lists {...props} list="shopping" />;

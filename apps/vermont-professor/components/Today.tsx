@@ -2,6 +2,7 @@
 import NextLink from "next/link";
 import { useId, useRef, useState } from "react";
 import { changeOutfitPiece, OutfitPiece } from "./OutfitPiece";
+import { StylistSplit } from "./StylistSplit";
 import { WardrobeGaps } from "./Planner";
 import { resolveOutfitOverlaps, wornCategory } from "../lib/outfit-overlaps";
 import { OutfitPicker } from "./OutfitPicker";
@@ -216,12 +217,7 @@ export function Today(props: Props) {
   return (
     <Stack gap={24}>
       {outfit ? (
-        <Grid
-          className="today-outfit-layout"
-          columns={{ xs: 1, md: 2 }}
-          alignItems="start"
-          gap={24}
-        >
+        <StylistSplit>
           <OutfitPreview
             key={outfit.id + (outfit.adjustment_version ?? "")}
             outfit={outfit}
@@ -451,7 +447,7 @@ export function Today(props: Props) {
               )}
             <ErrorNote message={fresh.error} />
           </Stack>
-        </Grid>
+        </StylistSplit>
       ) : (
         <Stack gap={20} align="start">
           {headline}

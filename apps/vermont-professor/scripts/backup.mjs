@@ -46,11 +46,12 @@ export async function exportWardrobe(db, owner, folder) {
   if (!archive) throw new Error("Choose an enrolled A1 owner.");
   const imports = db.storage.from("vp-history-imports"),
     storage = db.storage.from("vp-garments");
-  const [documents, historyPhotos, wishlistPhotos, identity] =
+  const [documents, historyPhotos, wishlistPhotos, planPhotos, identity] =
     await Promise.all([
       storageObjects(imports, owner),
       storageObjects(storage, owner + "/history-preview"),
       storageObjects(storage, owner + "/wishlist-preview"),
+      storageObjects(storage, owner + "/plan-previews"),
       db.auth.admin.getUserById(owner),
     ]);
   archive.documents = await Promise.all(
@@ -61,7 +62,7 @@ export async function exportWardrobe(db, owner, folder) {
       ).text(),
     })),
   );
-  archive.attachments = [...historyPhotos, ...wishlistPhotos];
+  archive.attachments = [...historyPhotos, ...wishlistPhotos, ...planPhotos];
   value(identity);
   if (identity.data.user.user_metadata?.vp_style_quiz)
     archive.style_quiz = identity.data.user.user_metadata.vp_style_quiz;

@@ -89,7 +89,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.setViewportSize({ width: 390, height: 844 });
     await capture("today-mobile");
     await more.press("Enter");
-    for (const name of ["Wishlist", "Shopping", "Settings", "My reports"])
+    for (const name of ["Wishlist", "Settings", "My reports"])
       await expect(
         moreMenu.getByRole("link", { name, exact: true }),
       ).toBeVisible();
@@ -155,7 +155,11 @@ export async function verifyBrowser(origin, account, zone) {
     await expect(
       moreMenu.getByRole("link", { name: "Wishlist" }),
     ).toHaveAttribute("aria-current", "page");
-    await moreMenu.getByRole("link", { name: "Shopping", exact: true }).click();
+    await expect(
+      moreMenu.getByRole("link", { name: "Shopping", exact: true }),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Shopping", exact: true }).click();
     await page
       .getByRole("heading", { name: "Shopping", level: 1, exact: true })
       .waitFor();
@@ -183,7 +187,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.keyboard.press("Escape");
 
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.getByRole("link", { name: "Shopping", exact: true }).click();
+    await page.getByRole("tab", { name: "Shopping", exact: true }).click();
     await itemCard.getByText("Bought", { exact: true }).click();
     await itemCard
       .getByRole("checkbox", { name: "Bought", checked: true })
@@ -242,7 +246,7 @@ export async function verifyBrowser(origin, account, zone) {
     assert.equal(await questions.inputValue(), "Check the fit.");
     await capture("shopping-evaluator-mobile");
     await evaluator.getByRole("link", { name: "Back to shopping" }).click();
-    await expect(page).toHaveURL(origin + "/shopping");
+    await expect(page).toHaveURL(origin + "/wishlist?tab=shopping");
     const light = await itemCard.evaluate(surfaces);
     assert.notEqual(
       light.page,
@@ -374,7 +378,13 @@ export async function verifyBrowser(origin, account, zone) {
     await capture("garment-preferences-mobile");
     const brand = page.getByRole("combobox", { name: "Brand", exact: true });
     await brand.fill("Green");
-    await page.getByRole("option", { name: "Green Mill", exact: true }).click();
+    assert.ok(
+      await brand.evaluate(
+        (el, name) => Array.from(el.list.options).some((o) => o.value === name),
+        "Green Mill",
+      ),
+    );
+    await brand.fill("Green Mill");
     assert.equal(await brand.inputValue(), "Green Mill");
     await page.getByLabel("Brand", { exact: true }).fill("Hill Mill");
     await rating.press("ArrowLeft");

@@ -23,10 +23,7 @@ const primaryLinks = [
   { id: "wardrobe", label: "Wardrobe", href: "/wardrobe", icon: "checkroom" },
   { id: "history", label: "History", href: "/history", icon: "history" },
 ];
-const moreLinks = [
-  { id: "wishlist", label: "Wishlist", href: "/wishlist" },
-  { id: "shopping", label: "Shopping", href: "/shopping" },
-];
+const moreLinks = [{ id: "wishlist", label: "Wishlist", href: "/wishlist" }];
 const accountLinks = [
   { id: "settings", label: "Settings", href: "/settings" },
   { id: "reports", label: "My reports", href: "/reports" },

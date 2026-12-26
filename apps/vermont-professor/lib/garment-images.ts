@@ -1,3 +1,4 @@
+import { renderPlanPreview, type PlanSnapshot } from "./plan-preview.ts";
 import { garmentDetails } from "./garment-details.ts";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -11,12 +12,14 @@ import { renderOutfitPreview } from "./outfit-previews.ts";
 export { imageModel } from "./openai-images.ts";
 const bucket = "vp-garments";
 const fields =
-  "id,owner_id,garment_id,ticket,garment_version,instruction,reference_path,outfit_id,reference_paths,status,message";
+  "id,owner_id,garment_id,ticket,garment_version,instruction,reference_path,outfit_id,reference_paths,status,message,plan_id,plan_snapshot";
 type Job = {
   id: string;
   owner_id: string;
   garment_id: string | null;
   outfit_id: string | null;
+  plan_id: string | null;
+  plan_snapshot: PlanSnapshot | null;
   reference_paths: string[];
   ticket: string;
   garment_version: string | null;
@@ -163,6 +166,16 @@ export async function runImageJob(
     store = db.storage.from(bucket);
   let staged: string | null = null;
   try {
+    if (job.plan_id && job.plan_snapshot) {
+      await renderPlanPreview(
+        db,
+        job.owner_id,
+        job.plan_id,
+        job.id,
+        job.plan_snapshot,
+      );
+      return;
+    }
     if (job.outfit_id) {
       await renderOutfitPreview(
         db,

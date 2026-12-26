@@ -99,7 +99,7 @@ export function ShoppingEvaluator({
   return (
     <Stack gap={24}>
       <Stack gap={8} align="start">
-        <Link href="/shopping">Back to shopping</Link>
+        <Link href="/wishlist?tab=shopping">Back to shopping</Link>
         <Heading as="h1">Evaluate an item</Heading>
         <Link href="/settings/sizing">Your measurements and sizes</Link>
       </Stack>
@@ -164,7 +164,9 @@ export function ShoppingEvaluator({
                   },
                   {
                     label: "Purchase score",
-                    value: <strong>{evaluation.purchaseScore} out of 10</strong>,
+                    value: (
+                      <strong>{evaluation.purchaseScore} out of 10</strong>
+                    ),
                   },
                   {
                     label: "Identification confidence",

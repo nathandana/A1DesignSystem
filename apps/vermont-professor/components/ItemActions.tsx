@@ -21,10 +21,12 @@ export function ItemActions({
   refresh,
   done,
   searchStores,
+  list = "wishlist",
 }: {
   item: Garment;
   done?: (action: string) => void;
   searchStores?: () => void;
+  list?: "wishlist" | "shopping";
 } & Actions) {
   const task = useAction(),
     [confirm, setConfirm] = useState(false);
@@ -56,23 +58,35 @@ export function ItemActions({
             {
               id: "edit",
               label: "Edit item",
-              href: "/wishlist/" + item.id + "/edit",
+              href: "/" + list + "/" + item.id + "/edit",
             },
             { id: "search", label: "Search stores" },
-            { id: "wardrobe", label: "Add to wardrobe" },
-            {
-              id: "shop",
-              label: item.shopping_at
-                ? "On shopping list"
-                : "Add to shopping list",
-              disabled: Boolean(item.shopping_at),
-            },
+            ...(item.catalog_state === "wishlist"
+              ? [{ id: "wardrobe", label: "Add to wardrobe" }]
+              : [
+                  { id: "upgrade", label: "Shop for an upgrade" },
+                  { id: "wishlist", label: "Move to wishlist" },
+                ]),
+            list === "shopping"
+              ? { id: "unshop", label: "Remove from shopping list" }
+              : {
+                  id: "shop",
+                  label: item.shopping_at
+                    ? "On shopping list"
+                    : "Add to shopping list",
+                  disabled: Boolean(item.shopping_at),
+                },
             { id: "delete", label: "Delete item", destructive: true },
           ]}
           onAction={({ id }) => {
             if (id === "search") searchStores();
             if (id === "delete") setConfirm(true);
-            if (id === "wardrobe" || id === "shop") change(id);
+            if (id === "upgrade") {
+              setUpgrade(true);
+              setUpgradeId("");
+            }
+            if (["wardrobe", "wishlist", "shop", "unshop"].includes(id))
+              change(id);
           }}
         />
       ) : (
@@ -126,7 +140,10 @@ export function ItemActions({
       {upgradeId && (
         <Paragraph role="status">
           Upgrade added to{" "}
-          <Link href={"/shopping#item-" + upgradeId}>your shopping list</Link>.
+          <Link href={"/wishlist?tab=shopping#item-" + upgradeId}>
+            your shopping list
+          </Link>
+          .
         </Paragraph>
       )}
       {upgrade && (

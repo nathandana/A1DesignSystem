@@ -274,30 +274,21 @@ export function GarmentForm({
           defaultValue={garment?.name ?? draft?.name}
           maxLength={100}
         />
-        <div
-          onInputCapture={(event) => {
-            // A custom brand remains valid when the wearer simply tabs away or saves.
-            const input = event.target;
-            if (input instanceof HTMLInputElement) {
-              if (input.value.length > 120)
-                input.value = input.value.slice(0, 120);
-              setBrand(input.value);
-            }
-          }}
-        >
-          <Autocomplete
-            name="brand"
-            label="Brand"
-            hint="Choose a wardrobe brand or type a new one."
-            options={brands}
-            value={brand}
-            allowCreate
-            maxVisible={8}
-            onChange={(value) => {
-              if (typeof value === "string") setBrand(value);
-            }}
-          />
-        </div>
+        <TextField
+          name="brand"
+          label="Brand"
+          hint="Choose a wardrobe brand or type a new one."
+          list={formId + "-brands"}
+          autoComplete="off"
+          value={brand}
+          maxLength={120}
+          onChange={(event) => setBrand(event.target.value)}
+        />
+        <datalist id={formId + "-brands"}>
+          {brands.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         <Stack gap={4}>
           <Slider
             label="Star rating"

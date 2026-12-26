@@ -1,13 +1,17 @@
 "use client";
-import { useState } from "react";
+import { StylistSplit } from "./StylistSplit";
+import { LoadingState } from "./LoadingState";
+import { useEffect, useRef, useState } from "react";
 import { fitSwapLink, type FitAdvice } from "../lib/fit-advice";
 import type { Garment, Workspace } from "../lib/wardrobe";
 import {
   Button,
+  Card,
   CheckboxGroup,
   ErrorNote,
   Heading,
   Link,
+  MessageEmptyState,
   Paragraph,
   Stack,
   TextareaField,
@@ -59,11 +63,24 @@ export function FitCheck({
     [approved, setApproved] = useState(false),
     [saved, setSaved] = useState(false),
     [id, setId] = useState("");
-  const task = useAction();
+  const assessment = useAction(),
+    correction = useAction();
+  const photoInput = useRef<HTMLInputElement>(null);
+  const resultRegion = useRef<HTMLElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (garment || assessment.pending) return;
+    if (advice) resultRegion.current?.focus();
+    else if (returning.current) {
+      returning.current = false;
+      photoInput.current?.focus();
+    }
+  }, [advice, garment, assessment.pending]);
+
   function evaluate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    void task.run(async () => {
+    void assessment.run(async () => {
       form.set("mode", "fit");
       if (garment) form.set("garment", garment.id);
       const f = form.get("photo");
@@ -82,57 +99,62 @@ export function FitCheck({
       setApproved(false);
     });
   }
-  return (
-    <Stack gap={16} align="start">
-      <Heading as={garment ? "h2" : "h1"}>
-        {garment ? "Evaluate this garment" : "Fit check"}
+  const form = (
+    <form onSubmit={evaluate}>
+      <Stack gap={12}>
+        <TextField
+          ref={photoInput}
+          name="photo"
+          label={
+            garment?.photo_path
+              ? "Use a different photo (optional)"
+              : "Garment or outfit photo"
+          }
+          type="file"
+          accept="image/*"
+          capture="environment"
+          required={!garment?.photo_path}
+        />
+        <TextareaField
+          name="prompt"
+          label="What would you like feedback on?"
+          value={context}
+          onChange={(e) => setContext(e.target.value)}
+          rows={2}
+          maxLength={1200}
+        />
+        <Button
+          type="submit"
+          disabled={!data.aiEnabled || correction.pending}
+          loading={assessment.pending}
+        >
+          Evaluate fit and style
+        </Button>
+      </Stack>
+    </form>
+  );
+  const result = assessment.pending ? (
+    <LoadingState
+      title="Evaluating your photo"
+      description="Your fit and style feedback will appear here."
+    />
+  ) : advice ? (
+    <Stack gap={12}>
+      <Heading as="h2" size="md">
+        What works
       </Heading>
-      <form onSubmit={evaluate}>
-        <Stack gap={12}>
-          <TextField
-            name="photo"
-            label={
-              garment?.photo_path
-                ? "Use a different photo (optional)"
-                : "Garment or outfit photo"
-            }
-            type="file"
-            accept="image/*"
-            capture="environment"
-            required={!garment?.photo_path}
-          />
-          <TextareaField
-            name="prompt"
-            label="What would you like feedback on?"
-            value={context}
-            onChange={(e) => setContext(e.target.value)}
-            rows={2}
-            maxLength={1200}
-          />
-          <Button
-            type="submit"
-            disabled={!data.aiEnabled}
-            loading={task.pending}
-          >
-            Evaluate fit and style
-          </Button>
-        </Stack>
-      </form>
-      {advice && (
-        <Stack gap={12}>
-          <Heading as="h2" size="md">
-            What works
-          </Heading>
-          <Paragraph>{advice.works}</Paragraph>
-          <Heading as="h3" size="sm">
-            One adjustment
-          </Heading>
-          <FitAdjustment advice={advice} garments={data.garments} />
-          {advice.uncertainty && (
-            <Paragraph size="sm" color="muted">
-              {advice.uncertainty}
-            </Paragraph>
-          )}
+      <Paragraph>{advice.works}</Paragraph>
+      <Heading as="h3" size="sm">
+        One adjustment
+      </Heading>
+      <FitAdjustment advice={advice} garments={data.garments} />
+      {advice.uncertainty && (
+        <Paragraph size="sm" color="muted">
+          {advice.uncertainty}
+        </Paragraph>
+      )}
+      {garment ? (
+        <>
           <TextareaField
             label="Correct this advice"
             value={feedback}
@@ -159,9 +181,9 @@ export function FitCheck({
           />
           <Button
             variant="secondary"
-            disabled={task.pending || saved || !feedback.trim()}
+            disabled={correction.pending || saved || !feedback.trim()}
             onClick={() =>
-              void task.run(async () => {
+              void correction.run(async () => {
                 await api(
                   "style-studio",
                   jsonPost({
@@ -190,9 +212,57 @@ export function FitCheck({
               Correction saved for future fit checks.
             </Paragraph>
           )}
-        </Stack>
+        </>
+      ) : (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            returning.current = true;
+            setAdvice(null);
+          }}
+        >
+          Redo fit check
+        </Button>
       )}
-      <ErrorNote message={task.error} />
+    </Stack>
+  ) : null;
+  return (
+    <Stack gap={16}>
+      <Heading as={garment ? "h2" : "h1"}>
+        {garment ? "Evaluate this garment" : "Fit check"}
+      </Heading>
+      {garment ? (
+        <>
+          {form}
+          {result}
+        </>
+      ) : (
+        <>
+          <div hidden={!!advice || assessment.pending}>
+            <StylistSplit>
+              <Card>{form}</Card>
+              <section aria-label="Fit assessment">
+                <MessageEmptyState
+                  scale="section"
+                  icon="checkroom"
+                  title="No fit assessment yet"
+                  description="Add a photo to see what works and one adjustment to try."
+                />
+              </section>
+            </StylistSplit>
+          </div>
+          {(advice || assessment.pending) && (
+            <section
+              ref={resultRegion}
+              tabIndex={-1}
+              aria-label="Fit assessment"
+            >
+              {result}
+            </section>
+          )}
+        </>
+      )}
+      <ErrorNote message={assessment.error || correction.error} />
     </Stack>
   );
 }

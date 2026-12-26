@@ -311,7 +311,7 @@ try {
     .fill("A softer wool and stronger cuffs");
   await page.getByRole("button", { name: "Save upgrade request" }).click();
   const upgradeLink = page.getByRole("link", { name: "your shopping list" });
-  await expect(upgradeLink).toHaveAttribute("href", /shopping#item-/);
+  await expect(upgradeLink).toHaveAttribute("href", /tab=shopping#item-/);
   const childId = (await upgradeLink.getAttribute("href")).split("item-")[1];
   const retry = {
     action: "request-upgrade",

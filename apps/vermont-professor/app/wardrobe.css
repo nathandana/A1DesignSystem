@@ -185,7 +185,7 @@ main {
   padding: 0;
 }
 @media (--bp-md-up) {
-  .a1-grid.today-outfit-layout {
+  .a1-grid.stylist-split-layout {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }

@@ -181,6 +181,57 @@ try {
     exact: true,
   });
   const dialog = page.getByRole("dialog", { name: "Adjust today’s outfit" });
+  if (stage === "brand") {
+    const target = garments[0];
+    checked(
+      await admin
+        .from("vp_garments")
+        .update({ brand: "Brooks Brothers" })
+        .eq("owner_id", owner)
+        .eq("id", target.id),
+    );
+    checked(
+      await admin
+        .from("vp_garments")
+        .update({ brand: "Carolina" })
+        .eq("owner_id", owner)
+        .eq("id", garments[1].id),
+    );
+    const edit = origin.origin + "/wardrobe/" + target.id + "/edit";
+    await page.goto(edit);
+    const brand = page.getByRole("combobox", { name: "Brand", exact: true });
+    await expect(brand).toHaveValue("Brooks Brothers");
+    await brand.click();
+    await expect(brand).toHaveValue("Brooks Brothers", { timeout: 1500 });
+    await brand.press("End");
+    await brand.pressSequentially(" Vintage");
+    await expect(brand).toHaveValue("Brooks Brothers Vintage");
+    await brand.press("ControlOrMeta+A");
+    await brand.pressSequentially("Caro");
+    await expect(brand).toHaveValue("Caro");
+    assert.ok(
+      await brand.evaluate(
+        (el, name) => Array.from(el.list.options).some((o) => o.value === name),
+        "Carolina",
+      ),
+    );
+    await brand.fill("Carolina");
+    await expect(brand).toHaveValue("Carolina");
+    await brand.click();
+    await brand.press("ControlOrMeta+A");
+    await brand.pressSequentially("Green Mill");
+    await brand.press("Tab");
+    await expect(brand).toHaveValue("Green Mill");
+    await page
+      .getByRole("button", { name: "Save garment", exact: true })
+      .click();
+    await expect(page).not.toHaveURL(edit);
+    await page.goto(edit);
+    await expect(brand).toHaveValue("Green Mill");
+    console.log(
+      "Verified brand editing one keystroke at a time, filtered existing brands, custom text on blur, and the saved value after reopening.",
+    );
+  }
   if (stage === "stylist") {
     const tomorrow = await api("workspace?day=tomorrow");
     assert.notEqual(tomorrow.day, day);
@@ -1592,7 +1643,7 @@ try {
       });
       if (process.argv.includes("--ratio")) {
         const bounds = await page
-          .locator(".today-outfit-layout")
+          .locator(".stylist-split-layout")
           .evaluate((grid) =>
             Array.from(grid.children, (child) => {
               const { width, top, bottom } = child.getBoundingClientRect();

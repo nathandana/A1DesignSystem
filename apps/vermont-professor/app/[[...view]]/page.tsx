@@ -10,6 +10,8 @@ export default async function Page({
 }) {
   const { view = [] } = await params;
   const [section] = view;
+  if (view.length === 1 && section === "shopping")
+    redirect("/wishlist?tab=shopping");
   if (view.length === 1 && section === "planner") redirect("/?tab=future");
   if (view.length === 1 && section === "fit-check") redirect("/?tab=fit-check");
   if (view.length === 1 && section === "reference-photos")

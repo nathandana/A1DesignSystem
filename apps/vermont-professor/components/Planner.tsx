@@ -1,4 +1,8 @@
 "use client";
+import { PlanPreview } from "./PlanPreview";
+import { StylistSplit } from "./StylistSplit";
+import { suggestedRole } from "../lib/garment-role";
+import { wornCategory } from "../lib/outfit-overlaps";
 import { LoadingState } from "./LoadingState";
 import { useEffect, useState } from "react";
 import {
@@ -17,6 +21,9 @@ import {
   CheckboxGroup,
   ErrorNote,
   Heading,
+  Grid,
+  Swatch,
+  MessageEmptyState,
   Link,
   Paragraph,
   Stack,
@@ -145,12 +152,15 @@ export function WardrobeGaps({
 
 type Saved = Plan & { id: string };
 export function Planner({ data, api }: { data: Workspace; api: Api }) {
-  const [plans, setPlans] = useState<Saved[] | null>(null),
-    [plan, setPlan] = useState<Saved | null>(null),
-    [notice, setNotice] = useState(""),
+  const [plans, setPlans] = useState<Saved[] | null>(null);
+  const [draft, setDraft] = useState<Saved | null>(null);
+  // Undefined opens the latest upcoming plan. Null explicitly starts a new one.
+  const [selected, setSelected] = useState<string | null>();
+  const [notice, setNotice] = useState(""),
     [loadError, setLoadError] = useState("");
-  const task = useAction(),
-    catalog = new Map(data.garments.map((g) => [g.id, g]));
+  const generation = useAction(),
+    management = useAction();
+  const catalog = new Map(data.garments.map((g) => [g.id, g]));
   useEffect(() => {
     let active = true;
     api<Saved[]>("style-studio?collection=plans")
@@ -164,54 +174,34 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
       active = false;
     };
   }, [api]);
+  const plan =
+    draft ||
+    (selected === undefined
+      ? plans?.find((p) => p.day >= localDay())
+      : plans?.find((p) => p.id === selected));
   function generate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     form.set("mode", "plan");
-    void task.run(async () => {
+    setSelected(null);
+    void generation.run(async () => {
       const generated = await api<Plan>("style-studio", {
         method: "POST",
         body: form,
       });
-      setPlan({ ...generated, id: crypto.randomUUID() });
+      setDraft({ ...generated, id: crypto.randomUUID() });
       setNotice("");
     });
   }
-  const pieces = (p: Plan) => (
-    <Stack gap={8}>
-      {p.ids.length > 0 && (
-        <>
-          <Paragraph weight="semibold">From your wardrobe</Paragraph>
-          <ul>
-            {p.ids.map((id) => (
-              <li key={id}>
-                {catalog.get(id) ? (
-                  <Link href={"/wardrobe/" + id}>{catalog.get(id)!.name}</Link>
-                ) : (
-                  "Unavailable wardrobe piece"
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {p.additions.length > 0 && (
-        <>
-          <Paragraph weight="semibold">Suggested additions</Paragraph>
-          <ul>
-            {p.additions.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-        </>
-      )}
-    </Stack>
-  );
-  return (
-    <Stack gap={24}>
-      <Heading as="h1">Outfit planner</Heading>
+  function newPlan() {
+    setDraft(null);
+    setSelected(null);
+    setNotice("");
+  }
+  const editor = (
+    <Card>
       <form onSubmit={generate}>
-        <Stack gap={12} align="start">
+        <Stack gap={12}>
           <TextareaField
             name="prompt"
             label="What are you planning?"
@@ -228,112 +218,248 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
           />
           <Button
             type="submit"
-            loading={task.pending}
+            loading={generation.pending}
             disabled={!data.aiEnabled}
           >
             Suggest an outfit
           </Button>
         </Stack>
       </form>
-      {plan && (
-        <Card>
-          <Stack gap={12} align="start">
-            <Heading as="h2" size="md">
+    </Card>
+  );
+  return (
+    <Stack gap={24}>
+      <Stack direction="row" align="center" justify="between" gap={12} wrap>
+        <Heading as="h1">Outfit planner</Heading>
+        {plan && (
+          <Button
+            variant="secondary"
+            onClick={newPlan}
+            disabled={management.pending}
+          >
+            Plan another outfit
+          </Button>
+        )}
+      </Stack>
+      {plan ? (
+        <StylistSplit>
+          <PlanPreview key={plan.id} plan={plan} api={api} />
+          <Stack as="section" aria-label="Planned outfit" gap={16}>
+            <Heading as="h2" size="lg">
               {plan.occasion}
             </Heading>
-            <TextField
-              label="Planned date"
-              type="date"
-              min={localDay()}
-              value={plan.day}
-              onChange={(e) => setPlan({ ...plan, day: e.target.value })}
-            />
-            {pieces(plan)}
-            {plan.additions.length > 0 && (
+            {draft ? (
+              <TextField
+                label="Planned date"
+                type="date"
+                min={localDay()}
+                value={draft.day}
+                onChange={(e) => setDraft({ ...draft, day: e.target.value })}
+              />
+            ) : (
+              <time dateTime={plan.day}>{plan.day}</time>
+            )}
+            <Grid
+              role="list"
+              aria-label="Planned outfit pieces"
+              columns={{ xs: 1, sm: 2 }}
+              gap={8}
+            >
+              {[
+                ...plan.ids.map((id) => {
+                  const g = catalog.get(id);
+                  return {
+                    key: id,
+                    name: g?.name || "Unavailable wardrobe piece",
+                    category: g ? slotLabels[wornCategory(g)] : "Wardrobe",
+                    photo: g?.photo_url || g?.generated_url,
+                    color: g?.color ?? "",
+                    href: g ? "/wardrobe/" + id : "",
+                    proposed: false,
+                  };
+                }),
+                ...plan.additions.map((name) => ({
+                  key: "addition:" + name,
+                  name,
+                  category:
+                    slotLabels[
+                      plan.additionCategories?.[name] ?? suggestedRole(name)
+                    ],
+                  photo: null,
+                  color: "",
+                  href: "",
+                  proposed: true,
+                })),
+              ].map((piece) => (
+                <Card
+                  key={piece.key}
+                  role="listitem"
+                  className="outfit-piece-card"
+                >
+                  <Stack
+                    className="outfit-piece-summary"
+                    direction="row"
+                    align="center"
+                    gap={8}
+                  >
+                    {piece.photo ? (
+                      <img className="piece-photo" src={piece.photo} alt="" />
+                    ) : (
+                      <Swatch color={piece.color} />
+                    )}
+                    <Stack gap={0} className="outfit-piece-label">
+                      <Paragraph as="span" size="sm" color="muted">
+                        {piece.category}
+                        {piece.proposed ? " · Suggested addition" : ""}
+                      </Paragraph>
+                      {piece.href ? (
+                        <Link href={piece.href}>{piece.name}</Link>
+                      ) : (
+                        <Paragraph as="strong" weight="semibold">
+                          {piece.name}
+                        </Paragraph>
+                      )}
+                    </Stack>
+                  </Stack>
+                </Card>
+              ))}
+            </Grid>
+            <Paragraph>{plan.reason}</Paragraph>
+            {draft && draft.additions.length > 0 && (
               <CheckboxGroup
                 label="Which additions should be saved to Wishlist?"
                 hint="Selected additions are saved when you save the plan."
-                options={plan.additions.map((a) => ({ value: a, label: a }))}
-                value={plan.wishlistInterest ?? []}
+                options={draft.additions.map((a) => ({ value: a, label: a }))}
+                value={draft.wishlistInterest ?? []}
                 onChange={(choices) =>
-                  setPlan({ ...plan, wishlistInterest: choices })
+                  setDraft({ ...draft, wishlistInterest: choices })
                 }
               />
             )}
-            <Paragraph>{plan.reason}</Paragraph>
-            <Button
-              loading={task.pending}
-              onClick={() =>
-                void task.run(async () => {
-                  const saved = await api<Saved>(
-                    "style-studio",
-                    jsonPost({ action: "save-plan", id: plan.id, plan }),
-                  );
-                  setPlans([
-                    saved,
-                    ...(plans ?? []).filter((p) => p.id !== saved.id),
-                  ]);
-                  setPlan(null);
-                  setNotice("Plan saved.");
-                })
-              }
-            >
-              Save plan
-            </Button>
-          </Stack>
-        </Card>
-      )}
-      <Heading as="h2">Saved plans</Heading>
-      {!plans && !loadError && <LoadingState title="Loading saved plans" />}
-      {plans?.length === 0 && (
-        <Paragraph color="muted">
-          Your saved outfits for upcoming occasions will appear here.
-        </Paragraph>
-      )}
-      {plans?.map((p) => (
-        <Card key={p.id}>
-          <Stack gap={12} align="start">
-            <time dateTime={p.day}>{p.day}</time>
-            <Heading as="h3" size="md">
-              {p.occasion}
-            </Heading>
-            {pieces(p)}
-            {!!p.wishlistInterest?.length && (
+            {!draft && !!plan.wishlistInterest?.length && (
               <Paragraph size="sm">
-                Wishlist interests · {p.wishlistInterest.join(", ")}
+                Wishlist interests · {plan.wishlistInterest.join(", ")}
               </Paragraph>
             )}
-            <Paragraph>{p.reason}</Paragraph>
-            <Button
-              variant="secondary"
-              disabled={
-                task.pending ||
-                p.day < localDay() ||
-                Boolean(
-                  missingSlots(
-                    p.ids.flatMap((id) =>
-                      catalog.has(id) ? [catalog.get(id)!] : [],
-                    ),
-                  ).length,
-                )
-              }
-              onClick={() =>
-                void task.run(async () => {
-                  await api(
-                    "style-studio",
-                    jsonPost({ action: "schedule", id: p.id }),
-                  );
-                  setNotice("Outfit scheduled for " + p.day + ".");
-                })
-              }
-            >
-              Use outfit on this date
-            </Button>
+            <ButtonContainer>
+              {draft ? (
+                <Button
+                  loading={management.pending}
+                  onClick={() =>
+                    void management.run(async () => {
+                      const saved = await api<Saved>(
+                        "style-studio",
+                        jsonPost({
+                          action: "save-plan",
+                          id: draft.id,
+                          plan: draft,
+                        }),
+                      );
+                      setPlans((rows) => [
+                        saved,
+                        ...(rows ?? []).filter((p) => p.id !== saved.id),
+                      ]);
+                      setSelected(saved.id);
+                      setDraft(null);
+                      setNotice("Plan saved.");
+                    })
+                  }
+                >
+                  Save plan
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  disabled={
+                    management.pending ||
+                    plan.day < localDay() ||
+                    Boolean(
+                      missingSlots(
+                        plan.ids.flatMap((id) =>
+                          catalog.has(id) ? [catalog.get(id)!] : [],
+                        ),
+                      ).length,
+                    )
+                  }
+                  onClick={() =>
+                    void management.run(async () => {
+                      await api(
+                        "style-studio",
+                        jsonPost({ action: "schedule", id: plan.id }),
+                      );
+                      setNotice("Outfit scheduled for " + plan.day + ".");
+                    })
+                  }
+                >
+                  Use outfit on this date
+                </Button>
+              )}
+            </ButtonContainer>
           </Stack>
-        </Card>
-      ))}
+        </StylistSplit>
+      ) : (
+        <StylistSplit>
+          {editor}
+          <section aria-label="Planned outfit">
+            {generation.pending ? (
+              <LoadingState title="Planning your outfit" />
+            ) : !plans && !loadError && selected === undefined ? (
+              <LoadingState title="Loading saved plans" />
+            ) : (
+              <MessageEmptyState
+                scale="section"
+                icon="calendar_today"
+                title="No outfit planned yet"
+                description="Describe an occasion to see an illustrated outfit and the pieces to wear."
+              />
+            )}
+          </section>
+        </StylistSplit>
+      )}
       {notice && <Paragraph role="status">{notice}</Paragraph>}
-      <ErrorNote message={task.error || loadError} />
+      <ErrorNote message={generation.error || management.error || loadError} />
+      {!!plans?.length && (
+        <Stack as="section" gap={12} aria-label="Saved plans">
+          <Heading as="h2" size="md">
+            Saved plans
+          </Heading>
+          {plans.map((p) => (
+            <Card key={p.id}>
+              <Stack
+                direction="row"
+                justify="between"
+                align="center"
+                gap={12}
+                wrap
+              >
+                <Stack gap={0}>
+                  <time dateTime={p.day}>{p.day}</time>
+                  <Heading as="h3" size="sm">
+                    {p.occasion}
+                  </Heading>
+                </Stack>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={"View plan for " + p.occasion}
+                  disabled={
+                    p.id === plan?.id ||
+                    management.pending ||
+                    generation.pending
+                  }
+                  onClick={() => {
+                    setDraft(null);
+                    setSelected(p.id);
+                    setNotice("");
+                  }}
+                >
+                  View plan
+                </Button>
+              </Stack>
+            </Card>
+          ))}
+        </Stack>
+      )}
     </Stack>
   );
 }
