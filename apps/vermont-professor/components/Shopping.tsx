@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { garmentDetails } from "../lib/garment-details";
 import { slotLabels, type Garment, type Workspace } from "../lib/wardrobe";
 import type { GarmentDraft } from "../lib/studio";
+import type { ShoppingMode } from "../lib/shopping";
 import {
   Button,
   ButtonContainer,
@@ -27,6 +28,7 @@ import {
 import { GarmentForm } from "./Wardrobe";
 import { ItemActions } from "./ItemActions";
 import { resizePhoto } from "./resize-photo";
+import { ShoppingAssistant } from "./ShoppingAssistant";
 type Props = Actions & { data: Workspace };
 type ListPage = { items: Garment[]; plate?: string };
 type Evaluation = GarmentDraft & {
@@ -174,6 +176,7 @@ function Lists({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [editing, setEditing] = useState<Garment | null | undefined>(),
+    [assistant, setAssistant] = useState<ShoppingMode | null>(null),
     [evaluating, setEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<{
       draft: Partial<GarmentDraft>;
@@ -209,16 +212,39 @@ function Lists({
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
         <Heading as="h1">{wish ? "Wishlist" : "Shopping"}</Heading>
         <ButtonContainer>
+          {!wish && data.aiEnabled && (
+            <Button
+              aria-haspopup="dialog"
+              onClick={() => setAssistant("shopping_chat")}
+            >
+              Add with chat
+            </Button>
+          )}
           <Button
+            aria-haspopup="dialog"
             onClick={() => setEditing(null)}
-            variant={wish ? "primary" : "secondary"}
+            variant={wish || !data.aiEnabled ? "primary" : "secondary"}
           >
             Add item
           </Button>
           {!wish && (
-            <Button aria-haspopup="dialog" onClick={() => setEvaluating(true)}>
-              Evaluate an item
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                aria-haspopup="dialog"
+                disabled={!data.aiEnabled}
+                onClick={() => setAssistant("wardrobe_review")}
+              >
+                Evaluate wardrobe
+              </Button>
+              <Button
+                variant="secondary"
+                aria-haspopup="dialog"
+                onClick={() => setEvaluating(true)}
+              >
+                Evaluate an item
+              </Button>
+            </>
           )}
         </ButtonContainer>
       </Stack>
@@ -234,7 +260,7 @@ function Lists({
           description={
             wish
               ? "Save a piece you are considering or add one from an outfit."
-              : "Add an item from Wishlist when you are ready to look for it."
+              : "Add a piece you want to buy or choose one from Wishlist."
           }
         />
       )}
@@ -387,6 +413,24 @@ function Lists({
           );
         })}
       </Grid>
+      {assistant && (
+        <ShoppingAssistant
+          api={api}
+          mode={assistant}
+          close={() => setAssistant(null)}
+          saved={async (count, selected) => {
+            await refreshAll();
+            setAssistant(null);
+            setNotice(
+              count < selected
+                ? `${count} of ${selected} selected items are on your shopping list. The other items changed since your review.`
+                : count === 1
+                  ? "1 item is on your shopping list."
+                  : `${count} items are on your shopping list.`,
+            );
+          }}
+        />
+      )}
       {editing !== undefined && (
         <GarmentForm
           api={api}

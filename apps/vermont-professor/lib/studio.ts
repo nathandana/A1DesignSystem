@@ -41,7 +41,32 @@ export type Plan = {
 };
 const str = { type: "string" },
   strings = { type: "array", items: str };
+export const maxShoppingSuggestions = 5;
+const shoppingItem = {
+  name: str,
+  category: { type: "string", enum: slots },
+  color: str,
+  brand: str,
+  size: str,
+  targetPrice: str,
+  note: str,
+};
+const shoppingAdvice = {
+  message: str,
+  items: {
+    type: "array",
+    maxItems: maxShoppingSuggestions,
+    items: {
+      type: "object",
+      properties: shoppingItem,
+      required: Object.keys(shoppingItem),
+      additionalProperties: false,
+    },
+  },
+};
 const schemas = {
+  shopping_chat: shoppingAdvice,
+  wardrobe_review: shoppingAdvice,
   garment: {
     name: str,
     category: { type: "string", enum: slots },
@@ -89,6 +114,10 @@ const schemas = {
   },
 };
 const directions = {
+  shopping_chat:
+    "Help the wearer add purchases to a shopping list in conversation. Use the latest request to revise the previous draft or answer your clarification question. Return the complete current list of requested items, keeping details the wearer has not changed. If the request is too vague to identify a piece, ask a short question and return no items. Reuse a wishlist name when it matches the request. Use a concise descriptive name. Capture stated brand, color, size and target price, leaving unknown fields empty. Use the note for other requirements. Reply briefly and leave saving to the wearer.",
+  wardrobe_review:
+    "Review the owned wardrobe, style and buying preferences, and any focus the wearer supplied. Summarize its coverage in a short message. Suggest up to five new, specific pieces that fill a gap or make more combinations. Give a practical reason for each in its note, naming an actual owned piece it complements when possible. Temporarily unavailable pieces are still owned. Exclude pieces already owned or on the wishlist. An empty list is appropriate when there is no useful addition. Respect stated budget and size, use empty strings for unknowns, and do not invent listings or market prices.",
   garment:
     "Draft a garment record for review from the description and optional photo. Choose one provided category, including dresses, skirts, childrenswear and accessories when applicable. Only enter brands, materials or size details that the wearer states or a visible label supports. Use empty strings and arrays for unknowns.",
   evaluate:
@@ -112,7 +141,10 @@ export async function studioAdvice(
   photo?: Blob,
   requestAdvice = styleModel,
 ) {
-  const available = garments.filter(isAvailableWardrobePiece);
+  const wardrobe =
+    mode === "wardrobe_review"
+      ? garments.filter((g) => (g.catalog_state ?? "wardrobe") === "wardrobe")
+      : garments.filter(isAvailableWardrobePiece);
   const input: {
     type: string;
     text?: string;
@@ -127,10 +159,11 @@ export async function studioAdvice(
         profile: session.profile,
         learned: session.learnedStyle,
         ...context,
-        wardrobe: available.map((g, index) => ({
+        wardrobe: wardrobe.map((g, index) => ({
           id: mode === "plan" ? index + 1 : g.id,
           name: g.name,
           category: g.category,
+          ...(mode === "wardrobe_review" && { available: g.available }),
           customCategory: g.source_details?.collection?.name,
           brand: g.brand,
           color: g.color,
@@ -152,7 +185,7 @@ export async function studioAdvice(
     });
   }
   const properties =
-    mode === "plan" ? schemas.plan(available.length) : schemas[mode];
+    mode === "plan" ? schemas.plan(wardrobe.length) : schemas[mode];
   const result = await requestAdvice(
     session,
     {
@@ -194,9 +227,9 @@ export async function studioAdvice(
     if (mode === "plan") {
       row.ids = row.ids
         .filter(
-          (n: number) => Number.isInteger(n) && n >= 1 && n <= available.length,
+          (n: number) => Number.isInteger(n) && n >= 1 && n <= wardrobe.length,
         )
-        .map((n: number) => available[n - 1].id);
+        .map((n: number) => wardrobe[n - 1].id);
     }
     return row;
   } catch {

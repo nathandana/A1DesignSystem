@@ -1,15 +1,12 @@
 import { createHash } from "node:crypto";
 import { subcategories } from "./garment-details.ts";
 import { slots, slotLabels, type Slot } from "./wardrobe.ts";
+export function catalogName(name: string) {
+  return name.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+}
 export function itemId(owner: string, source: string, name: string) {
   const hex = createHash("sha256")
-    .update(
-      [
-        owner,
-        source,
-        name.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " "),
-      ].join("|"),
-    )
+    .update([owner, source, catalogName(name)].join("|"))
     .digest("hex");
   return [
     hex.slice(0, 8),

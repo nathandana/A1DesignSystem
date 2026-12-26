@@ -6,6 +6,7 @@ import {
 import { privateRecord } from "../../../lib/private-records";
 import { storageCategory } from "../../../lib/categories";
 import { suggestedRole } from "../../../lib/item-catalog";
+import { saveShoppingSelection } from "../../../lib/shopping";
 import { uniqueTerms } from "../../../lib/garment-details";
 import {
   AppError,
@@ -31,6 +32,8 @@ export function POST(request: Request) {
     const { owner, db } = session;
     const b = await request.json(),
       writer = usageClient();
+    if (b.action === "add-shopping-items")
+      return saveShoppingSelection(session, b.mode, b.items, writer);
     if (b.action === "propose") {
       const name = field(b.name, "the item name", 100, true);
       const category: Slot =

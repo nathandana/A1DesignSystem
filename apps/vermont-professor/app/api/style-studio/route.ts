@@ -1,5 +1,9 @@
 import { suggestedRole } from "../../../lib/item-catalog";
-import { saveWishlistSuggestion } from "../../../lib/catalog-lists";
+import {
+  importWishlist,
+  saveWishlistSuggestion,
+} from "../../../lib/catalog-lists";
+import { shoppingAdvice } from "../../../lib/shopping";
 import {
   addRecord,
   privateRecord,
@@ -142,6 +146,22 @@ export function POST(request: Request) {
       return buyingPreferences(row);
     }
     const body = await request.json();
+    if (body.action === "shopping_chat" || body.action === "wardrobe_review") {
+      await importWishlist(session);
+      const [catalog, preferences] = await Promise.all([
+        getGarments(session, "stylist"),
+        body.action === "wardrobe_review"
+          ? privateRecord(owner, "shopping-preferences.json")
+          : undefined,
+      ]);
+      return shoppingAdvice(
+        session,
+        body.action,
+        catalog as Garment[],
+        body,
+        preferences,
+      );
+    }
     if (body.action === "shopping") {
       const prefs = buyingPreferences(body.preferences);
       const saved = await usageClient()
