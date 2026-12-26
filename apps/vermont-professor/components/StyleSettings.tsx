@@ -1,5 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import {
+  defaultBuying,
+  type BuyingPreferences as Buying,
+} from "../lib/store-preferences";
+import { StorePicker, storeDrafts } from "./StorePicker";
 import { garmentDetails } from "../lib/garment-details";
 import { slotLabels, type Garment, type Workspace } from "../lib/wardrobe";
 import {
@@ -26,20 +31,6 @@ type Correction = {
   preferred: string;
   approvedForTraining: boolean;
 };
-type Buying = {
-  condition: string;
-  minPrice: string;
-  maxPrice: string;
-  brands: string[];
-  stores: string[];
-};
-const defaultBuying: Buying = {
-  condition: "Either",
-  minPrice: "",
-  maxPrice: "",
-  brands: [],
-  stores: [],
-};
 export function StyleSettings({
   data,
   api,
@@ -47,6 +38,8 @@ export function StyleSettings({
 }: Actions & { data: Workspace }) {
   const [examples, setExamples] = useState<Correction[]>([]),
     [prefs, setPrefs] = useState<Buying>(defaultBuying),
+    [stores, setStores] = useState(() => storeDrafts(defaultBuying)),
+    [buyingReady, setBuyingReady] = useState(false),
     [description, setDescription] = useState(""),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -60,7 +53,10 @@ export function StyleSettings({
       .then(([items, buying]) => {
         if (active) {
           setExamples(items);
-          if (buying) setPrefs(buying);
+          const initial = buying ?? defaultBuying;
+          setPrefs(initial);
+          setStores(storeDrafts(initial));
+          setBuyingReady(true);
         }
       })
       .catch((e) => {
@@ -194,7 +190,13 @@ export function StyleSettings({
           ))}
         </Stack>
       )}
-      <Stack as="section" className="details-section" gap={12} align="start">
+      <Stack
+        as="section"
+        id="shopping-preferences"
+        className="details-section"
+        gap={12}
+        align="start"
+      >
         <Heading as="h2">Shopping preferences</Heading>
         <TextareaField
           label="Describe how you like to shop"
@@ -205,18 +207,26 @@ export function StyleSettings({
         />
         <Button
           variant="secondary"
-          disabled={!description.trim() || !data.aiEnabled || task.pending}
+          disabled={
+            !buyingReady ||
+            !description.trim() ||
+            !data.aiEnabled ||
+            task.pending
+          }
           onClick={() =>
             void task.run(async () => {
               const form = new FormData();
               form.set("mode", "shopping_preferences");
               form.set("prompt", description);
-              setPrefs(
-                await api<Buying>("style-studio", {
-                  method: "POST",
-                  body: form,
-                }),
-              );
+              const proposal = await api<Buying>("style-studio", {
+                method: "POST",
+                body: form,
+              });
+              setPrefs(proposal);
+              if (proposal.stores.length)
+                setStores(
+                  storeDrafts({ ...proposal, customStores: stores.custom }),
+                );
               setNotice("Review the suggested preferences before saving.");
             })
           }
@@ -243,34 +253,37 @@ export function StyleSettings({
             onChange={(e) => setPrefs({ ...prefs, [key]: e.target.value })}
           />
         ))}
-        {(["brands", "stores"] as const).map((key) => (
-          <TextField
-            key={key}
-            label={"Preferred " + key}
-            hint="Separate names with commas."
-            value={prefs[key].join(",")}
-            onChange={(e) =>
-              setPrefs({ ...prefs, [key]: e.target.value.split(",") })
-            }
-          />
-        ))}
+        <TextField
+          label="Preferred brands"
+          hint="Separate names with commas."
+          value={prefs.brands.join(",")}
+          onChange={(e) =>
+            setPrefs({ ...prefs, brands: e.target.value.split(",") })
+          }
+        />
+        {buyingReady && <StorePicker value={stores} change={setStores} />}
         <Button
           loading={task.pending}
+          disabled={!buyingReady}
           onClick={() =>
             void task.run(async () => {
-              setPrefs(
-                await api<Buying>(
-                  "style-studio",
-                  jsonPost({
-                    action: "shopping",
-                    preferences: {
-                      ...prefs,
-                      brands: prefs.brands.map((s) => s.trim()).filter(Boolean),
-                      stores: prefs.stores.map((s) => s.trim()).filter(Boolean),
-                    },
-                  }),
-                ),
+              const saved = await api<Buying>(
+                "style-studio",
+                jsonPost({
+                  action: "shopping",
+                  preferences: {
+                    ...prefs,
+                    brands: prefs.brands.map((s) => s.trim()).filter(Boolean),
+                    stores: [
+                      ...stores.presets,
+                      ...stores.custom.map((s) => s.name.trim()),
+                    ],
+                    customStores: stores.custom,
+                  },
+                }),
               );
+              setPrefs(saved);
+              setStores(storeDrafts(saved));
               setNotice("Shopping preferences saved.");
             })
           }

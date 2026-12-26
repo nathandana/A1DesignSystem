@@ -98,8 +98,9 @@ export function Settings(props: Props) {
   const { data } = props;
   const [editing, setEditing] = useState(false);
   useEffect(() => {
-    if (window.location.hash === "#reference-photos")
-      document.getElementById("reference-photos")?.scrollIntoView();
+    const section = window.location.hash.slice(1);
+    if (section === "reference-photos" || section === "shopping-preferences")
+      document.getElementById(section)?.scrollIntoView();
   }, []);
   return (
     <Stack gap={32}>

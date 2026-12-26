@@ -1,3 +1,8 @@
+import {
+  buyingPreferences,
+  type BuyingPreferences,
+} from "../../../lib/store-preferences";
+import { readBuying } from "../../../lib/store-search";
 import { suggestedRole } from "../../../lib/item-catalog";
 import {
   importWishlist,
@@ -49,8 +54,7 @@ export function GET(request: Request) {
     if (collection === "plans") return recentRecords(owner, "plans", 100);
     if (collection === "corrections")
       return recentRecords(owner, "corrections", 30);
-    if (collection === "shopping")
-      return privateRecord(owner, "shopping-preferences.json");
+    if (collection === "shopping") return readBuying(owner);
     throw new AppError(
       400,
       "Choose plans, corrections or shopping preferences.",
@@ -109,9 +113,7 @@ export function POST(request: Request) {
           : null,
         garment: g?.name,
         buyingPreferences:
-          mode === "evaluate"
-            ? await privateRecord(owner, "shopping-preferences.json")
-            : undefined,
+          mode === "evaluate" ? await readBuying(owner) : undefined,
         corrections:
           mode === "fit" ? await recentRecords(owner, "corrections", 5) : [],
       };
@@ -134,9 +136,7 @@ export function POST(request: Request) {
       await importWishlist(session);
       const [catalog, preferences] = await Promise.all([
         getGarments(session, "stylist"),
-        body.action === "wardrobe_review"
-          ? privateRecord(owner, "shopping-preferences.json")
-          : undefined,
+        readBuying(owner),
       ]);
       return shoppingAdvice(
         session,
@@ -147,7 +147,24 @@ export function POST(request: Request) {
       );
     }
     if (body.action === "shopping") {
-      const prefs = buyingPreferences(body.preferences);
+      if (
+        !body.preferences ||
+        typeof body.preferences !== "object" ||
+        Array.isArray(body.preferences)
+      )
+        throw new AppError(400, "Check your shopping preferences.");
+      const prior =
+        body.preferences.customStores === undefined
+          ? await privateRecord<BuyingPreferences>(
+              owner,
+              "shopping-preferences.json",
+            )
+          : null;
+      const prefs = buyingPreferences({
+        ...body.preferences,
+        customStores:
+          body.preferences.customStores ?? prior?.customStores ?? [],
+      });
       const saved = await usageClient()
         .storage.from("vp-history-imports")
         .upload(owner + "/shopping-preferences.json", JSON.stringify(prefs), {
@@ -254,38 +271,4 @@ export function POST(request: Request) {
     }
     throw new AppError(400, "Choose a valid stylist action.");
   });
-}
-function buyingPreferences(raw: Record<string, unknown>) {
-  const amount = (v: unknown) => {
-    if (v === "" || v == null) return "";
-    const n = Number(v);
-    if (!Number.isFinite(n) || n < 0 || n > 1e7)
-      throw new AppError(400, "Use a positive price in USD.");
-    return String(n);
-  };
-  const minPrice = amount(raw.minPrice),
-    maxPrice = amount(raw.maxPrice);
-  if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice))
-    throw new AppError(
-      400,
-      "Maximum price must be at least the minimum price.",
-    );
-  const terms = (v: unknown) =>
-    Array.isArray(v)
-      ? [...new Set(v.map((s) => field(s, "the preference", 100, true)))].slice(
-          0,
-          24,
-        )
-      : [];
-  return {
-    condition: ["Used", "New", "Either", "Prefer used"].includes(
-      String(raw.condition),
-    )
-      ? String(raw.condition)
-      : "Either",
-    minPrice,
-    maxPrice,
-    brands: terms(raw.brands),
-    stores: terms(raw.stores),
-  };
 }

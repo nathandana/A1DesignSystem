@@ -6,6 +6,9 @@ function amount(name: string, fallback: number, zeroAllowed = false) {
     throw new AppError(503, "The stylist’s spending settings need attention.");
   return value;
 }
+export const listingSearchModel = "gpt-5.4-mini";
+// The search uses one live web lookup. Fees and token rates are in microdollars.
+const feePerSearch = 10_000;
 export async function styleModel(
   session: Session,
   payload: { model: string; max_output_tokens: number; [key: string]: unknown },
@@ -18,14 +21,25 @@ export async function styleModel(
       "AI suggestions are unavailable. You can put an outfit together yourself.",
     );
   const model = payload.model;
+  const listingSearch =
+    model === listingSearchModel &&
+    Array.isArray(payload.tools) &&
+    payload.tools.some((tool) => tool.type === "web_search");
+  if (listingSearch && payload.max_tool_calls !== 1)
+    throw new AppError(500, "A listing search must use one lookup.");
   if (
+    !listingSearch &&
     model !== "gpt-4.1-mini" &&
     (!process.env.VP_INPUT_USD_PER_MILLION ||
       !process.env.VP_OUTPUT_USD_PER_MILLION)
   )
     throw new AppError(503, "Set the prices for the configured styling model.");
-  const inputRate = amount("VP_INPUT_USD_PER_MILLION", 0.4);
-  const outputRate = amount("VP_OUTPUT_USD_PER_MILLION", 1.6);
+  const inputRate = listingSearch
+    ? 0.75
+    : amount("VP_INPUT_USD_PER_MILLION", 0.4);
+  const outputRate = listingSearch
+    ? 4.5
+    : amount("VP_OUTPUT_USD_PER_MILLION", 1.6);
   const admin = usageClient();
   // One token per UTF-8 byte plus framing is a conservative reservation for text input.
   const reserve = Math.ceil(
@@ -37,7 +51,8 @@ export async function styleModel(
       1024 +
       5000 * imageCount) *
       inputRate +
-      payload.max_output_tokens * outputRate,
+      payload.max_output_tokens * outputRate +
+      (listingSearch ? 128_000 * inputRate + feePerSearch : 0),
   );
   const reservation = await admin.rpc("vp_reserve_usage", {
     p_owner: session.owner,
@@ -49,7 +64,9 @@ export async function styleModel(
   if (!reservation.data)
     throw new AppError(
       429,
-      "The remaining monthly AI budget is too small to start this request. Choose pieces manually or retry after the monthly budget resets.",
+      listingSearch
+        ? "Your remaining monthly AI budget is too small for a listing search. You can still open a store below."
+        : "The remaining monthly AI budget is too small to start this request. Choose pieces manually or retry after the monthly budget resets.",
       "monthly_ai_budget",
     );
   async function settle(
@@ -100,8 +117,11 @@ export async function styleModel(
       .replace(/[^a-zA-Z0-9_-]/g, "")
       .slice(0, 70);
     const requestId = response.headers.get("x-request-id") ?? "";
-    const message =
-      providerCode === "insufficient_quota"
+    const message = listingSearch
+      ? "The listing search provider returned HTTP " +
+        response.status +
+        ". Try again or open a store below."
+      : providerCode === "insufficient_quota"
         ? "The configured OpenAI project has insufficient API credit. Check the project’s billing settings or use Choose pieces."
         : response.status === 429
           ? "OpenAI is rate-limiting outfit requests. Wait briefly and retry, or use Choose pieces."
@@ -120,9 +140,20 @@ export async function styleModel(
   const result = await response.json();
   const incoming = result.usage?.input_tokens,
     outgoing = result.usage?.output_tokens;
+  const searchCalls = listingSearch
+    ? (result.output ?? []).filter(
+        (part: { type: string; action?: { type: string } }) =>
+          part.type === "web_search_call" &&
+          (!part.action || part.action.type === "search"),
+      ).length
+    : 0;
   const cost =
     Number.isFinite(incoming) && Number.isFinite(outgoing)
-      ? Math.ceil(incoming * inputRate + outgoing * outputRate)
+      ? Math.ceil(
+          incoming * inputRate +
+            outgoing * outputRate +
+            searchCalls * feePerSearch,
+        )
       : null;
   await settle("completed", cost, incoming, outgoing);
   return result;

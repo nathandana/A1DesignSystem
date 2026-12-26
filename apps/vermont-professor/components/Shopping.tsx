@@ -24,6 +24,7 @@ import {
 import { GarmentForm } from "./Wardrobe";
 import { ItemActions } from "./ItemActions";
 import { ShoppingAssistant } from "./ShoppingAssistant";
+import { WishlistSearch } from "./WishlistSearch";
 type Props = Actions & { data: Workspace };
 type ListPage = { items: Garment[]; plate?: string };
 function Lists({
@@ -37,7 +38,8 @@ function Lists({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [editing, setEditing] = useState<Garment | null | undefined>(),
-    [assistant, setAssistant] = useState<ShoppingMode | null>(null);
+    [assistant, setAssistant] = useState<ShoppingMode | null>(null),
+    [searching, setSearching] = useState<Garment | null>(null);
   const task = useAction();
   const reload = useCallback(async () => {
     setPage(await api<ListPage>("catalog-items?list=" + list));
@@ -224,6 +226,16 @@ function Lists({
                 >
                   Edit item
                 </Button>
+                {wish && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-haspopup="dialog"
+                    onClick={() => setSearching(g)}
+                  >
+                    Search stores
+                  </Button>
+                )}
                 <ItemActions
                   item={g}
                   api={api}
@@ -265,6 +277,15 @@ function Lists({
           );
         })}
       </Grid>
+      {searching && (
+        <WishlistSearch
+          key={searching.id}
+          item={searching}
+          api={api}
+          aiEnabled={data.aiEnabled}
+          close={() => setSearching(null)}
+        />
+      )}
       {assistant && (
         <ShoppingAssistant
           api={api}
