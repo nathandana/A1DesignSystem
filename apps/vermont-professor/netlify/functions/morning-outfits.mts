@@ -3,7 +3,7 @@ import {
   ensureDailyOutfit,
 } from "../../lib/daily-outfit.ts";
 import { check, usageClient } from "../../lib/server.ts";
-import { wearerDay } from "../../lib/wardrobe.ts";
+import { outfitCalendar } from "../../lib/wardrobe.ts";
 
 export const config = { schedule: "5 * * * *" };
 export default async function morningOutfits() {
@@ -35,7 +35,7 @@ export default async function morningOutfits() {
           await ensureDailyOutfit(
             db,
             m.user_id,
-            wearerDay(zone, now),
+            outfitCalendar(zone, now).day,
             false,
             (ticket) =>
               dispatchDailyOutfit("https://professor.a1design.app", ticket),
