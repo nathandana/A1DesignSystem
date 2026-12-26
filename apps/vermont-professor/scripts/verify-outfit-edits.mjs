@@ -1083,7 +1083,13 @@ try {
       "Verified the edge-to-edge mobile image and all three small, working controls at the bottom right of the portrait.",
     );
     await page.setViewportSize({ width: 320, height: 800 });
-    await expect(actions.getByRole("button")).toHaveCount(4);
+    await expect(actions.getByRole("button")).toHaveText([
+      "Wore this",
+      "Adjust outfit",
+      "Alternates",
+      "New outfit",
+      "Version history",
+    ]);
     await actions.getByRole("button", { name: "Adjust outfit" }).click();
     await dialog.waitFor();
     await page.keyboard.press("Escape");
