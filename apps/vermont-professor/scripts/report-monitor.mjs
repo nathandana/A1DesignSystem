@@ -1,3 +1,4 @@
+import { verifyAndPushReport } from "./report-release.mjs";
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdir, readFile, writeFile, access, rm } from "node:fs/promises";
@@ -138,6 +139,10 @@ try {
     ["ci", "--workspaces=false", "--no-audit", "--no-fund"],
     workApp,
   );
+  let installedLock = await git([
+    "hash-object",
+    "apps/vermont-professor/package-lock.json",
+  ]);
   stage = "evaluating the request";
   const schema = path.join(folder, "result-schema.json"),
     output = path.join(folder, "result.json");
@@ -216,52 +221,7 @@ try {
       )
     )
       throw Error("Changes outside the Professor project require review.");
-    stage = "testing the change";
-    await run("npm", ["test", "--workspaces=false"], workApp);
-    stage = "building the release preview";
-    const deploy = JSON.parse(
-      await run(
-        "netlify",
-        [
-          "deploy",
-          "--filter",
-          "vermont-professor",
-          "--site",
-          site,
-          "--context",
-          "production",
-          "--message",
-          "Verified Professor report",
-          "--json",
-        ],
-        work,
-      ),
-    );
-    if (deploy.site_id !== site || !deploy.deploy_id)
-      throw Error("Deploy did not identify the Professor project");
-    stage = "verifying the signed-in release preview";
-    const url =
-      "https://" + deploy.deploy_id + "--a1design-professor.netlify.app";
-    await run(
-      process.execPath,
-      [
-        "--env-file=" + path.join(app, ".env.local"),
-        "scripts/verify-pilot.mjs",
-        "--browser",
-      ],
-      workApp,
-      { env: { ...cleanEnv, VP_VERIFY_URL: url } },
-    );
-    await run(
-      process.execPath,
-      [
-        "--env-file=" + path.join(app, ".env.local"),
-        "scripts/verify-reports.mjs",
-      ],
-      workApp,
-      { env: { ...cleanEnv, VP_VERIFY_URL: url } },
-    );
-    stage = "saving the verified change";
+    stage = "saving the report change";
     if (changed.length) {
       await git([
         "add",
@@ -279,7 +239,66 @@ try {
         "Resolve Vermont Professor report " + candidate.id.slice(0, 8),
       ]);
     }
-    await git(["push", "origin", "HEAD:refs/heads/" + branch]);
+    const deploy = await verifyAndPushReport(git, branch, async () => {
+      const lock = await git([
+        "hash-object",
+        "apps/vermont-professor/package-lock.json",
+      ]);
+      if (lock !== installedLock) {
+        await run(
+          "npm",
+          ["ci", "--workspaces=false", "--no-audit", "--no-fund"],
+          workApp,
+        );
+        installedLock = lock;
+      }
+      stage = "testing the change";
+      await run("npm", ["test", "--workspaces=false"], workApp);
+      stage = "building the release preview";
+      const deploy = JSON.parse(
+        await run(
+          "netlify",
+          [
+            "deploy",
+            "--filter",
+            "vermont-professor",
+            "--site",
+            site,
+            "--context",
+            "production",
+            "--message",
+            "Verified Professor report",
+            "--json",
+          ],
+          work,
+        ),
+      );
+      if (deploy.site_id !== site || !deploy.deploy_id)
+        throw Error("Deploy did not identify the Professor project");
+      stage = "verifying the signed-in release preview";
+      const url =
+        "https://" + deploy.deploy_id + "--a1design-professor.netlify.app";
+      await run(
+        process.execPath,
+        [
+          "--env-file=" + path.join(app, ".env.local"),
+          "scripts/verify-pilot.mjs",
+          "--browser",
+        ],
+        workApp,
+        { env: { ...cleanEnv, VP_VERIFY_URL: url } },
+      );
+      await run(
+        process.execPath,
+        [
+          "--env-file=" + path.join(app, ".env.local"),
+          "scripts/verify-reports.mjs",
+        ],
+        workApp,
+        { env: { ...cleanEnv, VP_VERIFY_URL: url } },
+      );
+      return deploy;
+    });
     stage = "publishing and verifying the release";
     await run(
       "netlify",

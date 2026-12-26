@@ -23,8 +23,10 @@ if not dependencies.exists():
     dependencies.symlink_to(app / "node_modules", target_is_directory=True)
 
 runner = runtime / "report-monitor.mjs"
-shutil.copyfile(app / "scripts" / runner.name, runner)
-runner.chmod(0o600)
+for name in ["report-release.mjs", runner.name]:
+    target = runtime / name
+    shutil.copyfile(app / "scripts" / name, target)
+    target.chmod(0o600)
 
 node = executable("node")
 path_entries = [
