@@ -59,6 +59,35 @@ async function api(...args) {
   return j;
 }
 const ws = () => api("workspace?day=" + day);
+async function verifyMenuIcon(button, codePoint) {
+  const matches = await button
+    .locator(".a1-icon")
+    .evaluate(async (icon, code) => {
+      const family = getComputedStyle(icon).fontFamily;
+      const font = "24px " + family;
+      await document.fonts.load(font);
+      const canvas = document.createElement("canvas");
+      canvas.width = 96;
+      canvas.height = 48;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.font = font;
+      function draw(text) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillText(text, 4, 32);
+        return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      }
+      const actual = draw(icon.textContent.trim());
+      const symbol = draw(String.fromCodePoint(code));
+      return (
+        symbol.some((v) => v !== 0) && symbol.every((v, i) => v === actual[i])
+      );
+    }, codePoint);
+  assert.ok(
+    matches,
+    "The local icon font must paint the complete menu symbol.",
+  );
+}
+
 try {
   owner = checked(
     await admin.auth.admin.createUser({ email, password, email_confirm: true }),
@@ -240,13 +269,24 @@ try {
     await page.keyboard.press("Enter");
     await expect(dialog).toHaveCount(0);
     assert.equal((await ws()).outfit.id, next.id);
-    await page
-      .getByRole("button", { name: "More actions for Brown corduroy trousers" })
-      .click();
-    await page
-      .getByRole("dialog", { name: "More actions for Brown corduroy trousers" })
-      .getByRole("button", { name: "Replace", exact: true })
-      .click();
+    const more = page.getByRole("button", {
+      name: "More actions for Brown corduroy trousers",
+    });
+    await verifyMenuIcon(more, 0xe5d4);
+    await more.click();
+    const pieceMenu = page.getByRole("dialog", {
+      name: "More actions for Brown corduroy trousers",
+    });
+    const replaceAction = pieceMenu.getByRole("button", {
+      name: "Replace",
+      exact: true,
+    });
+    await verifyMenuIcon(replaceAction, 0xe8d4);
+    await verifyMenuIcon(
+      pieceMenu.getByRole("button", { name: "Remove", exact: true }),
+      0xe15d,
+    );
+    await replaceAction.click();
     const trousers = page.getByRole("dialog", {
       name: "Replace Brown corduroy trousers",
       exact: true,
