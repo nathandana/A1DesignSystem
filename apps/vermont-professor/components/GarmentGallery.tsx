@@ -109,13 +109,13 @@ export function GarmentGallery({
           )}
         </div>
       )}
-      {aiEnabled && g.generated_url && (
+      {aiEnabled && (
         <IllustrationEdits
           garment={g}
           api={api}
           refresh={refresh}
           onOpen={() => setSelected("illustration")}
-          showSource={imageUrl !== g.generated_url}
+          showSource={Boolean(g.generated_url && imageUrl !== g.generated_url)}
         />
       )}
       {current && (

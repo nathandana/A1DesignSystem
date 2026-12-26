@@ -1,3 +1,4 @@
+import { startGarmentPreview } from "../../../lib/new-garment-preview";
 import { garmentPhotos } from "../../../lib/garment-photos";
 import { privateRecord } from "../../../lib/private-records";
 import { uuidField, type CustomCategory } from "../../../lib/wardrobe";
@@ -199,12 +200,12 @@ export function POST(request: Request) {
           .eq("id", id)
           .eq("owner_id", owner)
           .eq("updated_at", previous.updated_at)
-          .select("id")
+          .select("id,updated_at")
           .maybeSingle()
       : await writer
           .from("vp_garments")
           .insert({ ...fields, id, owner_id: owner })
-          .select("id")
+          .select("id,updated_at")
           .single();
     if (result.error || !result.data) {
       if (uploaded) await db.storage.from(bucket).remove([uploaded]);
@@ -217,6 +218,8 @@ export function POST(request: Request) {
       previous.photo_path !== path
     )
       await db.storage.from(bucket).remove([previous.photo_path]);
+    if (!editing && !wishlist)
+      await startGarmentPreview(request, owner, result.data);
     return { id };
   });
 }

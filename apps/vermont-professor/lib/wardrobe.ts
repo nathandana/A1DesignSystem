@@ -51,6 +51,7 @@ export type Garment = {
   photo_url?: string;
   generated_path?: string | null;
   generated_url?: string;
+  previewPending?: boolean;
   source_details?: {
     origin?: string;
     upgrade_for?: string;

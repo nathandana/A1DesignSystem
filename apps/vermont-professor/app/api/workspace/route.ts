@@ -4,6 +4,7 @@ import {
   endpoint,
   getGarments,
   rememberTimeZone,
+  usageClient,
 } from "../../../lib/server";
 import {
   AppError,
@@ -45,6 +46,7 @@ export function GET(request: Request) {
       forecast,
       lastWorn,
       customCategories,
+      previews,
     ] = await Promise.all([
       getGarments(session, "active"),
       db
@@ -70,6 +72,15 @@ export function GET(request: Request) {
       getForecast(session.forecastLocation, day),
       db.rpc("vp_last_worn"),
       recentRecords<CustomCategory>(owner, "categories", 1000),
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+        ? usageClient()
+            .from("vp_image_jobs")
+            .select("garment_id")
+            .eq("owner_id", owner)
+            .not("garment_id", "is", null)
+            .in("status", ["queued", "running"])
+            .gte("updated_at", new Date(Date.now() - 12 * 60000).toISOString())
+        : null,
       cleanRetiredPhotos(db, owner),
     ]);
     check(outfit.error);
@@ -105,12 +116,14 @@ export function GET(request: Request) {
     for (const photo of signed?.data ?? [])
       if (photo.path && photo.signedUrl) urls.set(photo.path, photo.signedUrl);
     const catalog = new Map(garments.map((g) => [g.id, g]));
+    const pending = new Set(previews?.data?.map((row) => row.garment_id));
     const visible = relevant.map((g) => ({
       photos: garmentPhotos(g).map((p) => ({ ...p, url: urls.get(p.path) })),
       ...g,
       last_worn: lastWorn.data?.[g.id] ?? null,
       photo_url: urls.get(g.photo_path),
       generated_url: urls.get(g.generated_path),
+      previewPending: pending.has(g.id),
     }));
     return {
       day,

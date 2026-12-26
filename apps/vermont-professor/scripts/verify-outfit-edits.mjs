@@ -572,6 +572,78 @@ try {
       "Verified desktop and mobile Stylist returns without a document reload, loading message or duplicate workspace request. A stale outfit stayed visible until its updated pieces arrived.",
     );
   }
+  if (stage === "wardrobe-preview") {
+    const form = new FormData();
+    form.set("name", "Navy crewneck with a ribbed collar");
+    form.set("category", "top");
+    form.set("color", "Navy");
+    form.set("available", "true");
+    form.set("photo", await sample("sweater"), "sweater.png");
+    const saved = await context.request.post(origin.origin + "/api/garments", {
+      headers: { Authorization: "Bearer " + token },
+      multipart: form,
+    });
+    assert.equal(saved.status(), 200);
+    const { id } = await saved.json();
+    const current = async () => (await ws()).garments.find((g) => g.id === id);
+    const initial = await current();
+    objects.add(initial.photo_path);
+    const jobs = async () =>
+      checked(
+        await admin
+          .from("vp_image_jobs")
+          .select("id,status,message")
+          .eq("owner_id", owner)
+          .eq("garment_id", id),
+      );
+    const [job] = await jobs();
+    assert.ok(job, "A wardrobe save automatically queued a preview");
+    objects.add(owner + "/" + id + "/generated/" + job.id + ".jpg");
+    await page.getByRole("link", { name: "Wardrobe", exact: true }).click();
+    const card = page
+      .getByRole("listitem")
+      .filter({ hasText: "Navy crewneck with a ribbed collar" });
+    await expect(card).toBeVisible();
+    if (!initial.generated_url && initial.previewPending)
+      await expect(card.getByText("Creating preview…")).toBeVisible();
+    await expect
+      .poll(
+        async () => {
+          const [latest] = await jobs();
+          return latest.status === "failed" ? latest.message : latest.status;
+        },
+        { timeout: 240000, intervals: [2500, 4000] },
+      )
+      .toBe("completed");
+    const finished = await current();
+    assert.equal(finished.photo_path, initial.photo_path);
+    assert.ok(finished.generated_url && finished.photo_url);
+    await expect(card.getByText("Creating preview…")).toHaveCount(0, {
+      timeout: 20000,
+    });
+    await card.getByText(finished.name, { exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Suggest illustration edits" }),
+    ).toBeVisible();
+    await page.goto(origin.origin + "/wardrobe/" + id);
+    await page
+      .getByRole("button", { name: "View illustration of " + finished.name })
+      .click();
+    await expect
+      .poll(() =>
+        page
+          .locator(".garment-gallery-lead img")
+          .evaluate((img) => img.naturalWidth),
+      )
+      .toBeGreaterThan(500);
+    await page
+      .getByRole("button", { name: "View photo 1 of " + finished.name })
+      .click();
+    assert.equal((await jobs()).length, 1);
+    console.log(
+      "Verified one automatic wardrobe preview, live status refresh, original cover, full-size generated image, illustration editing and no extra job on reopening.",
+    );
+  }
   if (stage === "stylist") {
     const tomorrow = await api("workspace?day=tomorrow");
     assert.notEqual(tomorrow.day, day);

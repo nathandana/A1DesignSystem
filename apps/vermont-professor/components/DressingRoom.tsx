@@ -197,6 +197,33 @@ export function DressingRoom({
       window.clearTimeout(boundary);
     };
   }, [session?.user.id, refresh, workspacePath, key, cache]);
+  useEffect(() => {
+    const pending = data?.garments.find((g) => g.previewPending);
+    if (!pending || section !== "wardrobe") return;
+    let active = true,
+      timer: number;
+    async function poll() {
+      try {
+        const { job } = await api<{ job: { status: string } | null }>(
+          "garment-images?garment=" + pending!.id,
+        );
+        if (!active) return;
+        if (job?.status !== "running" && job?.status !== "queued") {
+          cache.clear();
+          await refresh();
+          return;
+        }
+      } catch {
+        // Recheck the existing job after a transient network failure.
+      }
+      if (active) timer = window.setTimeout(poll, 4000);
+    }
+    timer = window.setTimeout(poll, 3500);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [api, cache, data, refresh, section]);
   async function login(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);

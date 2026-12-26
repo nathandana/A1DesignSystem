@@ -24,29 +24,38 @@ export function IllustrationEdits({
   refresh,
 }: Actions & { garment: Garment; showSource?: boolean; onOpen?: () => void }) {
   const panel = useId();
+  const first = !garment.generated_url;
   const [open, setOpen] = useState(false);
   return (
     <Stack gap={8} align="start">
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => {
-          if (!open) onOpen?.();
-          setOpen(!open);
-        }}
-      >
-        Suggest illustration edits
-      </Button>
+      {first && garment.previewPending && !open ? (
+        <Paragraph role="status" size="sm">
+          Creating your preview. You can leave and come back.
+        </Paragraph>
+      ) : (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          aria-expanded={open}
+          aria-controls={panel}
+          onClick={() => {
+            if (!open) onOpen?.();
+            setOpen(!open);
+          }}
+        >
+          {first ? "Create preview" : "Suggest illustration edits"}
+        </Button>
+      )}
       <div id={panel} hidden={!open}>
-        <CorrectionForm
-          garment={garment}
-          showSource={open && showSource}
-          api={api}
-          refresh={refresh}
-        />
+        {open && (
+          <CorrectionForm
+            garment={garment}
+            showSource={showSource}
+            api={api}
+            refresh={refresh}
+          />
+        )}
       </div>
     </Stack>
   );
@@ -57,6 +66,7 @@ function CorrectionForm({
   api,
   refresh,
 }: Actions & { garment: Garment; showSource: boolean }) {
+  const first = !garment.generated_url;
   const [instruction, setInstruction] = useState("");
   const [reference, setReference] = useState<File>();
   const file = useRef<HTMLInputElement>(null);
@@ -147,7 +157,11 @@ function CorrectionForm({
           />
         )}
         <TextareaField
-          label="What should change in this illustration?"
+          label={
+            first
+              ? "Preview instructions (optional)"
+              : "What should change in this illustration?"
+          }
           hint="For example, make the weave finer and the buttons dark brown."
           value={instruction}
           maxLength={1000}
@@ -170,8 +184,9 @@ function CorrectionForm({
           }}
         />
         <Paragraph size="sm" color="muted">
-          OpenAI uses the current illustration, garment details and your
-          correction. Updating it uses your monthly AI budget.
+          {first
+            ? "The preview uses your garment details and any saved photo. It counts toward your monthly AI budget."
+            : "OpenAI uses the current illustration, garment details and your correction. Updating it uses your monthly AI budget."}
         </Paragraph>
         <ButtonContainer>
           <Button
@@ -179,10 +194,12 @@ function CorrectionForm({
             size="sm"
             loading={working || task.pending}
             disabled={
-              checking || !!statusError || (!instruction.trim() && !reference)
+              checking ||
+              !!statusError ||
+              (!first && !instruction.trim() && !reference)
             }
           >
-            Update illustration
+            {first ? "Generate preview" : "Update illustration"}
           </Button>
           {statusError && (
             <Button

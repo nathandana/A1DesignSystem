@@ -1,3 +1,4 @@
+import { startGarmentPreview } from "../../../lib/new-garment-preview";
 import { endpoint, check, usageClient } from "../../../lib/server";
 import {
   catalogList,
@@ -131,7 +132,7 @@ export function POST(request: Request) {
       .eq("id", id)
       .eq("owner_id", owner)
       .eq("updated_at", g.updated_at)
-      .select("id")
+      .select("id,updated_at,generated_path")
       .maybeSingle();
     check(updated.error);
     if (!updated.data)
@@ -139,6 +140,8 @@ export function POST(request: Request) {
         409,
         "This item changed while saving. Refresh and try again.",
       );
+    if (b.action === "wardrobe")
+      await startGarmentPreview(request, owner, updated.data);
     return { id };
   });
 }

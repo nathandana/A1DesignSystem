@@ -731,6 +731,16 @@ export function Wardrobe(
                     )}
                   </span>
                   <Stack as="span" gap={4} className="tile-content">
+                    {g.previewPending && !g.generated_url && (
+                      <Paragraph
+                        as="span"
+                        size="sm"
+                        color="muted"
+                        role="status"
+                      >
+                        Creating preview…
+                      </Paragraph>
+                    )}
                     <Paragraph as="span" size="sm" color="muted">
                       {g.source_details?.collection?.name ||
                         slotLabels[g.category]}
@@ -978,10 +988,10 @@ export function GarmentRecord({
           {url ? <img src={url} alt={g.name} /> : <Swatch color={g.color} />}
         </div>
       )}
-      {editIllustration && g.generated_url && (
+      {editIllustration && (
         <IllustrationEdits
           garment={g}
-          showSource={url !== g.generated_url}
+          showSource={Boolean(g.generated_url && url !== g.generated_url)}
           api={editIllustration.api}
           refresh={editIllustration.refresh}
         />
