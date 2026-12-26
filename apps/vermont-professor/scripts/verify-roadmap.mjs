@@ -471,6 +471,53 @@ try {
   console.log(
     "Verified category moves, outerwear, material overrides after reimport, private gallery upload/retry/cover/removal, planning, corrections, weather and isolated worksheet/history previews.",
   );
+  const savedOnlyPath = own.u.id + "/saved-detail-test.png";
+  checked(
+    await db.storage
+      .from("vp-garments")
+      .upload(savedOnlyPath, photos, { contentType: "image/png" }),
+  );
+  const savedOnly = checked(
+    await db
+      .from("vp_garments")
+      .insert({
+        owner_id: own.u.id,
+        name: "Saved detail sweater",
+        category: "top",
+        generated_path: savedOnlyPath,
+      })
+      .select("id")
+      .single(),
+  );
+  await signedPage.goto(origin.origin + "/wardrobe");
+  await signedPage
+    .getByRole("button", { name: /Preview garment.*Saved detail sweater/i })
+    .click();
+  const savedDialog = signedPage.getByRole("dialog", {
+    name: "Saved detail sweater",
+  });
+  await expect
+    .poll(() =>
+      savedDialog
+        .locator(".garment-quick-image img")
+        .evaluate((img) => img.naturalWidth),
+    )
+    .toBe(32);
+  await savedDialog.getByRole("link", { name: "Open full details" }).click();
+  await expect
+    .poll(() =>
+      signedPage
+        .locator(".gallery-current")
+        .evaluate((img) => img.naturalWidth),
+    )
+    .toBe(32);
+  await expect(
+    signedPage.getByRole("button", { name: "Remove selected photo" }),
+  ).toHaveCount(0);
+  assert.ok(signedPage.url().endsWith("/wardrobe/" + savedOnly.id));
+  console.log(
+    "Verified the existing saved garment image loads in the quick dialog and full details when no uploaded photo exists.",
+  );
   if (process.argv.includes("--ai")) {
     const draft = await ok(
       "style-studio",

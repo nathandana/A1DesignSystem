@@ -5,6 +5,16 @@ export type GarmentPhoto = {
   label: string;
   url?: string;
 };
+export function garmentDetailImage(
+  g: Pick<Garment, "photo_url" | "photo_path" | "photos" | "generated_url">,
+) {
+  return (
+    g.photo_url ||
+    g.photos?.find((photo) => photo.path === g.photo_path && photo.url)?.url ||
+    g.photos?.find((photo) => photo.url)?.url ||
+    g.generated_url
+  );
+}
 export function garmentPhotos(
   g: Pick<Garment, "photo_path" | "source_details">,
 ) {

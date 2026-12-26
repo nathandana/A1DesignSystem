@@ -1,4 +1,5 @@
 "use client";
+import { garmentDetailImage } from "../lib/garment-photos";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -825,7 +826,7 @@ export function GarmentRecord({
   large?: boolean;
 }) {
   const d = garmentDetails(g),
-    url = g.photo_url;
+    url = garmentDetailImage(g);
   const fields = [
     [
       "Category",

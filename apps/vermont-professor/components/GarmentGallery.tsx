@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { garmentDetailImage } from "../lib/garment-photos";
 import type { Garment } from "../lib/wardrobe";
 import {
   Button,
@@ -30,6 +31,12 @@ export function GarmentGallery({
       photos.find((p) => p.path === g.photo_path) ??
       photos[0],
     task = useAction();
+  const imageUrl = current?.url || garmentDetailImage(g);
+  const label = current?.url
+    ? current.label
+    : g.photo_url
+      ? "Cover photo"
+      : "Saved garment image";
   async function change(action: string, photoId: string, file?: File) {
     const form = new FormData();
     form.set("garment", g.id);
@@ -49,16 +56,18 @@ export function GarmentGallery({
       <Heading as="h2" size="md">
         Garment photos
       </Heading>
-      {current?.url ? (
+      {imageUrl ? (
         <figure className="garment-gallery-lead">
           <img
             className="gallery-current"
-            src={current.url}
-            alt={current.label + " of " + g.name}
+            src={imageUrl}
+            alt={label + " of " + g.name}
           />
           <figcaption>
-            {current.label}
-            {current.path === g.photo_path ? " · Cover photo" : ""}
+            {label}
+            {current?.url && current.path === g.photo_path
+              ? " · Cover photo"
+              : ""}
           </figcaption>
         </figure>
       ) : (
