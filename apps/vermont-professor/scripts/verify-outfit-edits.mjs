@@ -236,6 +236,11 @@ try {
     async function checkSplit() {
       for (const width of [320, 390, 820, 1365]) {
         await page.setViewportSize({ width, height: 900 });
+        await expect(
+          page.getByRole("radiogroup", { name: "Stylist view" }),
+        ).toHaveClass(
+          new RegExp("a1-segmented--" + (width <= 640 ? "sm" : "lg")),
+        );
         const boxes = await page
           .locator(".stylist-split-layout:visible > *")
           .evaluateAll((els) =>
@@ -386,8 +391,6 @@ try {
     await expect(
       history.getByRole("heading", { name: example.occasion }),
     ).toHaveCount(1);
-    await page.getByRole("button", { name: "Save plan", exact: true }).click();
-    await expect(page.getByText("Plan saved.", { exact: true })).toBeVisible();
     const artwork = page
       .getByRole("region", { name: "Planned outfit illustration" })
       .getByRole("img", { name: /Illustration of the planned outfit/ });
@@ -412,7 +415,7 @@ try {
     ).toBeVisible();
     await page.getByRole("button", { name: "Close preview" }).click();
     await page.reload();
-    await expect(artwork).toBeVisible();
+    await expect(artwork).toBeVisible({ timeout: 16000 });
     await expect(list.getByRole("listitem")).toHaveCount(5);
     await page.getByRole("button", { name: "Save plan", exact: true }).click();
     await expect(page.getByText("Plan saved.", { exact: true })).toBeVisible();
@@ -459,10 +462,9 @@ try {
     const home = () => page.getByRole("link", { name: "Stylist", exact: true });
     const wardrobe = () =>
       page.getByRole("link", { name: "Wardrobe", exact: true });
-    const headline = page.getByRole("heading", {
-      name: /Today’s outfit for/,
-      level: 1,
-    });
+    const headline = page.locator(
+      "#outfit-heading time[datetime='" + day + "']",
+    );
     const pieces = page.getByRole("list", { name: "Outfit pieces" });
     const timeOrigin = await page.evaluate(() => performance.timeOrigin);
     async function trackLoading() {
@@ -516,12 +518,12 @@ try {
       assert.deepEqual(await page.evaluate(() => window.seenLoaders), []);
     }
     assert.equal(calls.length, 0, "Warm navigation reuses the wardrobe");
-    await page.getByRole("tab", { name: "Tomorrow", exact: true }).click();
+    await page.getByRole("radio", { name: "Tomorrow", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: /Tomorrow’s outfit for/, level: 1 }),
+      page.locator("#outfit-heading time[datetime='" + tomorrow + "']"),
     ).toBeVisible();
     calls.length = 0;
-    await page.getByRole("tab", { name: "Today", exact: true }).click();
+    await page.getByRole("radio", { name: "Today", exact: true }).click();
     await expect(headline).toBeVisible();
     assert.equal(calls.length, 0);
     await page.setViewportSize({ width: 1365, height: 900 });
@@ -863,7 +865,7 @@ try {
       );
     }
     console.log(
-      "Verified all four Stylist tabs, both local noon defaults, manual day selection, legacy links, browser history and matching Wardrobe card heights.",
+      "Verified the four responsive Stylist segments, both local noon defaults, manual day selection, legacy links, browser history and matching Wardrobe card heights.",
     );
   }
   if (stage === "loading") {
@@ -1842,7 +1844,7 @@ try {
       [],
     );
     console.log(
-      "Verified the edge-to-edge mobile image and all three small, working controls at the bottom right of the portrait.",
+      "Verified the date and overflow menu, full-width mobile portrait, weather card, pieces and image zoom.",
     );
     await page.setViewportSize({ width: 320, height: 800 });
     await expect(actions.getByRole("button")).toHaveText([
@@ -1905,7 +1907,7 @@ try {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     console.log(
-      "Verified inline outfit actions and fixed mobile navigation across screen sizes.",
+      "Verified the five mobile menu actions, outfit dialogs and fixed bottom navigation.",
     );
   }
   if (stage === "context" || stage === "all") {

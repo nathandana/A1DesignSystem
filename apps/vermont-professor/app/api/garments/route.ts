@@ -218,7 +218,7 @@ export function POST(request: Request) {
       previous.photo_path !== path
     )
       await db.storage.from(bucket).remove([previous.photo_path]);
-    if (!editing && !wishlist)
+    if (!editing && !wishlist && form.get("preview") !== "skip")
       await startGarmentPreview(request, owner, result.data);
     return { id };
   });

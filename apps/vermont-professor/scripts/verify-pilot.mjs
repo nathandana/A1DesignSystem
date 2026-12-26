@@ -84,6 +84,8 @@ async function ok(route, token, body, method) {
 }
 function garmentForm(name, category, photo = false) {
   const form = new FormData();
+  // Seed records without paid artwork or asynchronous writes during the budget test.
+  form.set("preview", "skip");
   for (const [key, v] of Object.entries({
     name,
     category,
@@ -210,9 +212,8 @@ try {
       })
     ).error,
   );
-  // Use the account without generated previews for the precise spending limit test.
   const budget = {
-    p_owner: other.id,
+    p_owner: owner.id,
     p_model: "verification",
     p_reserve: 1000,
     p_limit: 1000,
@@ -226,7 +227,7 @@ try {
     await admin
       .from("vp_ai_usage")
       .update({ cost_micro_usd: 0, status: "verification" })
-      .eq("owner_id", other.id)
+      .eq("owner_id", owner.id)
       .eq("model", "verification"),
   );
   if (process.argv.includes("--live-ai")) {
