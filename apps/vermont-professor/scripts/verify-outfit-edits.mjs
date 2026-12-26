@@ -402,6 +402,122 @@ try {
       "Verified 40/60 and mobile layouts, fit results and redo, every owned and suggested plan piece, automatic real illustration, zoom and reuse after saving and reopening.",
     );
   }
+  if (stage === "cache") {
+    const home = () => page.getByRole("link", { name: "Stylist", exact: true });
+    const wardrobe = () =>
+      page.getByRole("link", { name: "Wardrobe", exact: true });
+    const headline = page.getByRole("heading", {
+      name: /Today’s outfit for/,
+      level: 1,
+    });
+    const pieces = page.getByRole("list", { name: "Outfit pieces" });
+    const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+    async function trackLoading() {
+      await page.evaluate(() => {
+        window.seenLoaders = [];
+        window.loaderObserver?.disconnect();
+        window.loaderObserver = new MutationObserver((records) => {
+          for (const record of records)
+            for (const n of record.addedNodes) {
+              if (n instanceof Element)
+                for (const h of [
+                  n,
+                  ...n.querySelectorAll(".a1-message-empty__title"),
+                ]) {
+                  if (
+                    h.matches(".a1-message-empty__title") &&
+                    /Opening Vermont Professor|Opening your wardrobe|Loading your outfit/.test(
+                      h.textContent,
+                    )
+                  )
+                    window.seenLoaders.push(h.textContent);
+                }
+            }
+        });
+        window.loaderObserver.observe(document.body, {
+          childList: true,
+          subtree: true,
+        });
+      });
+    }
+    const calls = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname === "/api/workspace") calls.push(r.url());
+    });
+    for (const width of [1365, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await wardrobe().click();
+      await expect(
+        page.getByRole("heading", { name: "Wardrobe", exact: true, level: 1 }),
+      ).toBeVisible();
+      await trackLoading();
+      await home().click();
+      await expect(headline).toBeVisible();
+      await expect(pieces.getByRole("listitem")).toHaveCount(ids.length);
+      await home().click();
+      await expect(headline).toBeVisible();
+      assert.equal(
+        await page.evaluate(() => performance.timeOrigin),
+        timeOrigin,
+      );
+      assert.deepEqual(await page.evaluate(() => window.seenLoaders), []);
+    }
+    assert.equal(calls.length, 0, "Warm navigation reuses the wardrobe");
+    await page.getByRole("tab", { name: "Tomorrow", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: /Tomorrow’s outfit for/, level: 1 }),
+    ).toBeVisible();
+    calls.length = 0;
+    await page.getByRole("tab", { name: "Today", exact: true }).click();
+    await expect(headline).toBeVisible();
+    assert.equal(calls.length, 0);
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await wardrobe().click();
+    await expect(
+      page.getByRole("heading", { name: "Wardrobe", exact: true, level: 1 }),
+    ).toBeVisible();
+    await api("outfits", "POST", {
+      action: "manual",
+      day,
+      ids: [garments[2].id, garments[9].id, garments[10].id],
+    });
+    await page.clock.setFixedTime(new Date(Date.now() + 75000));
+    let unblock;
+    const gate = new Promise((r) => {
+      unblock = r;
+    });
+    await page.route(
+      (u) => u.pathname === "/api/workspace",
+      async (r) => {
+        await gate;
+        await r.continue();
+      },
+      { times: 1 },
+    );
+    const request = page.waitForRequest(
+      (r) => new URL(r.url()).pathname === "/api/workspace",
+    );
+    await trackLoading();
+    try {
+      await home().click();
+      await request;
+      await expect(headline).toBeVisible();
+      await expect(pieces.getByRole("listitem")).toHaveCount(ids.length);
+    } finally {
+      unblock();
+    }
+    await expect(pieces.getByRole("listitem")).toHaveCount(3);
+    assert.deepEqual(await page.evaluate(() => window.seenLoaders), []);
+    await page.getByRole("button", { name: "Settings menu" }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Sign in", exact: true }),
+    ).toBeVisible();
+    await expect(headline).toHaveCount(0);
+    console.log(
+      "Verified desktop and mobile Stylist returns without a document reload, loading message or duplicate workspace request. A stale outfit stayed visible until its updated pieces arrived.",
+    );
+  }
   if (stage === "stylist") {
     const tomorrow = await api("workspace?day=tomorrow");
     assert.notEqual(tomorrow.day, day);

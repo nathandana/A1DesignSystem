@@ -1,3 +1,5 @@
+import { ProfessorSession } from "../components/ProfessorSession";
+import { publicConfig } from "../lib/server";
 import type { Metadata, Viewport } from "next";
 import "@gtivr4/a1-design-system-react/tokens.css";
 import "@gtivr4/a1-design-system-react/themes.css";
@@ -45,7 +47,9 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: systemAppearance }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <ProfessorSession config={publicConfig()}>{children}</ProfessorSession>
+      </body>
     </html>
   );
 }

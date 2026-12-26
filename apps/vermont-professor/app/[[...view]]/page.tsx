@@ -1,5 +1,4 @@
 import { notFound, redirect } from "next/navigation";
-import { publicConfig } from "../../lib/server";
 import { DressingRoom } from "../../components/DressingRoom";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +39,6 @@ export default async function Page({
       section={section ?? "stylist"}
       garmentId={view[1]}
       editGarment={view[2] === "edit"}
-      config={publicConfig()}
     />
   );
 }

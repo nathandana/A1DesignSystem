@@ -1,5 +1,6 @@
 "use client";
-import { createClient, type Session } from "@supabase/supabase-js";
+import { useProfessorSession } from "./ProfessorSession";
+import { workspaceFreshFor, workspaceKey } from "../lib/workspace-cache";
 import {
   useCallback,
   useEffect,
@@ -50,36 +51,36 @@ type Props = {
   garmentId?: string;
   settingsPage?: SettingsPage;
   editGarment?: boolean;
-  config: { url: string; key: string };
 };
 export function DressingRoom({
   section,
-  config,
   garmentId,
   editGarment,
   settingsPage,
 }: Props) {
-  const [client] = useState(() =>
-    config.url && config.key ? createClient(config.url, config.key) : null,
-  );
-  const [session, setSession] = useState<Session | null>(null);
-  const [ready, setReady] = useState(false);
+  const { client, session, ready, cache } = useProfessorSession();
   const query = useSearchParams();
   const tab = section === "stylist" ? stylistTab(query.get("tab")) : null;
   const workspacePath =
     tab === "today" || tab === "tomorrow"
       ? "workspace?day=" + tab
       : "workspace";
-  const activePath = useRef(workspacePath);
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const key = workspaceKey(workspacePath, zone);
   const [workspace, setWorkspace] = useState<{
-    path: string;
+    owner: string;
+    key: string;
     data: Workspace;
   } | null>(null);
-  const data = workspace?.data;
-  const current = workspace?.path === workspacePath;
+  const latest = workspace?.owner === session?.user.id ? workspace : null;
+  const cached = cache.read(key);
+  const data =
+    (latest?.key === key && latest.data) || cached?.data || latest?.data;
+  const current = latest?.key === key || !!cached;
+  const activePath = useRef(workspacePath);
   const [loadError, setLoadError] = useState("");
   const sequence = useRef(0);
-  const uid = useRef<string | undefined>(undefined);
+
   const action = useAction();
   const [reportOpen, setReportOpen] = useState(false),
     [reportRevision, setReportRevision] = useState(0);
@@ -87,26 +88,11 @@ export function DressingRoom({
     activePath.current = workspacePath;
     sequence.current++;
     setLoadError("");
-  }, [workspacePath]);
-  useEffect(() => {
-    if (!client) {
-      setReady(true);
-      return;
-    }
-    const {
-      data: { subscription },
-    } = client.auth.onAuthStateChange((_event, next) => {
-      if (uid.current !== next?.user.id) {
-        uid.current = next?.user.id;
-        sequence.current++;
-        setWorkspace(null);
-        setLoadError("");
-      }
-      setSession(next);
-      setReady(true);
-    });
-    return () => subscription.unsubscribe();
-  }, [client]);
+    return () => {
+      sequence.current++;
+    };
+  }, [workspacePath, key, session?.user.id]);
+  useEffect(() => setWorkspace(null), [session?.user.id]);
   const api: Api = useCallback(
     async <T,>(path: string, options: RequestInit = {}) => {
       const active = await client?.auth.getSession();
@@ -132,6 +118,13 @@ export function DressingRoom({
           "The server returned an unreadable response. Refresh to check the saved state and retry.",
       }));
       if (!result.ok) {
+        if (
+          result.status === 401 ||
+          (result.status === 403 && path.startsWith("workspace"))
+        ) {
+          cache.clear();
+          setWorkspace(null);
+        }
         const ref = parsed.reference || result.headers.get("x-nf-request-id");
         throw new Error(
           (parsed.error || "Professor could not finish this request.") +
@@ -142,17 +135,29 @@ export function DressingRoom({
             ")",
         );
       }
+      const method = options.method?.toUpperCase() ?? "GET";
+      if (
+        method !== "GET" &&
+        !["outfit-previews", "plan-previews"].includes(path.split("?")[0])
+      )
+        cache.clear();
       return parsed as T;
     },
-    [client],
+    [client, cache],
   );
   const refresh = useCallback(async () => {
     const version = ++sequence.current;
     const path = activePath.current;
+    const owner = session?.user.id;
+    if (!owner) return;
+    const requestKey = workspaceKey(
+      path,
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
     try {
-      const next = await api<Workspace>(path);
+      const next = await cache.load(requestKey, () => api<Workspace>(path));
       if (version === sequence.current) {
-        setWorkspace({ path, data: next });
+        setWorkspace({ key: requestKey, owner, data: next });
         setLoadError("");
       }
     } catch (e) {
@@ -162,10 +167,11 @@ export function DressingRoom({
         );
       }
     }
-  }, [api]);
+  }, [api, cache, session?.user.id]);
   useEffect(() => {
     if (!session) return;
-    void refresh();
+    const saved = cache.read(key);
+    if (!saved || Date.now() - saved.at >= workspaceFreshFor) void refresh();
     let boundary: number;
     function scheduleOutfitRefresh() {
       window.clearTimeout(boundary);
@@ -190,7 +196,7 @@ export function DressingRoom({
       window.clearInterval(timer);
       window.clearTimeout(boundary);
     };
-  }, [session?.access_token, refresh, workspacePath]);
+  }, [session?.user.id, refresh, workspacePath, key, cache]);
   async function login(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
