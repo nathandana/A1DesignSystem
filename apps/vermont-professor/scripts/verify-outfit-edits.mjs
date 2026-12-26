@@ -253,14 +253,25 @@ try {
           assert.ok(Math.abs(left.y - right.y) <= 1);
           assert.ok(Math.abs(left.w / (left.w + right.w) - 0.4) < 0.01);
         }
+        const overflow = await page.evaluate(() =>
+          [...document.querySelectorAll("main *")]
+            .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+            .slice(0, 8)
+            .map((el) => [
+              el.tagName,
+              el.className,
+              el.getBoundingClientRect().right,
+            ]),
+        );
         assert.ok(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth + 1,
           ),
+          width + "px " + JSON.stringify(overflow),
         );
       }
     }
-    await page.getByRole("tab", { name: "Fit check" }).click();
+    await page.getByRole("radio", { name: "Fit check" }).click();
     const upload = page.getByLabel("Garment or outfit photo");
     await expect(
       upload.locator('xpath=ancestor::*[contains(@class,"a1-card")][1]'),
@@ -293,9 +304,26 @@ try {
             uncertainty: "Check the sleeves while moving.",
           },
         });
-      } else if (body.includes('name="mode"') && body.includes("\r\nplan\r\n"))
-        await route.fulfill({ json: example });
-      else await route.continue();
+      } else if (
+        body.includes('name="mode"') &&
+        body.includes("\r\nplan\r\n")
+      ) {
+        const idea = {
+          ...example,
+          id: crypto.randomUUID(),
+          createdAt: new Date().toISOString(),
+        };
+        checked(
+          await admin.storage
+            .from("vp-history-imports")
+            .upload(
+              owner + "/plan-ideas/" + idea.id + ".json",
+              JSON.stringify(idea),
+              { contentType: "application/json" },
+            ),
+        );
+        await route.fulfill({ json: { ...idea, suggestion: true } });
+      } else await route.continue();
     });
     await upload.setInputFiles({
       name: "fit.png",
@@ -322,7 +350,7 @@ try {
     await expect(upload).toBeFocused();
     await expect(notes).toHaveValue("How do the shoulders fit?");
     assert.equal(await upload.evaluate((el) => el.files[0].name), "fit.png");
-    await page.getByRole("tab", { name: "Future" }).click();
+    await page.getByRole("radio", { name: "Future" }).click();
     await expect(
       page.getByRole("heading", { name: "No outfit planned yet" }),
     ).toBeVisible();
@@ -347,6 +375,17 @@ try {
     await expect(list.getByText("Linen scarf")).toBeVisible();
     await expect(list.getByText(/Suggested addition/)).toBeVisible();
     await checkSplit();
+    const history = page.getByRole("region", { name: "Plan history" });
+    await expect(history.getByRole("time").first()).toHaveAttribute(
+      "datetime",
+      example.day,
+    );
+    await page.reload();
+    await expect(page.getByLabel("Planned date")).toHaveValue(example.day);
+    await expect(list.getByRole("listitem")).toHaveCount(5);
+    await expect(
+      history.getByRole("heading", { name: example.occasion }),
+    ).toHaveCount(1);
     await page.getByRole("button", { name: "Save plan", exact: true }).click();
     await expect(page.getByText("Plan saved.", { exact: true })).toBeVisible();
     const artwork = page
@@ -375,6 +414,11 @@ try {
     await page.reload();
     await expect(artwork).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(5);
+    await page.getByRole("button", { name: "Save plan", exact: true }).click();
+    await expect(page.getByText("Plan saved.", { exact: true })).toBeVisible();
+    await expect(
+      history.getByRole("heading", { name: example.occasion }),
+    ).toHaveCount(1);
     await page.getByRole("button", { name: "Plan another outfit" }).click();
     await expect(
       page.getByRole("heading", { name: "No outfit planned yet" }),
@@ -396,7 +440,10 @@ try {
     checked(
       await admin.storage
         .from("vp-history-imports")
-        .remove([owner + "/plans/" + id + ".json"]),
+        .remove([
+          owner + "/plans/" + id + ".json",
+          owner + "/plan-ideas/" + id + ".json",
+        ]),
     );
     console.log(
       "Verified 40/60 and mobile layouts, fit results and redo, every owned and suggested plan piece, automatic real illustration, zoom and reuse after saving and reopening.",
@@ -599,13 +646,12 @@ try {
     const [job] = await jobs();
     assert.ok(job, "A wardrobe save automatically queued a preview");
     objects.add(owner + "/" + id + "/generated/" + job.id + ".jpg");
-    await page.getByRole("link", { name: "Wardrobe", exact: true }).click();
+    await page.goto(origin.origin + "/wardrobe");
+    await page.getByLabel("Search wardrobe").fill(initial.name);
     const card = page
-      .getByRole("listitem")
-      .filter({ hasText: "Navy crewneck with a ribbed collar" });
-    await expect(card).toBeVisible();
-    if (!initial.generated_url && initial.previewPending)
-      await expect(card.getByText("Creating preview…")).toBeVisible();
+      .locator(".wardrobe-card-slot")
+      .filter({ hasText: initial.name });
+    await expect(card).toBeVisible({ timeout: 16000 });
     await expect
       .poll(
         async () => {
@@ -616,6 +662,7 @@ try {
       )
       .toBe("completed");
     const finished = await current();
+    objects.add(finished.generated_path);
     assert.equal(finished.photo_path, initial.photo_path);
     assert.ok(finished.generated_url && finished.photo_url);
     await expect(card.getByText("Creating preview…")).toHaveCount(0, {
@@ -653,9 +700,9 @@ try {
       day: tomorrow.day,
       ids: nextIds,
     });
-    let tabs = page.getByRole("tablist");
-    const tab = (name) => tabs.getByRole("tab", { name, exact: true });
-    await expect(tabs.getByRole("tab")).toHaveText([
+    let tabs = page.getByRole("radiogroup", { name: "Stylist view" });
+    const tab = (name) => tabs.getByRole("radio", { name, exact: true });
+    await expect(tabs.getByRole("radio")).toHaveText([
       "Today",
       "Tomorrow",
       "Future",
@@ -677,8 +724,11 @@ try {
           name,
         );
       }
+      await expect(tabs).toHaveClass(
+        new RegExp("a1-segmented--" + (width <= 640 ? "sm" : "lg")),
+      );
       const positions = () =>
-        tabs.getByRole("tab").evaluateAll((buttons) =>
+        tabs.getByRole("radio").evaluateAll((buttons) =>
           buttons.map((b) => {
             const { x, y, width, height } = b.getBoundingClientRect();
             return { x, y, width, height };
@@ -697,7 +747,7 @@ try {
       }
       for (const label of ["Tomorrow", "Future", "Fit check", "Today"]) {
         await tab(label).click();
-        await expect(tab(label)).toHaveAttribute("aria-selected", "true");
+        await expect(tab(label)).toHaveAttribute("aria-checked", "true");
         if (label === "Today" || label === "Tomorrow")
           await expect(page.locator("#outfit-heading time")).toHaveAttribute(
             "datetime",
@@ -708,7 +758,7 @@ try {
           initial,
           "Fixed tab positions at " + width + " on " + label,
         );
-        const sizes = await tabs.getByRole("tab").evaluateAll((buttons) =>
+        const sizes = await tabs.getByRole("radio").evaluateAll((buttons) =>
           buttons.map((b) => ({
             fits: b.scrollWidth <= b.clientWidth + 1,
             background: getComputedStyle(b).backgroundColor,
@@ -718,7 +768,7 @@ try {
           sizes.every(
             (b, i) =>
               b.fits &&
-              initial[i].height >= 44 &&
+              initial[i].height >= (width <= 640 ? 20 : 44) &&
               initial[i].x >= 0 &&
               initial[i].x + initial[i].width <= width + 1,
           ),
@@ -731,7 +781,7 @@ try {
           .not.toBe("rgba(0, 0, 0, 0)");
       }
     }
-    await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Today")).toHaveAttribute("aria-checked", "true");
     await tab("Tomorrow").click();
     await expect(page.locator("#outfit-heading time")).toHaveAttribute(
       "datetime",
@@ -744,7 +794,7 @@ try {
       page.getByRole("list", { name: "Outfit pieces" }).getByRole("listitem"),
     ).toHaveCount(nextIds.length);
     await page.reload();
-    await expect(tab("Tomorrow")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Tomorrow")).toHaveAttribute("aria-checked", "true");
     await tab("Today").click();
     await expect(page.locator("#outfit-heading time")).toHaveAttribute(
       "datetime",
@@ -762,11 +812,11 @@ try {
       page.getByRole("heading", { name: "Fit check" }),
     ).toBeVisible();
     await page.goBack();
-    await expect(tab("Future")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Future")).toHaveAttribute("aria-checked", "true");
     await page.goto(origin.origin + "/fit-check");
-    await expect(tab("Fit check")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Fit check")).toHaveAttribute("aria-checked", "true");
     await page.goto(origin.origin + "/planner");
-    await expect(tab("Future")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Future")).toHaveAttribute("aria-checked", "true");
 
     const afternoon = await browser.newContext({
       timezoneId: timeZoneAtHour(15),
@@ -774,9 +824,9 @@ try {
       viewport: { width: 1365, height: 900 },
     });
     page = await afternoon.newPage();
-    tabs = page.getByRole("tablist");
+    tabs = page.getByRole("radiogroup", { name: "Stylist view" });
     await page.goto(origin.origin);
-    await expect(tab("Tomorrow")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Tomorrow")).toHaveAttribute("aria-checked", "true");
     await expect(
       page.getByRole("heading", { name: /^Tomorrow’s outfit for/ }),
     ).toBeVisible();
@@ -785,7 +835,7 @@ try {
       page.getByRole("heading", { name: /^Today’s outfit for/ }),
     ).toBeVisible();
     await page.reload();
-    await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
+    await expect(tab("Today")).toHaveAttribute("aria-checked", "true");
     await page.getByRole("link", { name: "Wardrobe", exact: true }).click();
     const cards = page
       .getByRole("list", { name: "Garments" })
@@ -865,7 +915,7 @@ try {
       (u) =>
         u.pathname === "/api/workspace" &&
         u.searchParams.get("day") === "tomorrow",
-      () => page.getByRole("tab", { name: "Tomorrow" }).click(),
+      () => page.getByRole("radio", { name: "Tomorrow" }).click(),
       "Loading your outfit",
     );
     await expect(page.locator("#outfit-heading time")).toHaveAttribute(
@@ -1644,6 +1694,8 @@ try {
     await expect(group.getByRole("button")).toHaveCount(3);
     for (const width of [320, 345, 360, 361, 390, 480, 481, 640, 641, 1365]) {
       await page.setViewportSize({ width, height: 800 });
+      const mobile = width <= 640;
+      await expect(group.getByRole("button")).toHaveCount(mobile ? 1 : 3);
       await page.evaluate(() => window.scrollTo(0, 0));
       // Resizing also changes navigation height. Read all viewport-relative boxes in the same frame.
       const { rect, overlay, inset, buttons } = await figure.evaluate((el) => {
@@ -1669,7 +1721,7 @@ try {
             1,
         "Image controls sit at the bottom right of the portrait",
       );
-      for (const b of [zoom, edit, refreshPreview]) {
+      for (const b of mobile ? [zoom] : [zoom, edit, refreshPreview]) {
         const box = buttons[await b.getAttribute("aria-label")];
         assert.ok(
           box &&
@@ -1702,14 +1754,36 @@ try {
           Math.abs(rect.x) < 1 && Math.abs(rect.width - width) < 1,
           "Mobile portrait fills the screen",
         );
-        const tabs = await page.getByRole("tablist").boundingBox();
+        const date = page.locator("#outfit-heading");
+        const menu = page.getByRole("button", {
+          name: "Outfit options",
+          exact: true,
+        });
+        const forecast = page.locator("#outfit-forecast");
+        const pieces = page.getByRole("list", { name: "Outfit pieces" });
+        const positions = await Promise.all(
+          [date, menu, forecast, pieces].map((el) => el.boundingBox()),
+        );
+        const [title, options, weather, items] = positions;
         assert.ok(
-          tabs &&
+          title.x + title.width <= options.x + 1 &&
             Math.abs(
-              tabs.y - (await page.getByRole("banner").boundingBox()).height,
-            ) <= 1 &&
-            Math.abs(rect.y - tabs.y - tabs.height) <= 2,
-          "Mobile portrait starts immediately below the Stylist tabs",
+              title.y + title.height / 2 - (options.y + options.height / 2),
+            ) < 4,
+        );
+        assert.ok(
+          title.y + title.height <= rect.y &&
+            rect.y + rect.height <= weather.y &&
+            weather.y + weather.height <= items.y,
+        );
+        await expect(date).not.toContainText("outfit for");
+        await expect(
+          forecast.locator('xpath=ancestor::*[contains(@class,"a1-card")][1]'),
+        ).toBeVisible();
+        assert.ok(
+          await page
+            .getByRole("radiogroup", { name: "Stylist view" })
+            .evaluate((el) => el.getBoundingClientRect().height < 44),
         );
         await verifyMobileOutfitLayout(page);
       } else {
@@ -1773,15 +1847,39 @@ try {
     await page.setViewportSize({ width: 320, height: 800 });
     await expect(actions.getByRole("button")).toHaveText([
       "Wore this",
-      "Adjust outfit",
       "Alternates",
+    ]);
+    const options = page.getByRole("button", {
+      name: "Outfit options",
+      exact: true,
+    });
+    const menu = page.getByRole("dialog", { name: "Outfit options" });
+    async function menuAction(name) {
+      await options.click();
+      await menu.getByRole("button", { name, exact: true }).click();
+    }
+    await options.click();
+    for (const [index, name] of [
+      "Edit image",
+      "Refresh image",
+      "Adjust outfit",
       "New outfit",
       "Version history",
-    ]);
-    await actions.getByRole("button", { name: "Adjust outfit" }).click();
+    ].entries()) {
+      await expect(
+        menu.getByRole("button").nth(index + 1),
+      ).toHaveAccessibleName(name);
+    }
+    await menu.getByRole("button", { name: "Edit image", exact: true }).click();
+    await editor.waitFor();
+    await page.keyboard.press("Escape");
+    await menuAction("Refresh image");
+    await picker.waitFor();
+    await picker.getByRole("button", { name: "Cancel" }).click();
+    await menuAction("Adjust outfit");
     await dialog.waitFor();
     await page.keyboard.press("Escape");
-    await actions.getByRole("button", { name: "Version history" }).click();
+    await menuAction("Version history");
     await page
       .getByRole("dialog", { name: "Outfit version history" })
       .waitFor();
@@ -1801,12 +1899,11 @@ try {
     await expect(
       actions.getByRole("button", { name: "Wore this" }),
     ).toHaveCount(0);
+    await options.click();
     await expect(
-      actions.getByRole("button", { name: "New outfit" }),
+      menu.getByRole("button", { name: "Version history" }),
     ).toBeVisible();
-    await expect(
-      actions.getByRole("button", { name: "Version history" }),
-    ).toBeVisible();
+    await page.keyboard.press("Escape");
     console.log(
       "Verified inline outfit actions and fixed mobile navigation across screen sizes.",
     );

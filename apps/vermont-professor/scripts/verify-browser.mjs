@@ -81,9 +81,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.getByLabel("Email address").fill(account.email);
     await page.getByLabel("Password", { exact: false }).fill(account.password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await page
-      .getByRole("heading", { name: /^Today’s outfit for /, level: 1 })
-      .waitFor();
+    await page.locator("#outfit-heading time").waitFor();
     await page.setViewportSize({ width: 320, height: 480 });
     await verifyMobileOutfitLayout(page);
     await page.setViewportSize({ width: 390, height: 844 });

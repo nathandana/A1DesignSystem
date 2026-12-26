@@ -150,7 +150,14 @@ export function WardrobeGaps({
   );
 }
 
-type Saved = Plan & { id: string };
+type Saved = Plan & { id: string; suggestion?: boolean; createdAt?: string };
+function eventDate(day: string) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(day + "T12:00:00"));
+}
 export function Planner({ data, api }: { data: Workspace; api: Api }) {
   const [plans, setPlans] = useState<Saved[] | null>(null);
   const [draft, setDraft] = useState<Saved | null>(null);
@@ -165,7 +172,15 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
     let active = true;
     api<Saved[]>("style-studio?collection=plans")
       .then((rows) => {
-        if (active) setPlans(rows);
+        if (active)
+          setPlans((current) =>
+            current
+              ? [
+                  ...current,
+                  ...rows.filter((p) => !current.some((v) => v.id === p.id)),
+                ]
+              : rows,
+          );
       })
       .catch((e) => {
         if (active) setLoadError(e.message);
@@ -179,18 +194,25 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
     (selected === undefined
       ? plans?.find((p) => p.day >= localDay())
       : plans?.find((p) => p.id === selected));
+  const editable = plan?.suggestion && plan.day >= localDay() ? plan : null;
+  const history = [...(plans ?? [])].sort((a, b) => b.day.localeCompare(a.day));
   function generate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     form.set("mode", "plan");
     setSelected(null);
     void generation.run(async () => {
-      const generated = await api<Plan>("style-studio", {
+      const generated = await api<Saved>("style-studio", {
         method: "POST",
         body: form,
       });
-      setDraft({ ...generated, id: crypto.randomUUID() });
-      setNotice("");
+      setPlans((rows) => [
+        generated,
+        ...(rows ?? []).filter((p) => p.id !== generated.id),
+      ]);
+      setDraft(generated);
+      setSelected(generated.id);
+      setNotice("Saved to plan history.");
     });
   }
   function newPlan() {
@@ -230,7 +252,9 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
   return (
     <Stack gap={24}>
       <Stack direction="row" align="center" justify="between" gap={12} wrap>
-        <Heading as="h1">Outfit planner</Heading>
+        <Heading as="h1" id="plan-title" tabIndex={-1}>
+          Outfit planner
+        </Heading>
         {plan && (
           <Button
             variant="secondary"
@@ -248,16 +272,16 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
             <Heading as="h2" size="lg">
               {plan.occasion}
             </Heading>
-            {draft ? (
+            {editable ? (
               <TextField
                 label="Planned date"
                 type="date"
                 min={localDay()}
-                value={draft.day}
-                onChange={(e) => setDraft({ ...draft, day: e.target.value })}
+                value={editable.day}
+                onChange={(e) => setDraft({ ...editable, day: e.target.value })}
               />
             ) : (
-              <time dateTime={plan.day}>{plan.day}</time>
+              <time dateTime={plan.day}>{eventDate(plan.day)}</time>
             )}
             <Grid
               role="list"
@@ -325,24 +349,27 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
               ))}
             </Grid>
             <Paragraph>{plan.reason}</Paragraph>
-            {draft && draft.additions.length > 0 && (
+            {editable && editable.additions.length > 0 && (
               <CheckboxGroup
                 label="Which additions should be saved to Wishlist?"
                 hint="Selected additions are saved when you save the plan."
-                options={draft.additions.map((a) => ({ value: a, label: a }))}
-                value={draft.wishlistInterest ?? []}
+                options={editable.additions.map((a) => ({
+                  value: a,
+                  label: a,
+                }))}
+                value={editable.wishlistInterest ?? []}
                 onChange={(choices) =>
-                  setDraft({ ...draft, wishlistInterest: choices })
+                  setDraft({ ...editable, wishlistInterest: choices })
                 }
               />
             )}
-            {!draft && !!plan.wishlistInterest?.length && (
+            {!editable && !!plan.wishlistInterest?.length && (
               <Paragraph size="sm">
                 Wishlist interests · {plan.wishlistInterest.join(", ")}
               </Paragraph>
             )}
             <ButtonContainer>
-              {draft ? (
+              {editable ? (
                 <Button
                   loading={management.pending}
                   onClick={() =>
@@ -351,8 +378,8 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
                         "style-studio",
                         jsonPost({
                           action: "save-plan",
-                          id: draft.id,
-                          plan: draft,
+                          id: editable.id,
+                          plan: editable,
                         }),
                       );
                       setPlans((rows) => [
@@ -368,31 +395,33 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
                   Save plan
                 </Button>
               ) : (
-                <Button
-                  variant="secondary"
-                  disabled={
-                    management.pending ||
-                    plan.day < localDay() ||
-                    Boolean(
-                      missingSlots(
-                        plan.ids.flatMap((id) =>
-                          catalog.has(id) ? [catalog.get(id)!] : [],
-                        ),
-                      ).length,
-                    )
-                  }
-                  onClick={() =>
-                    void management.run(async () => {
-                      await api(
-                        "style-studio",
-                        jsonPost({ action: "schedule", id: plan.id }),
-                      );
-                      setNotice("Outfit scheduled for " + plan.day + ".");
-                    })
-                  }
-                >
-                  Use outfit on this date
-                </Button>
+                plan.day >= localDay() && (
+                  <Button
+                    variant="secondary"
+                    disabled={
+                      management.pending ||
+                      plan.day < localDay() ||
+                      Boolean(
+                        missingSlots(
+                          plan.ids.flatMap((id) =>
+                            catalog.has(id) ? [catalog.get(id)!] : [],
+                          ),
+                        ).length,
+                      )
+                    }
+                    onClick={() =>
+                      void management.run(async () => {
+                        await api(
+                          "style-studio",
+                          jsonPost({ action: "schedule", id: plan.id }),
+                        );
+                        setNotice("Outfit scheduled for " + plan.day + ".");
+                      })
+                    }
+                  >
+                    Use outfit on this date
+                  </Button>
+                )
               )}
             </ButtonContainer>
           </Stack>
@@ -419,9 +448,9 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
       {notice && <Paragraph role="status">{notice}</Paragraph>}
       <ErrorNote message={generation.error || management.error || loadError} />
       {!!plans?.length && (
-        <Stack as="section" gap={12} aria-label="Saved plans">
+        <Stack as="section" gap={12} aria-label="Plan history">
           <Heading as="h2" size="md">
-            Saved plans
+            Plan history
           </Heading>
           {plans.map((p) => (
             <Card key={p.id}>
@@ -433,7 +462,23 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
                 wrap
               >
                 <Stack gap={0}>
-                  <time dateTime={p.day}>{p.day}</time>
+                  <time dateTime={p.day}>{eventDate(p.day)}</time>
+                  <Paragraph size="sm" color="muted">
+                    {p.day < localDay()
+                      ? "Past"
+                      : p.day === localDay()
+                        ? "Today"
+                        : "Upcoming"}
+                    {p.suggestion ? " · Suggested" : " · Saved"}
+                    {p.createdAt &&
+                      " · " +
+                        new Date(p.createdAt).toLocaleString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}
+                  </Paragraph>
                   <Heading as="h3" size="sm">
                     {p.occasion}
                   </Heading>
@@ -450,6 +495,7 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
                   onClick={() => {
                     setDraft(null);
                     setSelected(p.id);
+                    document.getElementById("plan-title")?.focus();
                     setNotice("");
                   }}
                 >

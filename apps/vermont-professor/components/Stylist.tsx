@@ -1,15 +1,8 @@
 "use client";
+import { useMobile } from "./useMobile";
 import { LoadingState } from "./LoadingState";
 import type { Workspace } from "../lib/wardrobe";
-import {
-  Button,
-  ErrorNote,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-  type Actions,
-} from "./ui";
+import { Button, ErrorNote, SegmentedControl, Stack, type Actions } from "./ui";
 import { FitCheck } from "./FitCheck";
 import { Planner } from "./Planner";
 import { Today } from "./Today";
@@ -38,6 +31,7 @@ export function Stylist({
   current: boolean;
   error: string;
 }) {
+  const mobile = useMobile();
   const active =
     tab ??
     (current
@@ -48,42 +42,36 @@ export function Stylist({
         ? "today"
         : "tomorrow");
   return (
-    <section aria-label="Stylist">
-      <Tabs
-        className="stylist-tabs"
+    <Stack as="section" aria-label="Stylist" className="stylist-views" gap={0}>
+      <SegmentedControl
+        aria-label="Stylist view"
+        options={[...tabs]}
         value={active}
-        variant="segment"
+        size={mobile ? "sm" : "lg"}
+        fullWidth
         onChange={(next) => {
           if (next !== tab) window.history.pushState(null, "", "/?tab=" + next);
         }}
-      >
-        <TabList>
-          {tabs.map(({ value, label }) => (
-            <Tab key={value} value={value}>
-              {label}
-            </Tab>
-          ))}
-        </TabList>
-        {error && (
-          <>
-            <ErrorNote message={error} />
-            <Button variant="secondary" size="sm" onClick={refresh}>
-              Try again
-            </Button>
-          </>
+      />
+      {error && (
+        <>
+          <ErrorNote message={error} />
+          <Button variant="secondary" size="sm" onClick={refresh}>
+            Try again
+          </Button>
+        </>
+      )}
+      <div className="stylist-panel" key={active}>
+        {active === "future" ? (
+          <Planner data={data} api={api} />
+        ) : active === "fit-check" ? (
+          <FitCheck data={data} api={api} />
+        ) : current ? (
+          <Today key={data.day} data={data} api={api} refresh={refresh} />
+        ) : (
+          !error && <LoadingState title="Loading your outfit" />
         )}
-        <TabPanel value={active} key={active}>
-          {active === "future" ? (
-            <Planner data={data} api={api} />
-          ) : active === "fit-check" ? (
-            <FitCheck data={data} api={api} />
-          ) : current ? (
-            <Today key={data.day} data={data} api={api} refresh={refresh} />
-          ) : (
-            !error && <LoadingState title="Loading your outfit" />
-          )}
-        </TabPanel>
-      </Tabs>
-    </section>
+      </div>
+    </Stack>
   );
 }

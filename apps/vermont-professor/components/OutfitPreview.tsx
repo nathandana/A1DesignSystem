@@ -1,6 +1,6 @@
 "use client";
 import { LoadingState } from "./LoadingState";
-import { useId, useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState, type ReactNode } from "react";
 import NextLink from "next/link";
 import { OutfitPreviewImage } from "./OutfitPreviewImage";
 import { ImageInstructions } from "./ImageInstructions";
@@ -34,6 +34,7 @@ export function OutfitPreview({
   instructions,
   wornOn,
   previewPending = false,
+  mobileHeader,
   api,
   refresh,
 }: Actions & {
@@ -43,6 +44,12 @@ export function OutfitPreview({
   instructions: string;
   wornOn?: string;
   previewPending?: boolean;
+  mobileHeader?: (image: {
+    edit: () => void;
+    refresh: () => void;
+    disabled: boolean;
+    triggerId: string;
+  }) => ReactNode;
 }) {
   const formId = useId();
   const [open, setOpen] = useState(false);
@@ -191,10 +198,27 @@ export function OutfitPreview({
   }
   const chosen = references.find((r) => r.id === main);
   const overlay = hasPreview && !wornOn;
+  const refreshDisabled =
+    !aiEnabled ||
+    !references.length ||
+    active ||
+    task.pending ||
+    (Boolean(wornOn) && checking);
   const instructionsButton = !wornOn && (
     <ImageInstructions
+      trigger={
+        mobileHeader
+          ? (edit, triggerId) =>
+              mobileHeader({
+                edit,
+                triggerId,
+                refresh: choose,
+                disabled: refreshDisabled,
+              })
+          : undefined
+      }
       iconOnly={overlay}
-      onNotice={overlay ? setInstructionNotice : undefined}
+      onNotice={overlay || mobileHeader ? setInstructionNotice : undefined}
       api={api}
       refresh={refresh}
       instructions={instructions}
@@ -212,12 +236,6 @@ export function OutfitPreview({
       }
     />
   );
-  const refreshDisabled =
-    !aiEnabled ||
-    !references.length ||
-    active ||
-    task.pending ||
-    (Boolean(wornOn) && checking);
   return (
     <Stack
       as="section"
@@ -226,6 +244,7 @@ export function OutfitPreview({
       gap={12}
       align="start"
     >
+      {mobileHeader && instructionsButton}
       {outfit.preview_url ? (
         <OutfitPreviewImage
           src={views[shown] || outfit.preview_url}
@@ -233,7 +252,8 @@ export function OutfitPreview({
           wornOn={wornOn}
           onUnavailable={refresh}
           controls={
-            overlay && (
+            overlay &&
+            !mobileHeader && (
               <>
                 {instructionsButton}
                 <IconButton
@@ -379,7 +399,7 @@ export function OutfitPreview({
       {!aiEnabled && !hasPreview && references.length > 0 && (
         <Paragraph>Image generation is unavailable right now.</Paragraph>
       )}
-      {!overlay && (
+      {!overlay && !mobileHeader && (
         <ButtonContainer>
           {instructionsButton}
           {aiEnabled &&

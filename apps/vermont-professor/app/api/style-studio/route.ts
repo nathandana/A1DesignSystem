@@ -58,11 +58,18 @@ export function GET(request: Request) {
       return (list.data ?? []).map((f) => f.name.replace(/\\.json$/, ""));
     }
     if (collection === "plans") {
-      const plans = await recentRecords<Plan & { id: string }>(
-        owner,
-        "plans",
-        100,
-      );
+      type Record = Plan & { id: string; createdAt?: string };
+      const [saved, suggestions] = await Promise.all([
+        recentRecords<Record>(owner, "plans", 100),
+        recentRecords<Record>(owner, "plan-ideas", 100),
+      ]);
+      const confirmed = new Set(saved.map((p) => p.id));
+      const plans = [
+        ...saved,
+        ...suggestions
+          .filter((p) => !confirmed.has(p.id))
+          .map((p) => ({ ...p, suggestion: true })),
+      ].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
       const today = wearerDay(requestTimeZone(request, session));
       if (!plans.some((p) => p.day >= today && !p.additionCategories))
         return plans;
@@ -160,8 +167,21 @@ export function POST(request: Request) {
         photo,
       );
       if (mode === "garment") return draftFields(row);
-      if (mode === "plan")
-        return planFields({ ...row, day: chosen || row.day }, catalog, today);
+      if (mode === "plan") {
+        const plan = planFields(
+          { ...row, day: chosen || row.day },
+          catalog,
+          today,
+        );
+        const idea = {
+          ...plan,
+          id: crypto.randomUUID(),
+          createdAt: new Date().toISOString(),
+        };
+        // Retain the suggestion before the tab can close. Only an explicit save creates wishlist items.
+        await addRecord(owner, "plan-ideas", idea.id, idea);
+        return { ...idea, suggestion: true };
+      }
       if (mode === "fit" || mode === "evaluate") return row;
       return applyShoppingRequest(currentBuying!, row);
     }
@@ -266,7 +286,16 @@ export function POST(request: Request) {
       const catalog = (await getGarments(session)) as Garment[];
       const today = wearerDay(requestTimeZone(request, session));
       const plan = planFields(body.plan, catalog, today);
-      await addRecord(owner, "plans", id, { id, ...plan });
+      const draft = await privateRecord<Plan & { createdAt?: string }>(
+        owner,
+        "plan-ideas/" + id + ".json",
+      );
+      const saved = {
+        id,
+        ...plan,
+        ...(draft?.createdAt && { createdAt: draft.createdAt }),
+      };
+      await addRecord(owner, "plans", id, saved);
       for (const name of plan.wishlistInterest ?? [])
         await saveWishlistSuggestion(
           session,
@@ -274,7 +303,7 @@ export function POST(request: Request) {
           plan.additionCategories?.[name] ?? suggestedRole(name),
           "planner",
         );
-      return { id, ...plan };
+      return saved;
     }
     if (body.action === "schedule") {
       const plan = await privateRecord<Plan>(owner, "plans/" + id + ".json");

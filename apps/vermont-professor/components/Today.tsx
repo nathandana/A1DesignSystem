@@ -1,4 +1,5 @@
 "use client";
+import { useMobile } from "./useMobile";
 import NextLink from "next/link";
 import { useId, useRef, useState } from "react";
 import { changeOutfitPiece, OutfitPiece } from "./OutfitPiece";
@@ -112,6 +113,7 @@ function ConfirmWear({
   );
 }
 export function Today(props: Props) {
+  const mobile = useMobile();
   const { data, api, refresh } = props;
   const [dialog, setDialog] = useState<
     "picker" | "swap" | "adjust" | "wear" | "versions" | "alternates" | null
@@ -200,18 +202,20 @@ export function Today(props: Props) {
   });
   const { day, today } = data;
   const isToday = day === today;
+  const compact = mobile && !!outfit;
   const headline = (
     <Stack as="hgroup" gap={4}>
       <Heading
         as="h1"
-        size={{ xs: "lg", lg: "xl" }}
+        size={{ xs: "md", lg: "xl" }}
         id="outfit-heading"
         tabIndex={-1}
       >
-        {isToday ? "Today’s outfit for " : "Tomorrow’s outfit for "}
+        {!mobile &&
+          (isToday ? "Today’s outfit for " : "Tomorrow’s outfit for ")}
         <time dateTime={day}>{dayName(day, true)}</time>
       </Heading>
-      <ForecastSummary data={data} />
+      {!compact && <ForecastSummary data={data} />}
     </Stack>
   );
   return (
@@ -220,6 +224,59 @@ export function Today(props: Props) {
         <StylistSplit>
           <OutfitPreview
             key={outfit.id + (outfit.adjustment_version ?? "")}
+            mobileHeader={
+              compact
+                ? ({ edit, refresh: refreshImage, disabled, triggerId }) => (
+                    <Stack
+                      direction="row"
+                      align="center"
+                      justify="between"
+                      gap={8}
+                      className="stylist-mobile-title"
+                    >
+                      {headline}
+                      <OverflowMenu
+                        id={triggerId}
+                        size="sm"
+                        label="Outfit options"
+                        disabled={fresh.pending}
+                        actions={[
+                          { id: "edit", label: "Edit image", icon: "edit" },
+                          {
+                            id: "refresh",
+                            label: "Refresh image",
+                            icon: "refresh",
+                            disabled,
+                          },
+                          {
+                            id: "adjust",
+                            label: data.aiEnabled
+                              ? "Adjust outfit"
+                              : "Swap pieces",
+                            icon: "tune",
+                          },
+                          ...(data.aiEnabled
+                            ? [{ id: "new", label: "New outfit", icon: "add" }]
+                            : []),
+                          {
+                            id: "versions",
+                            label: "Version history",
+                            icon: "history",
+                          },
+                        ]}
+                        onAction={({ id }) => {
+                          if (id === "edit") edit();
+                          else if (id === "refresh") refreshImage();
+                          else if (id === "adjust")
+                            setDialog(data.aiEnabled ? "adjust" : "swap");
+                          else if (id === "new") newOutfit();
+                          else if (id === "versions") setDialog("versions");
+                        }}
+                      />
+                    </Stack>
+                  )
+                : undefined
+            }
             outfit={outfit}
             references={data.references}
             instructions={data.previewInstructions}
@@ -233,22 +290,31 @@ export function Today(props: Props) {
             aria-labelledby="outfit-heading"
             gap={16}
           >
-            <Stack
-              direction="row"
-              align="center"
-              justify="between"
-              gap={12}
-              wrap
-            >
-              {headline}
-              {logged && (
-                <MessageBadge status="success" subtle size="sm" icon={null}>
-                  {outfit.review_outcome === "skipped"
-                    ? "Skipped"
-                    : "Logged as worn"}
-                </MessageBadge>
-              )}
-            </Stack>
+            {compact && (
+              <Card aria-label="Weather">
+                <ForecastSummary data={data} />
+              </Card>
+            )}
+            {(!compact || logged) && (
+              <>
+                <Stack
+                  direction="row"
+                  align="center"
+                  justify="between"
+                  gap={12}
+                  wrap
+                >
+                  {!compact && headline}
+                  {logged && (
+                    <MessageBadge status="success" subtle size="sm" icon={null}>
+                      {outfit.review_outcome === "skipped"
+                        ? "Skipped"
+                        : "Logged as worn"}
+                    </MessageBadge>
+                  )}
+                </Stack>
+              </>
+            )}
             <Grid
               role="list"
               aria-label="Outfit pieces"
@@ -406,13 +472,19 @@ export function Today(props: Props) {
                   Wore this
                 </Button>
               )}
-              <Button
-                variant="secondary"
-                disabled={fresh.pending}
-                onClick={() => setDialog(data.aiEnabled ? "adjust" : "swap")}
-              >
-                {data.aiEnabled ? "Adjust outfit" : "Swap pieces"}
-              </Button>
+              {!compact && (
+                <>
+                  <Button
+                    variant="secondary"
+                    disabled={fresh.pending}
+                    onClick={() =>
+                      setDialog(data.aiEnabled ? "adjust" : "swap")
+                    }
+                  >
+                    {data.aiEnabled ? "Adjust outfit" : "Swap pieces"}
+                  </Button>
+                </>
+              )}
               <Button
                 variant="secondary"
                 aria-haspopup="dialog"
@@ -421,23 +493,27 @@ export function Today(props: Props) {
               >
                 Alternates
               </Button>
-              {data.aiEnabled && (
-                <Button
-                  variant="secondary"
-                  loading={fresh.pending}
-                  onClick={newOutfit}
-                >
-                  New outfit
-                </Button>
+              {!compact && (
+                <>
+                  {data.aiEnabled && (
+                    <Button
+                      variant="secondary"
+                      loading={fresh.pending}
+                      onClick={newOutfit}
+                    >
+                      New outfit
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    aria-haspopup="dialog"
+                    disabled={fresh.pending}
+                    onClick={() => setDialog("versions")}
+                  >
+                    Version history
+                  </Button>
+                </>
               )}
-              <Button
-                variant="secondary"
-                aria-haspopup="dialog"
-                disabled={fresh.pending}
-                onClick={() => setDialog("versions")}
-              >
-                Version history
-              </Button>
             </ButtonContainer>
             {restored &&
               restored.id === (outfit.adjustment_version ?? outfit.id) && (

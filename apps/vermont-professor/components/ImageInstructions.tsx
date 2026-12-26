@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { maxStyleNotes } from "../lib/wardrobe";
 import {
   Button,
@@ -124,10 +124,12 @@ function Editor({
   );
 }
 export function ImageInstructions({
+  trigger,
   iconOnly = false,
   onNotice,
   ...props
 }: Props & {
+  trigger?: (edit: () => void, id: string) => ReactNode;
   iconOnly?: boolean;
   onNotice?: (message: string) => void;
 }) {
@@ -141,7 +143,9 @@ export function ImageInstructions({
   }
   return (
     <>
-      {iconOnly ? (
+      {trigger ? (
+        trigger(edit, id)
+      ) : iconOnly ? (
         <IconButton
           id={id}
           variant="secondary"

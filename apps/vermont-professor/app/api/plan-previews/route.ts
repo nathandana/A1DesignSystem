@@ -62,7 +62,9 @@ async function preview(request: Request, session: Session) {
       );
     let snapshot = job?.plan_snapshot;
     if (!snapshot) {
-      const saved = await privateRecord<Plan>(owner, "plans/" + id + ".json");
+      const saved =
+        (await privateRecord<Plan>(owner, "plans/" + id + ".json")) ??
+        (await privateRecord<Plan>(owner, "plan-ideas/" + id + ".json"));
       const catalog = (await getGarments(session, "stylist")) as Garment[];
       if (!saved && !body.plan)
         throw new AppError(404, "This outfit plan is unavailable.");

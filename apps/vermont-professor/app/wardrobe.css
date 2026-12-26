@@ -269,21 +269,13 @@ main {
   display: grid;
   min-inline-size: 0;
 }
-.stylist-tabs > .a1-tab-list-wrapper--segment > [role="tablist"] {
-  --a1-segmented-height: var(--component-segmented-height-lg);
-  --component-tab-selected-background: var(--semantic-color-action-background);
-  --component-tab-selected-foreground: var(--semantic-color-action-foreground);
+.stylist-views > .a1-segmented {
   inline-size: min(100%, var(--base-width-xl));
+  box-sizing: border-box;
+  min-inline-size: 0;
 }
-.stylist-tabs > .a1-tab-list-wrapper--segment [role="tab"] {
-  flex: 1 1 auto;
-  justify-content: center;
-  min-block-size: var(--base-spacing-48);
-  padding-inline: var(--base-spacing-16);
-  font-size: var(--semantic-font-size-body-lg);
-  font-weight: var(--base-font-weight-semibold);
-}
-.stylist-tabs > .a1-tab-panel {
+.stylist-panel {
+  min-inline-size: 0;
   padding-block-start: var(--base-spacing-16);
 }
 
@@ -363,17 +355,29 @@ main {
   background: var(--semantic-color-surface-page);
 }
 @media (--bp-sm-down) {
-  .stylist-tabs > .a1-tab-panel {
+  .stylist-panel {
     padding: var(--base-spacing-16);
   }
-  .today-with-lead .stylist-tabs > .a1-tab-panel {
+  .today-with-lead .stylist-panel {
     padding: 0;
   }
-  .stylist-tabs > .a1-tab-list-wrapper--segment [role="tab"] {
-    padding-inline: var(--base-spacing-4);
-    font-size: var(--semantic-font-size-body-md);
+  .stylist-views > .a1-segmented--sm {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr 1fr 1.2fr;
   }
-
+  .stylist-views > .a1-segmented--sm .a1-segment {
+    min-inline-size: 0;
+    padding-inline: var(--base-spacing-4);
+  }
+  .stylist-mobile-title {
+    inline-size: 100%;
+    padding-block-start: var(--base-spacing-8);
+    padding-inline: var(--base-spacing-16);
+    box-sizing: border-box;
+  }
+  .stylist-mobile-title h1 {
+    white-space: nowrap;
+  }
   .login-layout {
     min-block-size: 0;
   }
@@ -461,7 +465,9 @@ main {
     padding-block-end: var(--base-spacing-16);
     min-inline-size: 0;
   }
-  .today-with-lead .outfit-preview-section > :not(figure, dialog) {
+  .today-with-lead
+    .outfit-preview-section
+    > :not(figure, dialog, .stylist-mobile-title) {
     margin-inline: var(--base-spacing-16);
   }
 }

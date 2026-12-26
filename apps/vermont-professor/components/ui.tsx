@@ -21,6 +21,7 @@ export { TextField } from "@gtivr4/a1-design-system-react/components/field/TextF
 export { TextareaField } from "@gtivr4/a1-design-system-react/components/field/TextareaField.jsx";
 export { SelectField } from "@gtivr4/a1-design-system-react/components/field/SelectField.jsx";
 export { SearchField } from "@gtivr4/a1-design-system-react/components/field/SearchField.jsx";
+export { SegmentedControl } from "@gtivr4/a1-design-system-react/components/segmented-control/SegmentedControl.jsx";
 export {
   Tabs,
   TabList,
