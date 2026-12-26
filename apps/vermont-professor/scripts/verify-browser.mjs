@@ -518,13 +518,11 @@ export async function verifyBrowser(origin, account, zone) {
     await adjust.getByRole("button", { name: "Update outfit" }).click();
     // Budget-limited verification accounts exercise the manual recovery path.
     const choose = adjust.getByRole("button", { name: "Choose pieces" });
-    const done = adjust.getByRole("button", { name: "Done", exact: true });
     await Promise.race([
-      done.waitFor({ timeout: 60000 }),
+      adjust.waitFor({ state: "hidden", timeout: 60000 }),
       choose.waitFor({ timeout: 60000 }),
     ]);
-    if (await done.isVisible()) await done.click();
-    else if (await choose.isVisible()) {
+    if (await choose.isVisible()) {
       await choose.click();
       const picker = page.getByRole("dialog");
       for (const [label, name] of [

@@ -223,6 +223,25 @@ try {
         );
       }),
     );
+    const list = page.getByRole("list", { name: "Outfit pieces" });
+    let failedRequest;
+    await page.route(
+      "**/api/outfits",
+      async (route) => {
+        failedRequest = route.request().postDataJSON().request_id;
+        await route.fulfill({
+          status: 503,
+          json: { error: "Test save interrupted." },
+        });
+      },
+      { times: 1 },
+    );
+    await update.click();
+    await expect(dialog.getByText(/Test save interrupted/)).toBeVisible();
+    await expect(input).toHaveValue(
+      "Use my Burgundy cable-knit sweater and my Canvas shoes. Make it more casual.",
+    );
+    await expect(checkbox("Leather boots")).toBeChecked();
     const response = page.waitForResponse(
       (r) =>
         new URL(r.url()).pathname === "/api/outfits" &&
@@ -231,13 +250,18 @@ try {
     );
     await update.click();
     const sent = await response;
+    assert.equal(sent.request().postDataJSON().request_id, failedRequest);
     assert.deepEqual(
       sent.request().postDataJSON().swap_ids.sort(),
       [garments[1].id, garments[4].id].sort(),
     );
     assert.equal(sent.status(), 200, await sent.text());
-    const log = dialog.getByRole("log", { name: "Outfit conversation" });
-    await expect(log).toContainText("Canvas shoes", { timeout: 65000 });
+    await expect(dialog).toHaveCount(0, { timeout: 65000 });
+    const headline = page.getByRole("heading", { name: /Today’s outfit for/ });
+    await expect(headline).toBeFocused();
+    await expect(
+      list.getByRole("button", { name: "View Canvas shoes", exact: true }),
+    ).toBeVisible();
     const revised = (await ws()).outfit;
     const expected = ids.map((id) =>
       id === garments[1].id
@@ -250,19 +274,22 @@ try {
       revised.vp_outfit_pieces.map((p) => p.garment_id),
       expected,
     );
+    await adjust.click();
     await expect(input).toHaveValue("");
     await expect(update).toBeDisabled();
     await expect(checkbox("Pine green sweater")).toHaveCount(0);
     await checkbox("Tan hat").check();
     await update.click();
-    await expect(log).toContainText("Wool hat", { timeout: 85000 });
+    await expect(dialog).toHaveCount(0, { timeout: 85000 });
+    await expect(headline).toBeFocused();
+    await expect(
+      list.getByRole("button", { name: "View Wool hat", exact: true }),
+    ).toBeVisible();
     const next = (await ws()).outfit;
     assert.deepEqual(
       next.vp_outfit_pieces.map((p) => p.garment_id),
       expected.map((id) => (id === garments[7].id ? garments[8].id : id)),
     );
-    await footer.getByRole("button", { name: "Done" }).click();
-    await expect(dialog).toHaveCount(0);
     await adjust.click();
     await input.fill("An unsent change");
     await footer.getByRole("button", { name: "Cancel" }).focus();
@@ -333,7 +360,7 @@ try {
     assert.equal(invalid.status, 409);
     assert.equal((await invalid.json()).code, "stale_swap_selection");
     console.log(
-      "Verified mobile quick changes, editable wording, two scoped swaps, checkbox-only follow-up, keyboard Cancel, sticky dialog actions and saved outfit order.",
+      "Verified mobile adjustments close on save, show the updated outfit, retain a failed draft for retry and reopen with the latest pieces.",
     );
   }
   if (stage === "selections") {
@@ -861,10 +888,7 @@ try {
       .getByLabel("What would you like to change?")
       .fill("Burgundy Sweater");
     await dialog.getByRole("button", { name: "Update outfit" }).click();
-    await dialog
-      .getByRole("button", { name: "Done", exact: true })
-      .click({ timeout: 75000 });
-    await dialog.waitFor({ state: "hidden" });
+    await dialog.waitFor({ state: "hidden", timeout: 75000 });
     work = await ws();
     assert.equal(work.outfit.id, revised.id);
     assert.deepEqual(
@@ -1012,6 +1036,14 @@ try {
       .getByRole("button", { name: "Save outfit" })
       .click();
     await dialog.waitFor({ state: "hidden" });
+    await expect(
+      page.getByRole("heading", { name: /Today’s outfit for/ }),
+    ).toBeFocused();
+    await expect(
+      page
+        .getByRole("list", { name: "Outfit pieces" })
+        .getByRole("button", { name: "View " + target.name, exact: true }),
+    ).toBeVisible();
     const after = (await ws()).outfit;
     assert.equal(after.source, "manual");
     assert.deepEqual(

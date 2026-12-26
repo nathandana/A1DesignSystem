@@ -119,9 +119,6 @@ export function AdjustOutfit({
   const [canSavePieces, setCanSavePieces] = useState(false);
   const [draft, setDraft] = useState("");
   const [swapIds, setSwapIds] = useState<string[]>([]);
-  const [turns, setTurns] = useState<
-    { id: string; request: string; answer: string }[]
-  >([]);
   const [base, setBase] = useState({
     id: outfit.id,
     version: outfit.adjustment_version ?? null,
@@ -158,33 +155,27 @@ export function AdjustOutfit({
       ? "Adjust today’s outfit"
       : "Adjust tomorrow’s outfit";
 
+  function showUpdatedOutfit() {
+    close();
+    requestAnimationFrame(() =>
+      document.getElementById("outfit-heading")?.focus(),
+    );
+  }
+
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!canSend || busy) return;
     void task.run(async () => {
       requestId.current ??= crypto.randomUUID();
-      const version = requestId.current;
-      const names = options
-        .filter((o) => swapIds.includes(o.value))
-        .map((o) => o.label);
-      const request = [
-        names.length
-          ? "Swap " + new Intl.ListFormat("en").format(names) + "."
-          : "",
-        draft.trim(),
-      ]
-        .filter(Boolean)
-        .join(" ");
-      let saved;
       try {
-        saved = await api<{ id: string; explanation: string }>(
+        await api(
           "outfits",
           jsonPost({
             action: "adjust",
             day: outfit.day,
             outfit: base.id,
             version: base.version,
-            request_id: version,
+            request_id: requestId.current,
             prompt: draft.trim(),
             swap_ids: swapIds,
           }),
@@ -194,19 +185,7 @@ export function AdjustOutfit({
         throw error;
       }
       await refresh();
-      setBase({ id: saved.id, version });
-      setTurns((previous) => [
-        ...previous,
-        {
-          id: version,
-          request,
-          answer: saved.explanation || "Your outfit has been updated.",
-        },
-      ]);
-      setSwapIds([]);
-      setDraft("");
-      requestId.current = null;
-      requestAnimationFrame(() => promptField.current?.focus());
+      showUpdatedOutfit();
     });
   }
 
@@ -238,7 +217,7 @@ export function AdjustOutfit({
             </Button>
           )}
           <Button variant="secondary" onClick={close} disabled={busy}>
-            {turns.length ? "Done" : "Cancel"}
+            Cancel
           </Button>
         </ButtonContainer>
       }
@@ -257,28 +236,10 @@ export function AdjustOutfit({
         <TabPanel value="prompt">
           <form id={formId} onSubmit={submit}>
             <Stack gap={16}>
-              {turns.length > 0 && (
-                <Stack role="log" aria-label="Outfit conversation" gap={12}>
-                  {turns.map((turn) => (
-                    <Stack key={turn.id} gap={4}>
-                      <Paragraph>
-                        <strong>You</strong> · {turn.request}
-                      </Paragraph>
-                      <Paragraph>
-                        <strong>Stylist</strong> · {turn.answer}
-                      </Paragraph>
-                    </Stack>
-                  ))}
-                </Stack>
-              )}
               <TextareaField
                 ref={promptField}
                 label="What would you like to change?"
-                hint={
-                  turns.length
-                    ? "What else would you like to try?"
-                    : "For example, “Keep the sweater, but dress this up for dinner.”"
-                }
+                hint="For example, “Keep the sweater, but dress this up for dinner.”"
                 rows={3}
                 maxLength={maxOutfitBrief}
                 value={draft}
@@ -370,7 +331,7 @@ export function AdjustOutfit({
             data={data}
             api={api}
             refresh={refresh}
-            close={close}
+            close={showUpdatedOutfit}
             task={manualTask}
             formId={piecesFormId}
             onCanSave={setCanSavePieces}
