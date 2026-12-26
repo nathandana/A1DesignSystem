@@ -54,6 +54,8 @@ The checkboxes track shipped behavior and remaining work. The delivery plan expl
 - [x] **Photo shopping evaluator.** Photograph the item or label, review visible brand, size, condition, fit and purchase advice, and save the reviewed garment and photo to Wardrobe.
 - [ ] **External thrift lookup.** Let the wearer photograph an item in a store, including its label. Look up identifying details, help assess the brand, size and visible condition, and advise whether it is worth buying at the asking price for their style and wardrobe. Ask for details the photo or listing cannot establish.
 
+- [x] **Garment care.** Save private wash tags, reviewed label text, custom care and material guidance. Count confirmed outfit and individual wear days, record cleaning and show an editable wear-based reminder.
+
 ## Phase 5 — Style guidance and training evaluation
 
 - [x] **Style advisor.** Create a short visual quiz with a repeatable scoring method. Use the same five-point scales for formality, silhouette, color contrast and pattern. Map the scores to an editable style brief and an example outfit from your wardrobe. Use ongoing feedback to propose specific updates you can accept or undo.

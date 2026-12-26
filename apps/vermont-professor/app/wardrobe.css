@@ -17,6 +17,45 @@
   font-display: block;
 }
 
+/* Keep native file selection and focus behavior while matching the A1 secondary action. */
+.vp-theme .a1-field__input[type="file"] {
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--a1-field-height);
+  padding: var(--base-spacing-6);
+  color: var(--semantic-color-text-muted);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.vp-theme .a1-field__input[type="file"]::file-selector-button {
+  margin-inline-end: var(--base-spacing-12);
+  padding: var(--base-spacing-6) var(--base-spacing-12);
+  font: inherit;
+  font-weight: var(--component-button-font-weight);
+  color: var(--component-button-secondary-foreground);
+  background: var(--component-button-secondary-background);
+  border: var(--component-button-secondary-border-width) solid
+    var(--component-button-secondary-border);
+  border-radius: var(--component-button-border-radius);
+  cursor: inherit;
+}
+@media (hover: hover) {
+  .vp-theme .a1-field__input[type="file"]:enabled:hover::file-selector-button {
+    color: var(--component-button-secondary-foreground-hover);
+    background: var(--component-button-secondary-background-hover);
+    border-color: var(--component-button-secondary-border-hover);
+  }
+}
+.vp-theme .a1-field__input[type="file"]:enabled:active::file-selector-button {
+  color: var(--component-button-secondary-foreground-pressed);
+  background: var(--component-button-secondary-background-pressed);
+}
+.vp-theme .a1-field__input[type="file"]:disabled {
+  cursor: not-allowed;
+}
+
 /* The wardrobe palette is scoped to this extension of A1 Heritage. */
 html.vp-theme {
   --vp-olive: color-mix(
@@ -29,7 +68,9 @@ html.vp-theme {
     var(--base-color-error-700) 65%,
     var(--base-color-info-800)
   );
-  --component-card-navigation-border-color: var(--semantic-color-border-default);
+  --component-card-navigation-border-color: var(
+    --semantic-color-border-default
+  );
   --component-card-navigation-border-color-hover: var(
     --semantic-color-text-accent
   );
@@ -536,8 +577,10 @@ main {
   aspect-ratio: 2/3;
   background: var(--semantic-color-surface-panel);
 }
-.garment-quick-image {
-  max-inline-size: var(--base-width-xs);
+.garment-editor-page {
+  inline-size: 100%;
+  max-inline-size: var(--base-content-width-md);
+  margin-inline: auto;
 }
 .garment-detail-image > .swatch,
 .garment-quick-image > .swatch {
@@ -571,10 +614,19 @@ html.vp-theme {
 }
 .garment-visual,
 .garment-detail-image,
-.garment-quick-image,
 .piece-photo,
 .portrait-placeholder {
   aspect-ratio: var(--vp-portrait-ratio);
+}
+.garment-quick-image {
+  aspect-ratio: 4/5;
+  max-block-size: 65svh;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
+}
+.garment-quick-image img {
+  object-fit: cover;
+  object-position: center 42%;
 }
 .piece-photo {
   height: auto;
@@ -637,6 +689,12 @@ html.vp-theme {
   display: flex;
   gap: var(--base-spacing-8);
   flex-wrap: wrap;
+}
+.care-tag-photo {
+  display: block;
+  max-inline-size: 100%;
+  inline-size: var(--base-spacing-128, 8rem);
+  block-size: auto;
 }
 .photo-strip button {
   background: var(--semantic-color-surface-panel);

@@ -404,13 +404,17 @@ try {
     })
     .click();
   await signedPage
-    .getByRole("button", { name: "Edit garment", exact: true })
+    .getByRole("link", { name: "Edit garment", exact: true })
     .click();
+  await expect(signedPage).toHaveURL(new RegExp("/wardrobe/" + g.id + "/edit"));
+  await expect(signedPage.getByRole("dialog")).toHaveCount(0);
+  await signedPage.reload();
   await signedPage.getByText("Trip layers", { exact: true }).last().click();
   await signedPage
     .getByRole("button", { name: "Save garment", exact: true })
     .click();
   await signedPage.getByRole("dialog").waitFor({ state: "hidden" });
+  await expect(signedPage.getByLabel("Search wardrobe")).toBeVisible();
   let moved = (await ws()).garments.find((item) => item.id === g.id);
   assert.equal(moved.source_details.collection.name, "Trip layers");
   assert.equal(moved.category, "outerwear");
@@ -517,6 +521,13 @@ try {
         .evaluate((img) => img.naturalWidth),
     )
     .toBe(32);
+  const imageSize = await savedDialog
+      .locator(".garment-quick-image img")
+      .boundingBox(),
+    column = await savedDialog.locator("dl").boundingBox();
+  assert.ok(
+    Math.abs(column.width - imageSize.width) <= 2 && imageSize.height > 180,
+  );
   await savedDialog.getByRole("link", { name: "Open full details" }).click();
   await expect
     .poll(() =>
@@ -525,6 +536,19 @@ try {
         .evaluate((img) => img.naturalWidth),
     )
     .toBe(32);
+  await signedPage
+    .getByRole("link", { name: "Edit garment", exact: true })
+    .click();
+  await signedPage
+    .getByLabel("Garment name", { exact: false })
+    .fill("Unsaved edit");
+  await signedPage.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(
+    signedPage.getByRole("heading", {
+      name: "Saved detail sweater",
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     signedPage.getByRole("button", { name: "Remove selected photo" }),
   ).toHaveCount(0);

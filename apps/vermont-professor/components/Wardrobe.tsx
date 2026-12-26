@@ -49,6 +49,7 @@ import {
 } from "../lib/garment-details";
 import type { GarmentDraft } from "../lib/studio";
 import { PromptGarment } from "./PromptGarment";
+import { GarmentCare } from "./GarmentCare";
 import { GarmentGallery } from "./GarmentGallery";
 import type { CustomCategory } from "../lib/wardrobe";
 import { jsonPost } from "./ui";
@@ -84,7 +85,8 @@ export function GarmentForm({
   draftPhoto,
   destination = "wardrobe",
   customCategories = [],
-  garment,
+  garment: initialGarment,
+  backHref,
   garments,
   live,
   api,
@@ -92,6 +94,7 @@ export function GarmentForm({
   close,
 }: Actions & {
   garment: Garment | null;
+  backHref?: string;
   draft?: Partial<GarmentDraft>;
   draftPhoto?: File;
   destination?: "wardrobe" | "wishlist" | "shopping";
@@ -100,6 +103,7 @@ export function GarmentForm({
   live?: Garment;
   close: () => void;
 }) {
+  const [garment] = useState(initialGarment);
   const initialDetails = garment
     ? garmentDetails(garment)
     : {
@@ -194,6 +198,269 @@ export function GarmentForm({
   const itemLabel =
     destination === "wardrobe" ? "garment" : destination + " item";
   const title = (garment ? "Edit " : "Add ") + itemLabel;
+  const formContent = (
+    <form onSubmit={submit}>
+      <Stack gap={16}>
+        {live?.code && (
+          <Paragraph size="sm" color="muted">
+            {[
+              live.code,
+              live.source_details?.material,
+              live.source_details?.size,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Paragraph>
+        )}
+        <TextField
+          name="name"
+          label="Garment name"
+          required
+          defaultValue={garment?.name ?? draft?.name}
+          maxLength={100}
+        />
+        <div
+          onInputCapture={(event) => {
+            // A custom brand remains valid when the wearer simply tabs away or saves.
+            const input = event.target;
+            if (input instanceof HTMLInputElement) {
+              if (input.value.length > 120)
+                input.value = input.value.slice(0, 120);
+              setBrand(input.value);
+            }
+          }}
+        >
+          <Autocomplete
+            name="brand"
+            label="Brand"
+            hint="Choose a wardrobe brand or type a new one."
+            options={brands}
+            value={brand}
+            allowCreate
+            maxVisible={8}
+            onChange={(value) => {
+              if (typeof value === "string") setBrand(value);
+            }}
+          />
+        </div>
+        <Stack gap={4}>
+          <Slider
+            label="Star rating"
+            detents={ratingDetents}
+            value={rating}
+            onChange={setRating}
+            formatValue={ratingLabel}
+            aria-describedby="rating-hint"
+          />
+          <Paragraph size="sm">{ratingLabel(rating)}</Paragraph>
+          <Paragraph id="rating-hint" size="sm" color="muted">
+            Higher-rated pieces appear more often in suitable outfits.
+          </Paragraph>
+        </Stack>
+        <ChoiceGroup
+          name="category"
+          label="Category"
+          required
+          columns={{ xs: 2, sm: 3 }}
+          size="compact"
+          options={[
+            ...categoryOptions,
+            ...customCategories.map((c) => ({ value: c.id, label: c.name })),
+          ]}
+          value={collection || category}
+          error={categoryError ? "Choose a category." : undefined}
+          onChange={(v) => {
+            setCategoryError(false);
+            setCreateCategory(false);
+            if (customCategories.some((c) => c.id === v)) {
+              setCollection(v as string);
+            } else {
+              setCollection("");
+              setCategory(v as Garment["category"]);
+              setDetails({ ...details, subcategory: "" });
+            }
+          }}
+        />
+        <Button
+          variant="tertiary"
+          size="sm"
+          type="button"
+          onClick={() => {
+            setCreateCategory(!createCategory);
+            if (!category) setCategory("other");
+          }}
+        >
+          {createCategory
+            ? "Choose an existing category"
+            : "Create a custom category"}
+        </Button>
+        {createCategory && (
+          <TextField
+            label="New category name"
+            maxLength={80}
+            required
+            value={categoryName}
+            onChange={(e) => setCategoryName(e.target.value)}
+          />
+        )}
+        {(collection || createCategory) && (
+          <SelectField
+            label="Outfit role"
+            required
+            value={category ?? ""}
+            onChange={(e) => {
+              setCategory(e.target.value as Garment["category"]);
+              setCategoryError(false);
+            }}
+          >
+            <option value="">Choose an outfit role</option>
+            {categoryOptions.map((c) => (
+              <option value={c.value} key={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        <TextField
+          label="Subcategory"
+          list="garment-subcategories"
+          value={details.subcategory}
+          onChange={(e) =>
+            setDetails({ ...details, subcategory: e.target.value })
+          }
+          maxLength={100}
+        />
+        <datalist id="garment-subcategories">
+          {(category ? subcategories[category] : []).map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+        <Autocomplete
+          multiple
+          allowCreate
+          label="Materials"
+          hint="Select fibers or add a custom material."
+          options={[...new Set([...commonMaterials, ...details.materials])]}
+          value={details.materials}
+          onChange={(v) => {
+            if (Array.isArray(v)) setDetails({ ...details, materials: v });
+          }}
+        />
+        <Autocomplete
+          multiple
+          allowCreate
+          label="Style tags"
+          options={[
+            ...new Set([
+              ...commonTags,
+              ...garments.flatMap((g) => garmentDetails(g).tags),
+              ...details.tags,
+            ]),
+          ]}
+          value={details.tags}
+          onChange={(v) => {
+            if (Array.isArray(v)) setDetails({ ...details, tags: v });
+          }}
+        />
+        <TextField
+          type="date"
+          name="date_added"
+          label="Date added"
+          required
+          defaultValue={garment?.date_added || localDay()}
+        />
+        <TextField
+          label="Size"
+          name="size_override"
+          maxLength={100}
+          defaultValue={
+            garment?.source_details?.size_override ??
+            garment?.source_details?.size ??
+            draft?.size ??
+            ""
+          }
+        />
+        <TextField
+          label="Condition"
+          name="condition"
+          maxLength={200}
+          defaultValue={
+            garment?.source_details?.condition ?? draft?.condition ?? ""
+          }
+        />
+        <TextField
+          name="color"
+          label="Color"
+          defaultValue={garment?.color ?? draft?.color}
+          maxLength={100}
+        />
+        <TextareaField
+          name="note"
+          label="Fit and style notes"
+          defaultValue={garment?.note ?? draft?.note}
+          rows={3}
+          maxLength={1200}
+          showCount={false}
+        />
+        {garment && <GarmentWearNotes id={garment.id} api={api} />}
+        {destination === "wardrobe" && (
+          <Switch
+            label="Available to wear"
+            checked={available}
+            onChange={setAvailable}
+          />
+        )}
+        {garment?.photo_url && !removePhoto && (
+          <Stack direction="row" align="center" gap={16} className="edit-photo">
+            <img src={garment.photo_url} alt={garment.name} />
+            <Button
+              type="button"
+              variant="tertiary"
+              size="sm"
+              onClick={() => setRemovePhoto(true)}
+            >
+              Remove photo
+            </Button>
+          </Stack>
+        )}
+        <TextField
+          type="file"
+          name="photo"
+          accept="image/*"
+          label={
+            garment?.photo_url && !removePhoto
+              ? "New cover photo (optional)"
+              : "Add a photo (optional)"
+          }
+        />
+        <ErrorNote message={task.error} />
+        <ButtonContainer align="end">
+          <Button type="submit" loading={task.pending}>
+            {"Save " + itemLabel}
+          </Button>
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={task.pending}
+            onClick={close}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      </Stack>
+    </form>
+  );
+  if (garment)
+    return (
+      <Stack className="garment-editor-page" gap={24}>
+        <Stack align="start" gap={8}>
+          {backHref && <Link href={backHref}>Back</Link>}
+          <Heading as="h1">{title}</Heading>
+          <Paragraph>{garment.name}</Paragraph>
+        </Stack>
+        {formContent}
+      </Stack>
+    );
   return (
     <Dialog
       open
@@ -201,278 +468,29 @@ export function GarmentForm({
       aria-label={title}
       onClose={task.pending ? undefined : close}
     >
-      <form onSubmit={submit}>
-        <Stack gap={16}>
-          {live?.code && (
-            <Paragraph size="sm" color="muted">
-              {[
-                live.code,
-                live.source_details?.material,
-                live.source_details?.size,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Paragraph>
-          )}
-          <TextField
-            name="name"
-            label="Garment name"
-            required
-            defaultValue={garment?.name ?? draft?.name}
-            maxLength={100}
-          />
-          <div
-            onInputCapture={(event) => {
-              // A custom brand remains valid when the wearer simply tabs away or saves.
-              const input = event.target;
-              if (input instanceof HTMLInputElement) {
-                if (input.value.length > 120)
-                  input.value = input.value.slice(0, 120);
-                setBrand(input.value);
-              }
-            }}
-          >
-            <Autocomplete
-              name="brand"
-              label="Brand"
-              hint="Choose a wardrobe brand or type a new one."
-              options={brands}
-              value={brand}
-              allowCreate
-              maxVisible={8}
-              onChange={(value) => {
-                if (typeof value === "string") setBrand(value);
-              }}
-            />
-          </div>
-          <Stack gap={4}>
-            <Slider
-              label="Star rating"
-              detents={ratingDetents}
-              value={rating}
-              onChange={setRating}
-              formatValue={ratingLabel}
-              aria-describedby="rating-hint"
-            />
-            <Paragraph size="sm">{ratingLabel(rating)}</Paragraph>
-            <Paragraph id="rating-hint" size="sm" color="muted">
-              Higher-rated pieces appear more often in suitable outfits.
-            </Paragraph>
-          </Stack>
-          <ChoiceGroup
-            name="category"
-            label="Category"
-            required
-            columns={{ xs: 2, sm: 3 }}
-            size="compact"
-            options={[
-              ...categoryOptions,
-              ...customCategories.map((c) => ({ value: c.id, label: c.name })),
-            ]}
-            value={collection || category}
-            error={categoryError ? "Choose a category." : undefined}
-            onChange={(v) => {
-              setCategoryError(false);
-              setCreateCategory(false);
-              if (customCategories.some((c) => c.id === v)) {
-                setCollection(v as string);
-              } else {
-                setCollection("");
-                setCategory(v as Garment["category"]);
-                setDetails({ ...details, subcategory: "" });
-              }
-            }}
-          />
-          <Button
-            variant="tertiary"
-            size="sm"
-            type="button"
-            onClick={() => {
-              setCreateCategory(!createCategory);
-              if (!category) setCategory("other");
-            }}
-          >
-            {createCategory
-              ? "Choose an existing category"
-              : "Create a custom category"}
-          </Button>
-          {createCategory && (
-            <TextField
-              label="New category name"
-              maxLength={80}
-              required
-              value={categoryName}
-              onChange={(e) => setCategoryName(e.target.value)}
-            />
-          )}
-          {(collection || createCategory) && (
-            <SelectField
-              label="Outfit role"
-              required
-              value={category ?? ""}
-              onChange={(e) => {
-                setCategory(e.target.value as Garment["category"]);
-                setCategoryError(false);
-              }}
-            >
-              <option value="">Choose an outfit role</option>
-              {categoryOptions.map((c) => (
-                <option value={c.value} key={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </SelectField>
-          )}
-          <TextField
-            label="Subcategory"
-            list="garment-subcategories"
-            value={details.subcategory}
-            onChange={(e) =>
-              setDetails({ ...details, subcategory: e.target.value })
-            }
-            maxLength={100}
-          />
-          <datalist id="garment-subcategories">
-            {(category ? subcategories[category] : []).map((v) => (
-              <option key={v} value={v} />
-            ))}
-          </datalist>
-          <Autocomplete
-            multiple
-            allowCreate
-            label="Materials"
-            hint="Select fibers or add a custom material."
-            options={[...new Set([...commonMaterials, ...details.materials])]}
-            value={details.materials}
-            onChange={(v) => {
-              if (Array.isArray(v)) setDetails({ ...details, materials: v });
-            }}
-          />
-          <Autocomplete
-            multiple
-            allowCreate
-            label="Style tags"
-            options={[
-              ...new Set([
-                ...commonTags,
-                ...garments.flatMap((g) => garmentDetails(g).tags),
-                ...details.tags,
-              ]),
-            ]}
-            value={details.tags}
-            onChange={(v) => {
-              if (Array.isArray(v)) setDetails({ ...details, tags: v });
-            }}
-          />
-          <TextField
-            type="date"
-            name="date_added"
-            label="Date added"
-            required
-            defaultValue={garment?.date_added || localDay()}
-          />
-          <TextField
-            label="Size"
-            name="size_override"
-            maxLength={100}
-            defaultValue={
-              garment?.source_details?.size_override ??
-              garment?.source_details?.size ??
-              draft?.size ??
-              ""
-            }
-          />
-          <TextField
-            label="Condition"
-            name="condition"
-            maxLength={200}
-            defaultValue={
-              garment?.source_details?.condition ?? draft?.condition ?? ""
-            }
-          />
-          <TextField
-            name="color"
-            label="Color"
-            defaultValue={garment?.color ?? draft?.color}
-            maxLength={100}
-          />
-          <TextareaField
-            name="note"
-            label="Fit and style notes"
-            defaultValue={garment?.note ?? draft?.note}
-            rows={3}
-            maxLength={1200}
-            showCount={false}
-          />
-          {garment && <GarmentWearNotes id={garment.id} api={api} />}
-          {destination === "wardrobe" && (
-            <Switch
-              label="Available to wear"
-              checked={available}
-              onChange={setAvailable}
-            />
-          )}
-          {garment?.photo_url && !removePhoto && (
-            <Stack
-              direction="row"
-              align="center"
-              gap={16}
-              className="edit-photo"
-            >
-              <img src={garment.photo_url} alt={garment.name} />
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                onClick={() => setRemovePhoto(true)}
-              >
-                Remove photo
-              </Button>
-            </Stack>
-          )}
-          <TextField
-            type="file"
-            name="photo"
-            accept="image/*"
-            label={
-              garment?.photo_url && !removePhoto
-                ? "New cover photo (optional)"
-                : "Add a photo (optional)"
-            }
-          />
-          <ErrorNote message={task.error} />
-          <ButtonContainer align="end">
-            <Button type="submit" loading={task.pending}>
-              {"Save " + itemLabel}
-            </Button>
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={task.pending}
-              onClick={close}
-            >
-              Cancel
-            </Button>
-          </ButtonContainer>
-        </Stack>
-      </form>
+      {formContent}
     </Dialog>
   );
 }
 export function Wardrobe(
-  props: Actions & { data: Workspace; garmentId?: string },
+  props: Actions & {
+    data: Workspace;
+    garmentId?: string;
+    editGarment?: boolean;
+  },
 ) {
   const { data } = props;
-  const sort = wardrobeOrder(useSearchParams().get("sort"));
+  const search = useSearchParams();
+  const sort = wardrobeOrder(search.get("sort"));
   function changeSort(value: string) {
     const url = new URL(window.location.href);
     if (value === "name-asc") url.searchParams.delete("sort");
     else url.searchParams.set("sort", value);
     window.history.replaceState(null, "", url);
   }
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
-  const [editing, setEditing] = useState<Garment | null | undefined>(undefined);
+  const [query, setQuery] = useState(search.get("q") ?? "");
+  const [category, setCategory] = useState(search.get("category") ?? "");
+  const [adding, setAdding] = useState(false);
   const [newCategory, setNewCategory] = useState(false),
     [categoryName, setCategoryName] = useState("");
   const categoryTask = useAction();
@@ -507,21 +525,43 @@ export function Wardrobe(
     ? data.garments.find((g) => g.id === props.garmentId)
     : null;
   const quick = data.garments.find((g) => g.id === preview);
-  const editForm =
-    editing !== undefined ? (
+  const listParams = new URLSearchParams();
+  if (query) listParams.set("q", query);
+  if (category) listParams.set("category", category);
+  if (sort !== "name-asc") listParams.set("sort", sort);
+  const suffix = listParams.size ? "?" + listParams : "";
+  const editForm = adding ? (
+    <GarmentForm
+      {...props}
+      garment={null}
+      customCategories={data.customCategories}
+      draft={draft}
+      draftPhoto={photo}
+      garments={data.garments}
+      close={() => setAdding(false)}
+    />
+  ) : null;
+  if (props.editGarment && full) {
+    const origin = search.get("from");
+    const backHref =
+      origin === "wardrobe"
+        ? "/wardrobe" + suffix
+        : origin === "today"
+          ? "/"
+          : "/wardrobe/" + full.id;
+    return (
       <GarmentForm
+        key={full.id}
         {...props}
-        garment={editing}
-        customCategories={data.customCategories}
-        draft={draft}
-        draftPhoto={photo}
+        garment={full}
+        live={full}
+        backHref={backHref}
         garments={data.garments}
-        live={
-          editing ? data.garments.find((g) => g.id === editing.id) : undefined
-        }
-        close={() => setEditing(undefined)}
+        customCategories={data.customCategories}
+        close={() => window.location.replace(backHref)}
       />
-    ) : null;
+    );
+  }
   if (props.garmentId)
     return (
       <Stack gap={24}>
@@ -539,7 +579,9 @@ export function Wardrobe(
               />
               <Stack gap={16}>
                 <ButtonContainer>
-                  <Button onClick={() => setEditing(full)}>Edit garment</Button>
+                  <Button as="a" href={"/wardrobe/" + full.id + "/edit"}>
+                    Edit garment
+                  </Button>
                 </ButtonContainer>
                 <GarmentRecord garment={full} large />
                 <ItemActions
@@ -552,11 +594,17 @@ export function Wardrobe(
                     )
                   }
                 />
+                <GarmentCare
+                  key={full.id}
+                  garment={full}
+                  api={props.api}
+                  refresh={props.refresh}
+                  aiEnabled={data.aiEnabled}
+                />
                 <GarmentWearNotes id={full.id} api={props.api} />
                 <FitCheck garment={full} data={data} api={props.api} />
               </Stack>
             </Grid>
-            {editForm}
           </>
         )}
       </Stack>
@@ -587,7 +635,7 @@ export function Wardrobe(
               setDraft(undefined);
               setPhoto(undefined);
               if (data.aiEnabled) setPromptOpen(true);
-              else setEditing(null);
+              else setAdding(true);
             }}
           >
             Add garment
@@ -765,13 +813,13 @@ export function Wardrobe(
           close={() => setPromptOpen(false)}
           manual={() => {
             setPromptOpen(false);
-            setEditing(null);
+            setAdding(true);
           }}
           review={(d, f) => {
             setDraft(d);
             setPhoto(f);
             setPromptOpen(false);
-            setEditing(null);
+            setAdding(true);
           }}
         />
       )}
@@ -797,11 +845,14 @@ export function Wardrobe(
             />
             <Link href={"/wardrobe/" + quick.id}>Open full details</Link>
             <Button
+              as="a"
               variant="secondary"
-              onClick={() => {
-                setPreview(null);
-                setEditing(quick);
-              }}
+              href={
+                "/wardrobe/" +
+                quick.id +
+                "/edit?" +
+                new URLSearchParams([...listParams, ["from", "wardrobe"]])
+              }
             >
               Edit garment
             </Button>

@@ -43,9 +43,15 @@ type Props = {
     | "reports"
     | "settings";
   garmentId?: string;
+  editGarment?: boolean;
   config: { url: string; key: string };
 };
-export function DressingRoom({ section, config, garmentId }: Props) {
+export function DressingRoom({
+  section,
+  config,
+  garmentId,
+  editGarment,
+}: Props) {
   const [client] = useState(() =>
     config.url && config.key ? createClient(config.url, config.key) : null,
   );
@@ -339,9 +345,19 @@ export function DressingRoom({ section, config, garmentId }: Props) {
             ) : section === "fit-check" ? (
               <FitCheck data={data} api={api} />
             ) : section === "wishlist" ? (
-              <Wishlist api={api} refresh={refresh} data={data} />
+              <Wishlist
+                editId={editGarment ? garmentId : undefined}
+                api={api}
+                refresh={refresh}
+                data={data}
+              />
             ) : section === "shopping" ? (
-              <Shopping api={api} refresh={refresh} data={data} />
+              <Shopping
+                editId={editGarment ? garmentId : undefined}
+                api={api}
+                refresh={refresh}
+                data={data}
+              />
             ) : section === "evaluate" ? (
               <ShoppingEvaluator api={api} refresh={refresh} data={data} />
             ) : section === "settings" ? (
@@ -352,6 +368,7 @@ export function DressingRoom({ section, config, garmentId }: Props) {
                 api={api}
                 refresh={refresh}
                 garmentId={garmentId}
+                editGarment={editGarment}
               />
             )}
           </>

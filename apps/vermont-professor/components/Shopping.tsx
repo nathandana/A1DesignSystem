@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { garmentDetails } from "../lib/garment-details";
 import { slotLabels, type Garment, type Workspace } from "../lib/wardrobe";
+import { useSearchParams } from "next/navigation";
 import type { ShoppingMode } from "../lib/shopping";
 import {
   Button,
@@ -25,10 +26,11 @@ import { GarmentForm } from "./Wardrobe";
 import { ItemActions } from "./ItemActions";
 import { ShoppingAssistant } from "./ShoppingAssistant";
 import { WishlistSearch } from "./WishlistSearch";
-type Props = Actions & { data: Workspace };
+type Props = Actions & { data: Workspace; editId?: string };
 type ListPage = { items: Garment[]; plate?: string };
 function Lists({
   list,
+  editId,
   api,
   refresh,
   data,
@@ -37,7 +39,7 @@ function Lists({
     [page, setPage] = useState<ListPage | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [editing, setEditing] = useState<Garment | null | undefined>(),
+    [adding, setAdding] = useState(false),
     [assistant, setAssistant] = useState<ShoppingMode | null>(null),
     [searching, setSearching] = useState<Garment | "general" | null>(null);
   const task = useAction();
@@ -65,6 +67,36 @@ function Lists({
     await Promise.all([refresh(), reload()]);
   };
   const rows = page?.items ?? [];
+  const origin = useSearchParams().get("from");
+  if (editId) {
+    const item = rows.find((g) => g.id === editId),
+      backHref = origin === "today" ? "/" : "/" + list;
+    if (!item)
+      return (
+        <Stack gap={12}>
+          <Link href={backHref}>Back</Link>
+          <Heading as="h1">{page ? "Item unavailable" : "Edit item"}</Heading>
+          <ErrorNote message={error} />
+          {!page && !error && (
+            <Paragraph role="status">Loading item…</Paragraph>
+          )}
+        </Stack>
+      );
+    return (
+      <GarmentForm
+        key={item.id}
+        api={api}
+        refresh={refreshAll}
+        garment={item}
+        live={item}
+        backHref={backHref}
+        destination={list}
+        garments={[...data.garments, ...rows]}
+        customCategories={data.customCategories}
+        close={() => window.location.replace(backHref)}
+      />
+    );
+  }
   return (
     <Stack gap={24}>
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
@@ -87,7 +119,7 @@ function Lists({
           )}
           <Button
             aria-haspopup="dialog"
-            onClick={() => setEditing(null)}
+            onClick={() => setAdding(true)}
             variant={wish || !data.aiEnabled ? "primary" : "secondary"}
           >
             Add item
@@ -245,11 +277,12 @@ function Lists({
                 <Button
                   size="sm"
                   variant="tertiary"
-                  onClick={() => setEditing(g)}
+                  as="a"
+                  href={"/" + list + "/" + g.id + "/edit"}
                 >
                   Edit item
                 </Button>
-                {wish && (
+                {(wish || g.source_details?.upgrade_for) && (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -327,16 +360,15 @@ function Lists({
           }}
         />
       )}
-      {editing !== undefined && (
+      {adding && (
         <GarmentForm
           api={api}
           refresh={refreshAll}
-          garment={editing}
-          live={editing ?? undefined}
+          garment={null}
           destination={list}
           garments={[...data.garments, ...rows]}
           customCategories={data.customCategories}
-          close={() => setEditing(undefined)}
+          close={() => setAdding(false)}
         />
       )}
     </Stack>

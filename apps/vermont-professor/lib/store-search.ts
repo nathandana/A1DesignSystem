@@ -218,6 +218,12 @@ export async function findListings(
       condition: kind,
       ...(sizes.length && { targetSizes: sizes }),
       brand: item.brand,
+      ...(item.source_details?.upgrade_for && {
+        seekingUpgrade: {
+          keep: item.source_details.upgrade_likes || "",
+          improve: item.source_details.upgrade_improve || "",
+        },
+      }),
       preferredBrands: prefs.brands,
       priceUsd: {
         minimum: prefs.minPrice || null,

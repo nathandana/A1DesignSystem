@@ -69,6 +69,7 @@ const shoppingAdvice = {
   },
 };
 const schemas = {
+  care_label: { instructions: str, uncertain: str },
   shopping_chat: shoppingAdvice,
   wardrobe_review: shoppingAdvice,
   garment: {
@@ -151,6 +152,8 @@ const schemas = {
   },
 };
 const directions = {
+  care_label:
+    "Transcribe only the visible washing, bleaching, drying, ironing and professional cleaning instructions on the garment care label. Interpret only unambiguous care symbols. Put unreadable portions in uncertain. If none can be read, leave instructions empty. Do not invent settings or infer instructions from fibers. Use concise plain English.",
   shopping_chat:
     "Help the wearer add purchases to a shopping list in conversation. Use the latest request to revise the previous draft or answer your clarification question. Return the complete current list of requested items, keeping details the wearer has not changed. If the request is too vague to identify a piece, ask a short question and return no items. Reuse a wishlist name when it matches the request. Use a concise descriptive name. Capture stated brand, color, size and target price. Use relevant saved retail sizing and its system if the wearer has not specified a different size. Leave unknown fields empty. Use the note for other requirements. Reply briefly and leave saving to the wearer.",
   wardrobe_review:
@@ -193,24 +196,27 @@ export async function studioAdvice(
   }[] = [
     {
       type: "input_text",
-      text: JSON.stringify({
-        brief,
-        wearer: wearerContext(session.quiz ?? null),
-        profile: session.profile,
-        learned: session.learnedStyle,
-        ...context,
-        wardrobe: wardrobe.map((g, index) => ({
-          id: mode === "plan" || mode === "fit" ? index + 1 : g.id,
-          name: g.name,
-          category: g.category,
-          ...(mode === "wardrobe_review" && { available: g.available }),
-          customCategory: g.source_details?.collection?.name,
-          brand: g.brand,
-          color: g.color,
-          rating: g.rating,
-          ...garmentDetails(g),
-        })),
-      }),
+      text:
+        mode === "care_label"
+          ? brief
+          : JSON.stringify({
+              brief,
+              wearer: wearerContext(session.quiz ?? null),
+              profile: session.profile,
+              learned: session.learnedStyle,
+              ...context,
+              wardrobe: wardrobe.map((g, index) => ({
+                id: mode === "plan" || mode === "fit" ? index + 1 : g.id,
+                name: g.name,
+                category: g.category,
+                ...(mode === "wardrobe_review" && { available: g.available }),
+                customCategory: g.source_details?.collection?.name,
+                brand: g.brand,
+                color: g.color,
+                rating: g.rating,
+                ...garmentDetails(g),
+              })),
+            }),
     },
   ];
   if (photo) {
@@ -221,7 +227,7 @@ export async function studioAdvice(
     input.push({
       type: "input_image",
       image_url: "data:" + type + ";base64," + bytes.toString("base64"),
-      detail: "low",
+      detail: mode === "care_label" ? "high" : "low",
     });
   }
   const properties =

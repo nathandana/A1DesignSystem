@@ -15,8 +15,10 @@ export default async function Page({
   if (
     (view.length > 1 &&
       !(
-        section === "wardrobe" &&
-        view.length === 2 &&
+        ((section === "wardrobe" && view.length === 2) ||
+          (["wardrobe", "shopping", "wishlist"].includes(section) &&
+            view.length === 3 &&
+            view[2] === "edit")) &&
         /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(view[1])
       )) ||
     (section !== undefined &&
@@ -35,6 +37,7 @@ export default async function Page({
     <DressingRoom
       section={section ?? "today"}
       garmentId={view[1]}
+      editGarment={view[2] === "edit"}
       config={publicConfig()}
     />
   );

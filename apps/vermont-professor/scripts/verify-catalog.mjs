@@ -1,3 +1,4 @@
+import { verifyGarmentCare } from "./verify-garment-care.mjs";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { chromium, expect } from "@playwright/test";
@@ -190,19 +191,15 @@ try {
   await page.getByLabel("Email address").fill(me.email);
   await page.locator("input[name=password]").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  let tile = page
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", { name: proposal.name, exact: true }),
-    });
+  let tile = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: proposal.name, exact: true }),
+  });
   await tile.getByRole("button", { name: "Add to shopping list" }).click();
   await tile.getByRole("button", { name: "On shopping list" }).waitFor();
   await page.goto(target.origin + "/shopping");
-  tile = page
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", { name: proposal.name, exact: true }),
-    });
+  tile = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: proposal.name, exact: true }),
+  });
   await tile.getByText("Bought", { exact: true }).click();
   await expect(tile.getByRole("checkbox")).toBeChecked();
   await expect.poll(async () => (await shop()).items[0].bought).toBe(true);
@@ -226,11 +223,9 @@ try {
   await page.goto(target.origin + "/wardrobe/" + owned.id);
   await page.getByRole("button", { name: "Move to wishlist" }).click();
   await page.waitForURL("**/wishlist");
-  tile = page
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", { name: proposal.name, exact: true }),
-    });
+  tile = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: proposal.name, exact: true }),
+  });
   await tile
     .getByRole("button", { name: "Add to wardrobe", exact: true })
     .click();
@@ -252,23 +247,38 @@ try {
   console.log(
     "Verified wishlist to shopping, persistent purchase state, promotion to Wardrobe, return to Wishlist, deletion and retained historical wear. Date, category, tags, photos and identity survived transfers.",
   );
+  const tagId = await verifyGarmentCare({
+    me,
+    other,
+    garment: baseIds[0],
+    day,
+    ok,
+    call,
+    page,
+    target,
+  });
+  await ok(me, "sizing", {
+    unit: "in",
+    sizes: { shirt: "L" },
+    measurements: { chest: 106.68 },
+    notes: "Prefer room through the shoulders.",
+  });
   await page.goto(target.origin + "/shopping");
   await page.getByRole("link", { name: "Evaluate an item" }).click();
   await expect(page).toHaveURL(target.origin + "/shopping/evaluate");
   const evaluator = page.getByRole("main");
-  await evaluator
-    .getByLabel("Item photo")
-    .setInputFiles({
-      name: "knit.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(await image.arrayBuffer()),
-    });
+  await evaluator.getByLabel("Item photo").setInputFiles({
+    name: "knit.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(await image.arrayBuffer()),
+  });
   await evaluator
     .getByLabel("Price, label or fit questions")
     .fill("The item is a blue sweater. The tag says size M, asking price $15.");
   await evaluator.getByRole("button", { name: "Evaluate photo" }).click();
   const metric = (label) =>
-    evaluator.locator("dl > div")
+    evaluator
+      .locator("dl > div")
       .filter({ has: page.getByText(label, { exact: true }) })
       .getByRole("definition");
   await expect(metric("Purchase score")).toHaveText(
@@ -278,6 +288,7 @@ try {
   await expect(metric("Identification confidence")).toHaveText(
     /^(?:100|[1-9]?[0-9])% · .+/,
   );
+  await expect(evaluator.getByText(/Shirt size L/).first()).toBeVisible();
   await evaluator.getByRole("button", { name: "Add to wardrobe" }).click();
   const review = page.getByRole("dialog", { name: "Add garment" });
   await review.getByLabel("Garment name").fill("Evaluator blue sweater");
@@ -310,6 +321,12 @@ try {
     for (const b of ["vp-history-imports", "vp-garments"])
       await clean(b, me.id);
     await restoreWardrobe(db, me.id, dir);
+    const care = await ok(me, "garment-care?id=" + baseIds[0]);
+    assert.equal(care.tags[0].id, tagId);
+    assert.equal(care.stats.sinceWash, 1);
+    assert.equal(care.record.interval_wears, 2);
+    assert.equal((await fetch(care.tags[0].url)).status, 200);
+    assert.equal((await ok(me, "sizing")).sizes.shirt, "L");
     assert.equal((await ok(me, "reports")).reports[0].id, reportId);
     const restored = (await ws()).garments.find((g) => g.id === evaluated.id);
     assert.ok(restored.photo_url);

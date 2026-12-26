@@ -136,7 +136,8 @@ export async function verifyBrowser(origin, account) {
           actionsFit:
             buttons.length > 0 &&
             buttons.every(
-              (button) => Math.abs(button.offsetWidth - details.clientWidth) <= 1,
+              (button) =>
+                Math.abs(button.offsetWidth - details.clientWidth) <= 1,
             ),
           pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
         };
@@ -229,7 +230,11 @@ export async function verifyBrowser(origin, account) {
     await evaluator.getByRole("link", { name: "Back to shopping" }).click();
     await expect(page).toHaveURL(origin + "/shopping");
     const light = await itemCard.evaluate(surfaces);
-    assert.notEqual(light.page, dark.page, "Page follows the system appearance");
+    assert.notEqual(
+      light.page,
+      dark.page,
+      "Page follows the system appearance",
+    );
     assert.notEqual(
       light.card,
       dark.card,
@@ -338,9 +343,7 @@ export async function verifyBrowser(origin, account) {
     await cardigan.click();
     await page.getByRole("link", { name: "Open full details" }).waitFor();
     await verifyMobileGarmentRecord(page.getByRole("dialog"));
-    await page
-      .getByRole("button", { name: "Edit garment", exact: true })
-      .click();
+    await page.getByRole("link", { name: "Edit garment", exact: true }).click();
     assert.equal(await rating.getAttribute("aria-valuetext"), "4.5 stars");
     assert.ok(
       await categories
@@ -365,9 +368,7 @@ export async function verifyBrowser(origin, account) {
     await cardigan.waitFor();
     assert.match(await cardigan.innerText(), /4\/5/);
     await cardigan.click();
-    await page
-      .getByRole("button", { name: "Edit garment", exact: true })
-      .click();
+    await page.getByRole("link", { name: "Edit garment", exact: true }).click();
     await rating.press("Home");
     assert.equal(await rating.getAttribute("aria-valuetext"), "Unrated");
     await page

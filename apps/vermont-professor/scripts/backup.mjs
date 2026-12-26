@@ -14,6 +14,7 @@ function photoPaths(archive) {
         ...(g.source_details?.gallery ?? []).map((p) => p.path),
       ]),
       ...(archive.references ?? []).map((r) => r.photo_path),
+      ...(archive.care_tags ?? []).map((tag) => tag.path),
       ...(archive.attachments ?? []),
       ...(archive.angle_jobs ?? []).map((j) =>
         [j.owner_id, "outfits", j.outfit_id, j.id + ".jpg"].join("/"),

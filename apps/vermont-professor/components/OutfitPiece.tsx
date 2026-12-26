@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import type { Garment, Outfit, Workspace } from "../lib/wardrobe";
 import { ItemActions } from "./ItemActions";
-import { GarmentForm, GarmentRecord } from "./Wardrobe";
+import { GarmentRecord } from "./Wardrobe";
 import {
   Button,
   Dialog,
@@ -27,8 +27,7 @@ export function OutfitPiece({
   data: Workspace;
   close: () => void;
 } & Actions) {
-  const [editing, setEditing] = useState(false),
-    [replacement, setReplacement] = useState("");
+  const [replacement, setReplacement] = useState("");
   const [base] = useState(outfit),
     requestId = useRef(crypto.randomUUID()),
     task = useAction();
@@ -58,21 +57,6 @@ export function OutfitPiece({
       close();
     });
   }
-  if (editing)
-    return (
-      <GarmentForm
-        api={api}
-        refresh={refresh}
-        garment={garment}
-        customCategories={data.customCategories}
-        destination={
-          garment.catalog_state === "wishlist" ? "wishlist" : "wardrobe"
-        }
-        live={data.garments.find((g) => g.id === garment.id)}
-        garments={data.garments}
-        close={close}
-      />
-    );
   return (
     <Dialog
       open
@@ -95,7 +79,17 @@ export function OutfitPiece({
         ) : (
           <Link href={"/wardrobe/" + garment.id}>Open full details</Link>
         )}
-        <Button variant="secondary" onClick={() => setEditing(true)}>
+        <Button
+          as="a"
+          variant="secondary"
+          href={
+            (garment.catalog_state === "wishlist"
+              ? "/wishlist/"
+              : "/wardrobe/") +
+            garment.id +
+            "/edit?from=today"
+          }
+        >
           {garment.catalog_state === "wishlist"
             ? "Edit proposed item"
             : "Edit wardrobe record"}
