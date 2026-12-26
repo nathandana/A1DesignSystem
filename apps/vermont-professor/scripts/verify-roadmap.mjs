@@ -360,6 +360,7 @@ try {
     ).error,
   );
   const signedPage = await browser.newPage({
+    timezoneId: "America/New_York",
     viewport: { width: 1365, height: 860 },
   });
   await signedPage.goto(origin.origin + "/wardrobe/" + g.id);
@@ -443,18 +444,20 @@ try {
     occasion: "School day",
     ids: idsInPlan,
   });
-  await signedPage.goto(origin.origin + "/");
+  await signedPage.goto(origin.origin + "/?tab=today");
   await signedPage
     .getByRole("button", { name: "View Blue cotton tee", exact: true })
     .click();
   await signedPage.getByRole("link", { name: "Edit wardrobe record" }).click();
   await expect(signedPage).toHaveURL(/edit[?]from=today/);
   await signedPage.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(signedPage).toHaveURL(origin.origin + "/");
+  await expect(signedPage).toHaveURL(origin.origin + "/?tab=today");
   await signedPage
     .getByRole("button", { name: "View Blue cotton tee", exact: true })
     .click();
-  await signedPage.getByLabel("Choose a specific replacement").selectOption(alternative);
+  await signedPage
+    .getByLabel("Choose a specific replacement")
+    .selectOption(alternative);
   await signedPage
     .getByRole("button", { name: "Replace this piece", exact: true })
     .click();
