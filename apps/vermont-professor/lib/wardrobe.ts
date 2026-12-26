@@ -204,7 +204,6 @@ export type ChatHistoryLook = {
   kind: "plan" | "idea" | "fit_check";
   pieces: string[];
   note: string;
-  conversation: string;
   imageUrl?: string;
 };
 export type Workspace = {

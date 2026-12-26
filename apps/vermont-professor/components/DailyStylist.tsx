@@ -116,7 +116,17 @@ export function AdjustOutfit({
   refresh,
   close,
   data,
-}: Actions & { outfit: Outfit; close: () => void; data: Workspace }) {
+  revisePlan,
+}: Actions & {
+  outfit: Outfit;
+  close: () => void;
+  data: Workspace;
+  revisePlan?: (change: {
+    prompt: string;
+    swapIds?: string[];
+    ids?: string[];
+  }) => Promise<void>;
+}) {
   const formId = useId();
   const piecesFormId = useId();
   const [mode, setMode] = useState("prompt");
@@ -154,15 +164,18 @@ export function AdjustOutfit({
     base.id !== outfit.id ||
     base.version !== (outfit.adjustment_version ?? null);
   const canSend = Boolean(draft.trim() || swapIds.length) && !stale;
-  const title =
-    data.day === data.today
+  const title = revisePlan
+    ? "Adjust planned outfit"
+    : data.day === data.today
       ? "Adjust today’s outfit"
       : "Adjust tomorrow’s outfit";
 
   function showUpdatedOutfit() {
     close();
     requestAnimationFrame(() =>
-      document.getElementById("outfit-heading")?.focus(),
+      document
+        .getElementById(revisePlan ? "plan-title" : "outfit-heading")
+        ?.focus(),
     );
   }
 
@@ -170,6 +183,11 @@ export function AdjustOutfit({
     event.preventDefault();
     if (!canSend || busy) return;
     void task.run(async () => {
+      if (revisePlan) {
+        await revisePlan({ prompt: draft.trim(), swapIds });
+        showUpdatedOutfit();
+        return;
+      }
       requestId.current ??= crypto.randomUUID();
       try {
         await api(
@@ -217,7 +235,7 @@ export function AdjustOutfit({
               loading={manualTask.pending}
               disabled={!canSavePieces}
             >
-              Save outfit
+              {revisePlan ? "Update plan" : "Save outfit"}
             </Button>
           )}
           <Button variant="secondary" onClick={close} disabled={busy}>
@@ -339,6 +357,9 @@ export function AdjustOutfit({
             task={manualTask}
             formId={piecesFormId}
             onCanSave={setCanSavePieces}
+            saveSelection={
+              revisePlan && ((ids, prompt) => revisePlan({ ids, prompt }))
+            }
           />
         </TabPanel>
       </Tabs>

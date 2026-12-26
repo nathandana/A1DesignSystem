@@ -658,13 +658,19 @@ export async function verifyBrowser(origin, account, zone) {
       await page.getByRole("heading", { name: "Recently worn" }).count(),
       0,
     );
-    await page.getByRole("link", { name: "History", exact: true }).click();
+    await page.goto(new URL("/?tab=history", origin).href);
     await page
       .getByRole("heading", { name: "History", level: 1, exact: true })
       .waitFor();
     await page
       .getByText("Browser-confirmed test wear.", { exact: true })
       .waitFor();
+    await capture("history-desktop");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await capture("history-mobile");
+    await page
+      .getByRole("link", { name: /Browser-confirmed test wear/ })
+      .click();
     const worn = page
       .locator("main ol > li.a1-card")
       .filter({ hasText: "Browser-confirmed test wear." });
@@ -676,9 +682,7 @@ export async function verifyBrowser(origin, account, zone) {
       "Browser test cardigan",
     ])
       assert.ok(await wornPieces.getByText(name, { exact: true }).isVisible());
-    await capture("history-desktop");
-    await page.setViewportSize({ width: 390, height: 844 });
-    await capture("history-mobile");
+    await capture("history-detail-mobile");
     await page.setViewportSize({ width: 320, height: 740 });
     for (const [route, heading] of [
       ["/planner", "Outfit planner"],

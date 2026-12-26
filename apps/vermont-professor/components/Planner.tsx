@@ -1,4 +1,10 @@
 "use client";
+import { useSearchParams } from "next/navigation";
+import { useMobile } from "./useMobile";
+import { AdjustOutfit } from "./DailyStylist";
+import { OutfitAlternates } from "./OutfitAlternates";
+import { OutfitPicker } from "./OutfitPicker";
+import { proposedGarments, type PlanChange } from "../lib/plan-edits";
 import { PlanPreview } from "./PlanPreview";
 import { StylistSplit } from "./StylistSplit";
 import { suggestedRole } from "../lib/garment-role";
@@ -11,6 +17,7 @@ import {
   slotLabels,
   type Slot,
   type Workspace,
+  type Outfit,
 } from "../lib/wardrobe";
 import type { Plan } from "../lib/studio";
 import { GarmentForm } from "./Wardrobe";
@@ -21,6 +28,8 @@ import {
   CheckboxGroup,
   ErrorNote,
   Heading,
+  IconButton,
+  OverflowMenu,
   Grid,
   Swatch,
   MessageEmptyState,
@@ -158,11 +167,16 @@ function eventDate(day: string) {
     year: "numeric",
   }).format(new Date(day + "T12:00:00"));
 }
-export function Planner({ data, api }: { data: Workspace; api: Api }) {
+export function Planner({ data, api, refresh }: Actions & { data: Workspace }) {
+  const mobile = useMobile();
+  const [dialog, setDialog] = useState<"adjust" | "alternates" | null>(null);
+  const [only, setOnly] = useState<string>();
   const [plans, setPlans] = useState<Saved[] | null>(null);
   const [draft, setDraft] = useState<Saved | null>(null);
   // Undefined opens the latest upcoming plan. Null explicitly starts a new one.
-  const [selected, setSelected] = useState<string | null>();
+  const [selected, setSelected] = useState<string | null | undefined>(
+    useSearchParams().get("plan") ?? undefined,
+  );
   const [notice, setNotice] = useState(""),
     [loadError, setLoadError] = useState("");
   const generation = useAction(),
@@ -194,7 +208,10 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
     (selected === undefined
       ? plans?.find((p) => p.day >= localDay())
       : plans?.find((p) => p.id === selected));
-  const editable = plan?.suggestion && plan.day >= localDay() ? plan : null;
+  const editable =
+    plan?.suggestion && (plan.day >= localDay() || draft?.id === plan.id)
+      ? plan
+      : null;
   const history = [...(plans ?? [])].sort((a, b) => b.day.localeCompare(a.day));
   function generate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -206,20 +223,77 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
         method: "POST",
         body: form,
       });
-      setPlans((rows) => [
-        generated,
-        ...(rows ?? []).filter((p) => p.id !== generated.id),
-      ]);
-      setDraft(generated);
-      setSelected(generated.id);
-      setNotice("Saved to plan history.");
+      openSuggestion(generated);
     });
   }
+  function openSuggestion(generated: Saved) {
+    setPlans((rows) => [
+      generated,
+      ...(rows ?? []).filter((p) => p.id !== generated.id),
+    ]);
+    setDraft(generated);
+    setSelected(generated.id);
+    setNotice("Saved to plan history.");
+    requestAnimationFrame(() => document.getElementById("plan-title")?.focus());
+  }
+  const upcoming = plan && (editable || plan.day >= localDay()) ? plan : null;
+  const proposals = upcoming ? proposedGarments(upcoming) : [];
+  const outfit: Outfit | null = upcoming && {
+    id: upcoming.id,
+    day: upcoming.day,
+    occasion: upcoming.occasion,
+    explanation: upcoming.reason,
+    source: "stylist",
+    vp_outfit_pieces: [
+      ...upcoming.ids.map((id) => ({
+        garment_id: id,
+        category: catalog.get(id)?.category ?? ("other" as const),
+      })),
+      ...proposals.map((g) => ({ garment_id: g.id, category: g.category })),
+    ],
+  };
+  async function revise(change: PlanChange) {
+    if (!upcoming) return;
+    const generated = await api<Saved>(
+      "style-studio",
+      jsonPost({
+        action: "revise-plan",
+        id: upcoming.id,
+        day: upcoming.day,
+        wishlistInterest: upcoming.wishlistInterest,
+        change,
+      }),
+    );
+    openSuggestion(generated);
+  }
+  function alternates(id?: string) {
+    setOnly(id);
+    setDialog("alternates");
+  }
+  function reroll() {
+    setNotice("");
+    void management.run(() => revise({ fresh: true }));
+  }
+  function viewHistory() {
+    document.getElementById("plan-history")?.focus();
+  }
+  const busy = management.pending || generation.pending;
+  const adjustLabel = data.aiEnabled ? "Adjust outfit" : "Swap pieces";
   function newPlan() {
     setDraft(null);
     setSelected(null);
     setNotice("");
+    requestAnimationFrame(() => document.getElementById("plan-title")?.focus());
   }
+  const dialogProps =
+    outfit && dialog
+      ? {
+          api,
+          refresh,
+          data: { ...data, day: outfit.day, proposedItems: proposals },
+          close: () => setDialog(null),
+        }
+      : null;
   const editor = (
     <Card>
       <form onSubmit={generate}>
@@ -251,30 +325,62 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
   );
   return (
     <Stack gap={24}>
-      <Stack direction="row" align="center" justify="between" gap={12} wrap>
-        <Heading as="h1" id="plan-title" tabIndex={-1}>
+      <Stack direction="row" align="center" justify="between" gap={8}>
+        <Heading
+          as="h1"
+          id="plan-title"
+          tabIndex={-1}
+          size={{ xs: "lg", sm: "xl", lg: "xxl" }}
+        >
           Outfit planner
         </Heading>
-        {plan && (
-          <Button
-            variant="secondary"
-            onClick={newPlan}
-            disabled={management.pending}
-          >
-            Plan another outfit
-          </Button>
-        )}
+        {plan &&
+          (mobile ? (
+            <IconButton
+              label="Plan another outfit"
+              icon="add"
+              variant="secondary"
+              onClick={newPlan}
+              disabled={busy}
+            />
+          ) : (
+            <Button variant="secondary" onClick={newPlan} disabled={busy}>
+              Plan another outfit
+            </Button>
+          ))}
       </Stack>
       {plan ? (
         <StylistSplit>
           <PlanPreview key={plan.id} plan={plan} api={api} />
           <Stack as="section" aria-label="Planned outfit" gap={16}>
-            <Heading as="h2" size="lg">
-              {plan.occasion}
-            </Heading>
+            <Stack direction="row" justify="between" align="center" gap={8}>
+              <Heading as="h2" size="lg">
+                {plan.occasion}
+              </Heading>
+              {mobile && upcoming && (
+                <OverflowMenu
+                  label="Outfit options"
+                  size="sm"
+                  disabled={busy}
+                  actions={[
+                    { id: "adjust", label: adjustLabel, icon: "tune" },
+                    ...(data.aiEnabled
+                      ? [{ id: "new", label: "New outfit", icon: "add" }]
+                      : []),
+                    { id: "history", label: "Plan history", icon: "history" },
+                  ]}
+                  onAction={({ id }) => {
+                    if (id === "adjust") setDialog("adjust");
+                    else if (id === "new") reroll();
+                    else viewHistory();
+                  }}
+                />
+              )}
+            </Stack>
             {editable ? (
               <TextField
                 label="Planned date"
+                disabled={busy}
                 type="date"
                 min={localDay()}
                 value={editable.day}
@@ -319,6 +425,39 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
                   key={piece.key}
                   role="listitem"
                   className="outfit-piece-card"
+                  actionsLabel={"Actions for " + piece.name}
+                  actions={
+                    upcoming && (
+                      <OverflowMenu
+                        label={"More actions for " + piece.name}
+                        size="sm"
+                        disabled={busy}
+                        actions={[
+                          {
+                            id: "replace",
+                            label: "Replace",
+                            icon: "swap_horiz",
+                          },
+                          {
+                            id: "remove",
+                            label: "Remove",
+                            icon: "remove_circle_outline",
+                          },
+                        ]}
+                        onAction={({ id }) => {
+                          if (id === "replace") alternates(piece.key);
+                          else
+                            void management.run(() =>
+                              revise({
+                                ids: outfit!.vp_outfit_pieces
+                                  .map((p) => p.garment_id)
+                                  .filter((id) => id !== piece.key),
+                              }),
+                            );
+                        }}
+                      />
+                    )
+                  }
                 >
                   <Stack
                     className="outfit-piece-summary"
@@ -349,9 +488,46 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
               ))}
             </Grid>
             <Paragraph>{plan.reason}</Paragraph>
+            {upcoming && (
+              <ButtonContainer>
+                {!mobile && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => setDialog("adjust")}
+                    aria-haspopup="dialog"
+                  >
+                    {adjustLabel}
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => alternates()}
+                >
+                  Alternates
+                </Button>
+                {!mobile && data.aiEnabled && (
+                  <Button variant="secondary" disabled={busy} onClick={reroll}>
+                    New outfit
+                  </Button>
+                )}
+                {!mobile && (
+                  <Button variant="secondary" onClick={viewHistory}>
+                    Plan history
+                  </Button>
+                )}
+              </ButtonContainer>
+            )}
+            {management.pending && (
+              <Paragraph role="status">Updating your plan…</Paragraph>
+            )}
+
             {editable && editable.additions.length > 0 && (
               <CheckboxGroup
                 label="Which additions should be saved to Wishlist?"
+                disabled={busy}
                 hint="Selected additions are saved when you save the plan."
                 options={editable.additions.map((a) => ({
                   value: a,
@@ -449,10 +625,10 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
       <ErrorNote message={generation.error || management.error || loadError} />
       {!!plans?.length && (
         <Stack as="section" gap={12} aria-label="Plan history">
-          <Heading as="h2" size="md">
+          <Heading as="h2" id="plan-history" tabIndex={-1} size="md">
             Plan history
           </Heading>
-          {plans.map((p) => (
+          {history.map((p) => (
             <Card key={p.id}>
               <Stack
                 direction="row"
@@ -506,6 +682,27 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
           ))}
         </Stack>
       )}
+      {outfit && dialogProps && dialog === "alternates" && (
+        <OutfitAlternates
+          {...dialogProps}
+          outfit={outfit}
+          only={only}
+          onApply={(swaps) => revise({ swaps })}
+        />
+      )}
+      {outfit &&
+        dialogProps &&
+        dialog === "adjust" &&
+        (data.aiEnabled ? (
+          <AdjustOutfit {...dialogProps} outfit={outfit} revisePlan={revise} />
+        ) : (
+          <OutfitPicker
+            {...dialogProps}
+            initial={outfit}
+            occasion={outfit.occasion}
+            saveSelection={(ids, prompt) => revise({ ids, prompt })}
+          />
+        ))}
     </Stack>
   );
 }

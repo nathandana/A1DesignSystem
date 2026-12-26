@@ -110,16 +110,12 @@ try {
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page
-    .getByRole("heading", { name: /^Today’s outfit for /, level: 1 })
-    .waitFor();
+  await page.locator("#outfit-heading").waitFor();
   await Promise.all([
     api("daily-outfit", "POST", {}),
     api("daily-outfit", "POST", {}),
   ]);
-  await page
-    .getByRole("button", { name: "Adjust outfit", exact: true })
-    .waitFor({ timeout: 110000 });
+  await page.locator("#outfit-heading time").waitFor({ timeout: 110000 });
   const first = await workspace();
   assert.ok(first.forecast && first.forecast.day === day, "Live forecast");
   assert.equal(first.outfit.forecast.place, fortMill.label);
@@ -316,7 +312,7 @@ try {
   const historical = Array.from({ length: 13 }, (_, i) => ({
     id: crypto.randomUUID(),
     owner_id: owner,
-    day: relativeDay(-1 - Math.floor(i / 2)),
+    day: relativeDay(-1 - i),
     occasion: "History verification",
     explanation: "",
     source: "manual",
@@ -359,14 +355,52 @@ try {
       })),
     ),
   );
-  await page.getByRole("link", { name: "History", exact: true }).click();
+  await page.goto(origin.origin + "/?tab=history");
   await page.getByRole("heading", { name: "History", level: 1 }).waitFor();
-  await expect(page.locator("main ol > li")).toHaveCount(12);
+  await expect(page.locator("main .history-tile")).toHaveCount(12);
   await page.getByRole("button", { name: "Show older outfits" }).click();
-  await expect(page.locator("main ol > li")).toHaveCount(13);
+  await expect(page.locator("main .history-tile")).toHaveCount(13);
   await expect(
     page.getByText("History entry 13", { exact: true }),
   ).toBeVisible();
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page
+      .locator("main .history-tile")
+      .evaluateAll((tiles) => {
+        const first = tiles[0];
+        const media = first
+          .querySelector(".history-thumbnail")
+          .getBoundingClientRect();
+        const copy = first
+          .querySelector(".history-copy")
+          .getBoundingClientRect();
+        return {
+          columns: tiles.filter(
+            (tile) =>
+              Math.abs(
+                tile.getBoundingClientRect().top -
+                  first.getBoundingClientRect().top,
+              ) < 1,
+          ).length,
+          side: media.right <= copy.left,
+          above: media.bottom <= copy.top + 1,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+    assert.equal(layout.columns, width < 600 ? 1 : 4);
+    assert.ok(width < 600 ? layout.side : layout.above);
+    assert.ok(layout.overflow <= 1);
+  }
+  await page.locator("main .history-tile").last().click();
+  await expect(
+    page.getByText("History entry 13", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "What you wore" }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("link", { name: "Wardrobe", exact: true }).click();
   const sort = page.getByLabel("Sort wardrobe");
   const titles = page.getByRole("list", { name: "Garments" }).locator("strong");
@@ -394,9 +428,7 @@ try {
     "Verified all six sort orders, filters, unrated and never-worn pieces and a wear older than the first history page.",
   );
   await page.getByRole("link", { name: "Stylist", exact: true }).click();
-  await page
-    .getByRole("heading", { name: /^Today’s outfit for /, level: 1 })
-    .waitFor();
+  await page.locator("#outfit-heading").waitFor();
   assert.equal(
     await page.getByRole("heading", { name: "Recently worn" }).count(),
     0,
@@ -525,7 +557,8 @@ try {
         .eq("id", garments[0].id)
         .eq("owner_id", owner),
     );
-    await page.getByRole("link", { name: "History", exact: true }).click();
+    await page.goto(origin.origin + "/?tab=history");
+    await page.getByRole("link", { name: /Illustrated history check/ }).click();
     const row = page
       .locator("main ol > li")
       .filter({ hasText: "Illustrated history check" });
@@ -545,7 +578,9 @@ try {
         })
         .waitFor();
     if (process.argv.includes("--history-image")) {
+      await page.getByRole("link", { name: "Back to History" }).click();
       await page.getByRole("button", { name: "Show older outfits" }).click();
+      await page.getByRole("link", { name: /History entry 13/ }).click();
       const old = page
         .locator("main ol > li")
         .filter({ hasText: "History entry 13" });
@@ -639,7 +674,8 @@ try {
     await page.getByLabel("How did it feel?").fill("Complete layered outfit");
     await page.getByRole("button", { name: "Confirm wear" }).click();
     await page.getByText("Logged as worn", { exact: true }).waitFor();
-    await page.getByRole("link", { name: "History", exact: true }).click();
+    await page.goto(origin.origin + "/?tab=history");
+    await page.getByRole("link", { name: /Complete layered outfit/ }).click();
     const worn = page
       .locator("main ol > li")
       .filter({ hasText: "Complete layered outfit" });

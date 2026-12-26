@@ -178,6 +178,7 @@ try {
   );
   await dialog.getByRole("button", { name: "Save verification" }).click();
   await dialog.waitFor({ state: "hidden" });
+  await page.getByRole("link", { name: /My feet felt comfortable/ }).click();
   await page.getByText(feeling, { exact: true }).waitFor();
   const row = page.locator("main ol > li").first();
   const actualItems = row.getByRole("list", { name: /Items worn on/ });
@@ -306,7 +307,8 @@ try {
     archive.outfits.find((o) => o.id === outfit).wear_review.version,
     payload.request,
   );
-  await page.getByRole("link", { name: "History", exact: true }).click();
+  await page.goto(origin.origin + "/?tab=history");
+  await page.locator("main .history-tile").first().click();
   await page.getByRole("button", { name: "Edit verification" }).click();
   await dialog.getByText("Didn’t wear it", { exact: true }).click();
   await dialog.getByLabel("Why did you skip it?").fill("Plans changed.");

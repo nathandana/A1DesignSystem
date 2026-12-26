@@ -4,11 +4,22 @@ import { DressingRoom } from "../../components/DressingRoom";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ view?: string[] }>;
+  searchParams: Promise<{ review?: string }>;
 }) {
   const { view = [] } = await params;
   const [section] = view;
+  if (view.length === 1 && section === "history") {
+    const { review } = await searchParams;
+    redirect(
+      "/?tab=history" +
+        (typeof review === "string"
+          ? "&review=" + encodeURIComponent(review)
+          : ""),
+    );
+  }
   if (view.length === 1 && section === "shopping")
     redirect("/wishlist?tab=shopping");
   if (view.length === 1 && section === "planner") redirect("/?tab=future");
@@ -17,6 +28,11 @@ export default async function Page({
     redirect("/settings/reference-photos");
   if (
     (view.length > 1 &&
+      !(
+        section === "history" &&
+        view.length === 2 &&
+        /^\d{4}-\d{2}-\d{2}$/.test(view[1])
+      ) &&
       !(
         ((section === "wardrobe" && view.length === 2) ||
           (["wardrobe", "shopping", "wishlist"].includes(section) &&
@@ -37,7 +53,8 @@ export default async function Page({
   return (
     <DressingRoom
       section={section ?? "stylist"}
-      garmentId={view[1]}
+      historyDay={section === "history" ? view[1] : undefined}
+      garmentId={section === "history" ? undefined : view[1]}
       editGarment={view[2] === "edit"}
     />
   );

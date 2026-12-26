@@ -68,6 +68,7 @@ import {
   retailSizeOptions,
   standardSize,
 } from "../lib/retail-sizes";
+import { garmentConditions } from "../lib/garment-condition";
 import { emptySizing, type Sizing } from "../lib/sizing";
 const affinityLabels: Record<number, string> = {
   1: "Disposable",
@@ -115,6 +116,10 @@ export function GarmentForm({
 }) {
   const formId = useId();
   const [garment] = useState(initialGarment);
+  const condition =
+    garment?.source_details?.condition ?? draft?.condition ?? "";
+  const legacy =
+    condition && !garmentConditions.some((value) => value === condition);
   const initialDetails = garment
     ? garmentDetails(garment)
     : {
@@ -424,14 +429,21 @@ export function GarmentForm({
           onChange={setSize}
           maxLength={100}
         />
-        <TextField
+        <SelectField
           label="Condition"
           name="condition"
-          maxLength={200}
-          defaultValue={
-            garment?.source_details?.condition ?? draft?.condition ?? ""
-          }
-        />
+          defaultValue={condition}
+        >
+          <option value="">Not specified</option>
+          {garmentConditions.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+          {legacy && (
+            <option value={condition}>Previously saved · {condition}</option>
+          )}
+        </SelectField>
         <TextField
           name="color"
           label="Color"

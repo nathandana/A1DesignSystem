@@ -181,6 +181,192 @@ try {
     exact: true,
   });
   const dialog = page.getByRole("dialog", { name: "Adjust today’s outfit" });
+  if (stage === "wishlist-image") {
+    const item = await api("catalog-items", "POST", {
+      action: "propose",
+      name: "Indigo corduroy field jacket",
+      category: "outerwear",
+    });
+    const list = async () =>
+      (await api("catalog-items?list=wishlist")).items.find(
+        (g) => g.id === item.id,
+      );
+    const jobs = async () =>
+      checked(
+        await admin
+          .from("vp_image_jobs")
+          .select("status,message")
+          .eq("owner_id", owner)
+          .eq("garment_id", item.id),
+      );
+    await expect
+      .poll(async () => (await jobs()).length, { timeout: 10000 })
+      .toBe(1);
+    await page.goto(origin.origin + "/wishlist");
+    const tile = page
+      .locator(".wishlist-card")
+      .filter({ hasText: "Indigo corduroy" });
+    await expect(tile).toBeVisible({ timeout: 20000 });
+    await expect
+      .poll(
+        async () => {
+          const g = await list();
+          if (g.generated_path) objects.add(g.generated_path);
+          return g.generated_url ? "ready" : (await jobs())[0]?.status;
+        },
+        { timeout: 210000, intervals: [3000, 5000] },
+      )
+      .toBe("ready");
+    await expect(tile.locator("img").first()).toBeVisible({ timeout: 20000 });
+    await tile
+      .locator("img")
+      .first()
+      .evaluate((img) => img.decode());
+    await api("catalog-items", "POST", {
+      action: "propose",
+      name: "Indigo corduroy field jacket",
+      category: "outerwear",
+    });
+    await page.reload();
+    await expect(tile.locator("img").first()).toBeVisible();
+    assert.equal((await jobs()).length, 1);
+    console.log(
+      "Verified a new Wishlist suggestion receives one illustration and displays it without a reload, including after a repeat request.",
+    );
+  }
+  if (stage === "discovery") {
+    const records = Array.from({ length: 5 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      owner_id: owner,
+      day: new Date(Date.parse(day + "T12:00:00Z") - 86400000 * (i + 1))
+        .toISOString()
+        .slice(0, 10),
+      occasion: "Conference " + (i + 1),
+      explanation: "",
+      source: "manual",
+    }));
+    checked(await admin.from("vp_outfits").insert(records));
+    checked(
+      await admin.from("vp_wears").insert(
+        records.map((o, i) => ({
+          outfit_id: o.id,
+          owner_id: owner,
+          day: o.day,
+          feedback: "Seminar number " + (i + 1),
+          pieces: garments
+            .slice(0, 3)
+            .map(({ id, name, category }) => ({ id, name, category })),
+        })),
+      ),
+    );
+    await page.goto(origin.origin);
+    const group = page.getByRole("radiogroup", { name: "Stylist view" });
+    const tab = (name) => group.getByRole("radio", { name, exact: true });
+    await expect(tab("Today")).toHaveAttribute("aria-checked", "true");
+    await expect(group.getByRole("radio").first()).toHaveAccessibleName(
+      "History",
+    );
+    await tab("History").click();
+    const tiles = page.locator("main .history-tile");
+    await expect(tiles).toHaveCount(5, { timeout: 20000 });
+    const trigger = page.getByRole("button", {
+      name: "Search Professor",
+      exact: true,
+    });
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(trigger).toBeVisible();
+      await expect(group).toHaveClass(
+        new RegExp(width === 1440 ? "--lg" : "--sm"),
+      );
+      const layout = await tiles.evaluateAll((list) => {
+        const first = list[0],
+          media = first
+            .querySelector(".history-thumbnail")
+            .getBoundingClientRect(),
+          copy = first.querySelector(".history-copy").getBoundingClientRect();
+        const tabs = [
+          ...document.querySelectorAll(
+            '[aria-label="Stylist view"] [role="radio"]',
+          ),
+        ];
+        return {
+          columns: list.filter((tile) => tile.offsetTop === first.offsetTop)
+            .length,
+          side: media.right <= copy.left,
+          above: media.bottom <= copy.top + 1,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          buttons: tabs.map((tab) => [
+            tab.getAttribute("aria-label") || tab.textContent,
+            Math.round(tab.getBoundingClientRect().right),
+          ]),
+        };
+      });
+
+      assert.equal(layout.columns, width === 1440 ? 4 : 1);
+      assert.ok(width === 1440 ? layout.above : layout.side);
+      assert.ok(layout.overflow <= 1);
+    }
+    await trigger.click();
+    const input = page.getByLabel("Search the app", { exact: true });
+    await expect(input).toBeFocused();
+    await input.fill("Oxford shirt");
+    const results = page.getByRole("dialog", { name: "Search Professor" });
+    await expect(
+      results.getByRole("link", { name: /Wardrobe.*Oxford shirt/ }),
+    ).toBeVisible();
+    await expect(results.getByRole("alert")).toHaveCount(0);
+    await input.fill("seminar number 4");
+    await results.getByRole("link", { name: /Seminar number 4/ }).click();
+    await expect(page).toHaveURL(origin.origin + "/history/" + records[3].day);
+    await expect(
+      page.getByRole("list", { name: /Items worn on/ }),
+    ).toBeVisible();
+    await expect(page.locator('a[href*="chatgpt.com"]')).toHaveCount(0);
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Verify outfit", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Back to History" }).click();
+    await expect(tab("History")).toHaveAttribute("aria-checked", "true");
+    await page
+      .getByRole("button", { name: "Search Professor", exact: true })
+      .waitFor();
+    await page.keyboard.press("ControlOrMeta+k");
+    await input.fill("weather location");
+    await expect(
+      results.getByRole("link", { name: /Weather location/ }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.goto(origin.origin + "/wardrobe/" + garments[0].id + "/edit");
+    const condition = page.getByLabel("Condition", { exact: true });
+    assert.equal(await condition.evaluate((el) => el.tagName), "SELECT");
+    await condition.selectOption({ label: "Excellent" });
+    await page
+      .getByRole("button", { name: "Save garment", exact: true })
+      .click();
+    await expect(page).not.toHaveURL(
+      origin.origin + "/wardrobe/" + garments[0].id + "/edit",
+    );
+    await page.goto(origin.origin + "/wardrobe/" + garments[0].id);
+    await page.reload();
+    await expect(
+      page.getByText("Excellent", { exact: true }).first(),
+    ).toBeVisible();
+    const afternoon = await browser.newContext({
+      timezoneId: timeZoneAtHour(15),
+      storageState: await context.storageState(),
+    });
+    const later = await afternoon.newPage();
+    await later.goto(origin.origin);
+    await expect(
+      later.getByRole("radio", { name: "Tomorrow" }),
+    ).toHaveAttribute("aria-checked", "true");
+    await afternoon.close();
+    console.log(
+      "Verified mobile and desktop History, four columns, deep links, app search, condition persistence and both automatic Stylist defaults.",
+    );
+  }
   if (stage === "brand") {
     const target = garments[0];
     checked(
@@ -231,6 +417,175 @@ try {
     console.log(
       "Verified brand editing one keystroke at a time, filtered existing brands, custom text on blur, and the saved value after reopening.",
     );
+  }
+  if (stage === "history-search") {
+    const store = admin.storage.from("vp-history-imports");
+    const file = owner + "/outfits.json";
+    checked(
+      await store.upload(
+        file,
+        JSON.stringify([
+          {
+            title: "Black tie preview",
+            day,
+            conversation: crypto.randomUUID(),
+            kind: "plan",
+            pieces: ["Wool tuxedo", "Silk tie"],
+            note: "Wedding dinner by the lake.",
+          },
+        ]),
+        { contentType: "application/json" },
+      ),
+    );
+    try {
+      await page.goto(origin.origin + "/wardrobe");
+      await page
+        .getByRole("button", { name: "Search Professor", exact: true })
+        .waitFor();
+      await page
+        .getByRole("button", { name: "Search Professor", exact: true })
+        .waitFor();
+      await page.keyboard.press("ControlOrMeta+k");
+      const dialog = page.getByRole("dialog", { name: "Search Professor" });
+      const input = dialog.getByLabel("Search the app");
+      await expect(input).toBeFocused();
+      await input.fill("wedding dinner");
+      await expect(
+        dialog.getByRole("status").filter({ hasText: "1 result" }),
+      ).toBeVisible({ timeout: 30000 });
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
+      await input.press("Enter");
+      await expect(
+        page.getByRole("heading", { name: "Black tie preview" }),
+      ).toBeVisible({ timeout: 20000 });
+      await expect(page.getByText("Silk tie", { exact: true })).toBeVisible();
+      await expect(page.locator('a[href*="chatgpt.com"]')).toHaveCount(0);
+      console.log(
+        "Verified keyboard focus, cross-page outfit search and imported details without conversation links.",
+      );
+    } finally {
+      checked(await store.remove([file]));
+    }
+  }
+  if (stage === "plan-edits") {
+    const date = new Date(day + "T12:00:00Z");
+    date.setUTCDate(date.getUTCDate() + 9);
+    const original = {
+      id: crypto.randomUUID(),
+      day: date.toISOString().slice(0, 10),
+      occasion: "Garden party",
+      ids: [garments[0].id, garments[3].id, garments[4].id],
+      additions: ["Linen scarf"],
+      additionCategories: { "Linen scarf": "accessory" },
+      reason: "Light layers.",
+      createdAt: new Date().toISOString(),
+    };
+    const store = admin.storage.from("vp-history-imports");
+    const records = [owner + "/plans/" + original.id + ".json"];
+    checked(
+      await store.upload(records[0], JSON.stringify(original), {
+        contentType: "application/json",
+      }),
+    );
+    try {
+      await page.route("**/api/plan-previews*", async (route) =>
+        route.fulfill({
+          json: {
+            url:
+              "data:image/png;base64," +
+              Buffer.from(await (await sample("front")).arrayBuffer()).toString(
+                "base64",
+              ),
+          },
+        }),
+      );
+      page.on("response", async (response) => {
+        if (
+          response.url().endsWith("/api/style-studio") &&
+          response.request().method() === "POST"
+        ) {
+          const row = await response.json();
+          if (row.suggestion)
+            records.push(owner + "/plan-ideas/" + row.id + ".json");
+          if (!response.ok()) console.log(response.status(), row.error);
+        }
+      });
+      await page.getByRole("radio", { name: "Future" }).click();
+      const pieces = page.getByRole("list", { name: "Planned outfit pieces" });
+      const history = page.getByRole("region", { name: "Plan history" });
+      const another = page.getByRole("button", { name: "Plan another outfit" });
+      await expect(pieces.getByRole("listitem")).toHaveCount(4);
+      await expect(another).toHaveText("Plan another outfit");
+      await adjust.click();
+      const edit = page.getByRole("dialog", { name: "Adjust planned outfit" });
+      await edit.getByRole("tab", { name: "Choose pieces" }).click();
+      await expect(
+        edit.getByRole("button", { name: "Update plan" }),
+      ).toBeVisible();
+      await edit.getByRole("button", { name: "Cancel" }).click();
+      await page
+        .getByRole("button", { name: "Alternates", exact: true })
+        .click();
+      const compare = page.getByRole("dialog", { name: "Alternate items" });
+      await compare.getByRole("radio", { name: /Canvas shoes/ }).press("Space");
+      await compare.getByRole("button", { name: "Apply changes" }).click();
+      await expect(pieces.getByText(garments[10].name)).toBeVisible({
+        timeout: 20000,
+      });
+      await expect(page.getByLabel("Planned date")).toHaveValue(original.day);
+      await expect(
+        history.getByRole("heading", { name: original.occasion }),
+      ).toHaveCount(2);
+      await page.setViewportSize({ width: 320, height: 800 });
+      const title = page.getByRole("heading", { name: "Outfit planner" });
+      await expect(another.locator(".a1-icon")).toBeVisible();
+      const t = await title.boundingBox(),
+        a = await another.boundingBox();
+      assert.ok(
+        a.x >= t.x + t.width && a.y < t.y + t.height && t.y < a.y + a.height,
+      );
+      await page
+        .getByRole("button", { name: "Outfit options", exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "New outfit", exact: true }),
+      ).toBeVisible();
+      await adjust.click();
+      await edit.getByRole("button", { name: "Cancel" }).click();
+      const label = "More actions for Linen scarf";
+      await pieces.getByRole("button", { name: label }).click();
+      await page
+        .getByRole("dialog", { name: label })
+        .getByRole("button", { name: "Remove", exact: true })
+        .click();
+      await expect(pieces.getByRole("listitem")).toHaveCount(3, {
+        timeout: 20000,
+      });
+      await page.reload();
+      await expect(pieces.getByRole("listitem"))
+        .toHaveCount(3, { timeout: 25000 })
+        .catch(async (e) => {
+          console.log(
+            page.url(),
+            (await page.locator("main").innerText()).slice(0, 580),
+          );
+          throw e;
+        });
+      await history
+        .getByRole("button", { name: /View plan/ })
+        .last()
+        .click();
+      await expect(pieces.getByText(garments[4].name)).toBeVisible();
+      await expect(pieces.getByText("Linen scarf")).toBeVisible();
+      await another.click();
+      await expect(page.getByLabel("What are you planning?")).toBeVisible();
+      assert.equal((await ws()).outfit.id, base);
+      console.log(
+        "Verified Future desktop and phone controls, replacements, removal, plan history and daily outfit isolation.",
+      );
+    } finally {
+      checked(await store.remove(records));
+    }
   }
   if (stage === "studio") {
     async function checkSplit() {
@@ -704,12 +1059,10 @@ try {
     });
     let tabs = page.getByRole("radiogroup", { name: "Stylist view" });
     const tab = (name) => tabs.getByRole("radio", { name, exact: true });
-    await expect(tabs.getByRole("radio")).toHaveText([
-      "Today",
-      "Tomorrow",
-      "Future",
-      "Fit check",
-    ]);
+    await expect(tabs.getByRole("radio").first()).toHaveAccessibleName(
+      "History",
+    );
+    await expect(tabs.getByRole("radio")).toHaveCount(5);
     await page.evaluate(() => document.fonts.ready);
     for (const width of [320, 390, 820, 1365]) {
       await page.setViewportSize({ width, height: 900 });
@@ -720,7 +1073,6 @@ try {
         "Stylist",
         "Wardrobe",
         "Wishlist",
-        "History",
       ].entries()) {
         await expect(nav.getByRole("link").nth(index)).toHaveAccessibleName(
           name,
@@ -747,7 +1099,13 @@ try {
           "Full-width daily preview at " + width,
         );
       }
-      for (const label of ["Tomorrow", "Future", "Fit check", "Today"]) {
+      for (const label of [
+        "History",
+        "Tomorrow",
+        "Future",
+        "Fit check",
+        "Today",
+      ]) {
         await tab(label).click();
         await expect(tab(label)).toHaveAttribute("aria-checked", "true");
         if (label === "Today" || label === "Tomorrow")
@@ -865,7 +1223,7 @@ try {
       );
     }
     console.log(
-      "Verified the four responsive Stylist segments, both local noon defaults, manual day selection, legacy links, browser history and matching Wardrobe card heights.",
+      "Verified the five responsive Stylist segments, both local noon defaults, manual day selection, legacy links, browser history and matching Wardrobe card heights.",
     );
   }
   if (stage === "loading") {
@@ -1642,7 +2000,7 @@ try {
     await expect(
       page.getByRole("dialog", { name: "Verify an outfit" }),
     ).toBeVisible();
-    await expect(page).toHaveURL(new RegExp("/history[?]review=" + base));
+    await expect(page).toHaveURL(new RegExp("tab=history&review=" + base));
     const original = (await ws()).outfit;
     await api("outfits", "POST", {
       action: "adjust",

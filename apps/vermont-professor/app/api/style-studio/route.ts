@@ -1,3 +1,8 @@
+import {
+  editPieces,
+  proposedGarments,
+  type PlanChange,
+} from "../../../lib/plan-edits";
 import { readSizing } from "../../../lib/sizing-record";
 import { fitContext } from "../../../lib/sizing";
 import { applyShoppingRequest } from "../../../lib/store-changes";
@@ -87,6 +92,17 @@ export function GET(request: Request) {
     );
   });
 }
+async function rememberIdea(owner: string, plan: Plan) {
+  const idea = {
+    ...plan,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+  };
+  // Retain the suggestion before the tab can close. Only an explicit save creates wishlist items.
+  await addRecord(owner, "plan-ideas", idea.id, idea);
+  return { ...idea, suggestion: true };
+}
+
 export function POST(request: Request) {
   return endpoint(request, async (session) => {
     const { owner, db } = session;
@@ -173,21 +189,14 @@ export function POST(request: Request) {
           catalog,
           today,
         );
-        const idea = {
-          ...plan,
-          id: crypto.randomUUID(),
-          createdAt: new Date().toISOString(),
-        };
-        // Retain the suggestion before the tab can close. Only an explicit save creates wishlist items.
-        await addRecord(owner, "plan-ideas", idea.id, idea);
-        return { ...idea, suggestion: true };
+        return rememberIdea(owner, plan);
       }
       if (mode === "fit" || mode === "evaluate") return row;
       return applyShoppingRequest(currentBuying!, row);
     }
     const body = await request.json();
     if (body.action === "shopping_chat" || body.action === "wardrobe_review") {
-      await importWishlist(session);
+      await importWishlist(session, request);
       const [catalog, preferences, sizing] = await Promise.all([
         getGarments(session, "stylist"),
         readBuying(owner),
@@ -282,6 +291,63 @@ export function POST(request: Request) {
       );
       return { id };
     }
+    if (body.action === "revise-plan") {
+      const original =
+        (await privateRecord<Plan>(owner, "plans/" + id + ".json")) ??
+        (await privateRecord<Plan>(owner, "plan-ideas/" + id + ".json"));
+      if (!original)
+        throw new AppError(404, "This outfit plan is unavailable.");
+      const today = wearerDay(requestTimeZone(request, session));
+      const catalog = (await getGarments(session)) as Garment[];
+      const base = planFields(
+        { ...original, day: body.day, wishlistInterest: body.wishlistInterest },
+        catalog,
+        today,
+      );
+      const change: PlanChange = body.change ?? {};
+      const prompt = field(change.prompt ?? "", "the adjustment", 600);
+      let advice: Plan | undefined;
+      if (change.fresh || prompt || change.swapIds?.length) {
+        const pieces = [
+          ...catalog.filter((g) => base.ids.includes(g.id)),
+          ...proposedGarments(base),
+        ];
+        const names = (ids: string[]) =>
+          pieces.filter((g) => ids.includes(g.id)).map((g) => g.name);
+        const selected = change.ids
+          ? [...catalog, ...proposedGarments(base)]
+              .filter((g) => change.ids!.includes(g.id))
+              .map((g) => g.name)
+          : [];
+        const request = change.fresh
+          ? "Create a different outfit for this same occasion and date."
+          : "Revise the current outfit. Change only what was requested. Keep selected pieces and replace each targeted item in its own category. " +
+            prompt;
+        advice = await studioAdvice(session, "plan", request, catalog, {
+          today,
+          chosenDate: base.day,
+          occasion: base.occasion,
+          forecast: await getForecast(session.forecastLocation, base.day),
+          currentOutfit: pieces.map(({ name, category, color }) => ({
+            name,
+            category,
+            color,
+          })),
+          keep: selected,
+          replace: names(change.swapIds ?? []),
+        });
+      }
+      const edited = editPieces(base, catalog, change, advice);
+      const omitted = new Set(
+        base.ids.filter((id) => !edited.ids.includes(id)),
+      );
+      const revised = planFields(
+        edited,
+        catalog.filter((g) => !omitted.has(g.id)),
+        today,
+      );
+      return rememberIdea(owner, revised);
+    }
     if (body.action === "save-plan") {
       const catalog = (await getGarments(session)) as Garment[];
       const today = wearerDay(requestTimeZone(request, session));
@@ -298,6 +364,7 @@ export function POST(request: Request) {
       await addRecord(owner, "plans", id, saved);
       for (const name of plan.wishlistInterest ?? [])
         await saveWishlistSuggestion(
+          request,
           session,
           name,
           plan.additionCategories?.[name] ?? suggestedRole(name),

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SiteSearch } from "./SiteSearch";
 import { useMobile } from "./useMobile";
 import {
   BottomDrawer,
@@ -9,6 +10,8 @@ import {
   MenuItem,
   MenuSection,
   TopHeader,
+  Stack,
+  type Api,
 } from "./ui";
 
 export const accountUrl = "https://a1design.app/account";
@@ -23,7 +26,6 @@ const primaryLinks = [
   stylistLink,
   { id: "wardrobe", label: "Wardrobe", href: "/wardrobe", icon: "checkroom" },
   { id: "wishlist", label: "Wishlist", href: "/wishlist", icon: "favorite" },
-  { id: "history", label: "History", href: "/history", icon: "history" },
 ];
 const accountLinks = [
   { id: "settings", label: "Settings", href: "/settings" },
@@ -31,6 +33,8 @@ const accountLinks = [
 ];
 
 type Props = {
+  api: Api;
+  workspace?: import("../lib/wardrobe").Workspace;
   section: string;
   signedIn: boolean;
   hasWorkspace: boolean;
@@ -163,17 +167,24 @@ export function AppNavigation(props: Props) {
             : []
         }
         endContent={
-          mobile ? null : signedIn ? (
-            <IconButton
-              size="sm"
-              variant="secondary"
-              icon="edit"
-              label="Report"
-              title="Report a bug or request a feature"
-              aria-haspopup="dialog"
-              onClick={openReport}
-            />
-          ) : (
+          signedIn ? (
+            <Stack direction="row" align="center" gap={8}>
+              {props.workspace && (
+                <SiteSearch api={props.api} data={props.workspace} />
+              )}
+              {!mobile && (
+                <IconButton
+                  size="sm"
+                  variant="secondary"
+                  icon="edit"
+                  label="Report"
+                  title="Report a bug or request a feature"
+                  aria-haspopup="dialog"
+                  onClick={openReport}
+                />
+              )}
+            </Stack>
+          ) : mobile ? null : (
             <Link size="sm" href={accountUrl}>
               A1 account
             </Link>

@@ -1,3 +1,4 @@
+import { startWishlistPreviews } from "../../../lib/new-garment-preview";
 import {
   check,
   endpoint,
@@ -291,6 +292,11 @@ export function POST(request: Request) {
           "stale_outfit",
         );
       await startPreviewAfterSave(request, session, result.data);
+      await startWishlistPreviews(
+        request,
+        session.owner,
+        revised.proposals.map((p) => p.id),
+      );
       return { id: result.data, explanation: revised.explanation };
     }
     const generated = body.action === "suggest";
@@ -343,6 +349,11 @@ export function POST(request: Request) {
           });
     check(error);
     await startPreviewAfterSave(request, session, data);
+    await startWishlistPreviews(
+      request,
+      session.owner,
+      outfit.proposals.map((p) => p.id),
+    );
     return { id: data };
   });
 }

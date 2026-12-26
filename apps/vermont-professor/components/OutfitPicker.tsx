@@ -23,6 +23,7 @@ import {
 type Props = Actions & {
   data: Workspace;
   initial: Outfit | null;
+  saveSelection?: (ids: string[], instructions: string) => Promise<void>;
   occasion: string;
   close: () => void;
 };
@@ -36,6 +37,7 @@ export function OutfitPiecesForm({
   task,
   formId,
   onCanSave,
+  saveSelection,
 }: Props & {
   task: ReturnType<typeof useAction>;
   formId: string;
@@ -78,6 +80,11 @@ export function OutfitPiecesForm({
               base.vp_outfit_pieces[i].category,
         )
       ) {
+        close();
+        return;
+      }
+      if (saveSelection) {
+        await saveSelection(selected, instructions.trim());
         close();
         return;
       }
@@ -238,7 +245,7 @@ export function OutfitPicker(props: Props) {
             loading={task.pending}
             disabled={!canSave}
           >
-            Save outfit
+            {props.saveSelection ? "Update plan" : "Save outfit"}
           </Button>
           <Button
             variant="secondary"

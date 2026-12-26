@@ -4,13 +4,13 @@ const fields =
   "id,kind,title,details,page,status,resolution,created_at,updated_at";
 export function GET(request: Request) {
   return endpoint(request, async ({ db, owner }) => {
-    const offset = Number(new URL(request.url).searchParams.get("offset") || 0);
+    const params = new URL(request.url).searchParams;
+    const offset = Number(params.get("offset") || 0);
     if (!Number.isSafeInteger(offset) || offset < 0)
       throw new AppError(400, "Choose a valid report page.");
-    const result = await db
-      .from("vp_reports")
-      .select(fields)
-      .eq("owner_id", owner)
+    const query = db.from("vp_reports").select(fields).eq("owner_id", owner);
+    if (params.has("id")) query.eq("id", uuidField(params.get("id")));
+    const result = await query
       .order("created_at", { ascending: false })
       .order("id")
       .range(offset, offset + 25);
@@ -33,16 +33,14 @@ export function POST(request: Request) {
       body.page.length <= 128
         ? body.page
         : "/";
-    const result = await db
-      .from("vp_reports")
-      .insert({
-        id,
-        owner_id: owner,
-        kind: body.kind,
-        title,
-        details,
-        page: path,
-      });
+    const result = await db.from("vp_reports").insert({
+      id,
+      owner_id: owner,
+      kind: body.kind,
+      title,
+      details,
+      page: path,
+    });
     if (result.error?.code === "23505") {
       const prior = await db
         .from("vp_reports")

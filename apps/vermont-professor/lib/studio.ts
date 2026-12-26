@@ -1,3 +1,4 @@
+import { garmentConditions } from "./garment-condition.ts";
 import { audienceGuidance, wearerContext } from "./style-quiz.ts";
 import { readFitAdvice } from "./fit-advice.ts";
 import {
@@ -100,7 +101,7 @@ const schemas = {
     tags: strings,
     subcategory: str,
     size: str,
-    condition: str,
+    condition: { type: "string", enum: ["", ...garmentConditions] },
     fit: str,
     purchaseScore: { type: "integer", minimum: 0, maximum: 10 },
     shouldBuy: { type: "boolean" },
@@ -179,7 +180,7 @@ const directions = {
   garment:
     "Draft a garment record for review from the description and optional photo. Choose one provided category, including dresses, skirts, childrenswear and accessories when applicable. Only enter brands, materials or size details that the wearer states or a visible label supports. Use empty strings and arrays for unknowns.",
   evaluate: [
-    "Evaluate the photographed garment for a potential purchase. Choose a supplied category and use a broad name if the view is ambiguous. Only report brand and size when stated by the wearer or supported by a legible label. Leave unknowns empty. Describe visible condition and measurements to check for fit.",
+    "Evaluate the photographed garment for a potential purchase. Choose a supplied category and use a broad name if the view is ambiguous. Only report brand and size when stated by the wearer or supported by a legible label. Leave unknowns empty. Choose the closest supported condition grade. Leave it empty when unclear. Put visible wear, defects and measurements to check in the notes.",
     "Estimate identificationConfidence from 0 (no identifying evidence) to 100 (the identity is clear) for the garment name you give. In identificationEvidence, briefly describe which visible features, label or wearer-supplied details support that identification and what is unclear.",
     "Independently give a purchaseScore from 0 (poor purchase) to 10 (excellent purchase) using wardrobe compatibility, buying preferences, fit, condition and price when supplied. Do not invent prices or details.",
     "Set shouldBuy to true if you recommend buying the item as offered, or false if you recommend skipping it. If a missing detail prevents you from recommending the purchase, suggest skipping it for now and say what to check. In advice, briefly explain the deciding factor behind the recommendation and its score.",

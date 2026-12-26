@@ -351,6 +351,7 @@ try {
   assert.equal((await ok("wishlist-preview", otherToken)).items.length, 0);
   const h = await ok("wear-history?source=chatgpt", token);
   assert.equal(h.length, 1);
+  assert.equal("conversation" in h[0], false);
   assert.equal((await fetch(h[0].imageUrl)).status, 200);
   assert.ok(
     (
@@ -475,10 +476,9 @@ try {
     (await ok("outfit-versions?day=" + day, token)).versions.length >= 2,
   );
   await signedPage.goto(origin.origin + "/history");
+  await signedPage.getByRole("link", { name: new RegExp(h[0].title) }).click();
   await signedPage.getByRole("heading", { name: "From ChatGPT" }).waitFor();
-  await expect(
-    signedPage.getByRole("link", { name: "View conversation" }),
-  ).toHaveCount(1);
+  await expect(signedPage.locator('a[href*="chatgpt.com"]')).toHaveCount(0);
   await signedPage.goto(origin.origin + "/wishlist");
   await signedPage.getByRole("heading", { name: "Wishlist items" }).waitFor();
   await signedPage.getByRole("heading", { name: "Rain shell" }).waitFor();

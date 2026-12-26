@@ -49,12 +49,14 @@ type Props = {
     | "reports"
     | "settings";
   garmentId?: string;
+  historyDay?: string;
   settingsPage?: SettingsPage;
   editGarment?: boolean;
 };
 export function DressingRoom({
   section,
   garmentId,
+  historyDay,
   editGarment,
   settingsPage,
 }: Props) {
@@ -253,6 +255,7 @@ export function DressingRoom({
   const leadImage = Boolean(
     session &&
     section === "stylist" &&
+    tab !== "history" &&
     tab !== "future" &&
     tab !== "fit-check" &&
     current &&
@@ -266,12 +269,16 @@ export function DressingRoom({
       <AppNavigation
         key={session?.user.id ?? "signed-out"}
         section={
-          section === "evaluate" || section === "shopping"
-            ? "wishlist"
-            : section
+          section === "history"
+            ? "stylist"
+            : section === "evaluate" || section === "shopping"
+              ? "wishlist"
+              : section
         }
         signedIn={Boolean(session)}
         hasWorkspace={Boolean(session && data)}
+        api={api}
+        workspace={data}
         openReport={() => setReportOpen(true)}
         signOut={signOut}
       />
@@ -419,7 +426,13 @@ export function DressingRoom({
                 open={() => setReportOpen(true)}
               />
             ) : section === "history" ? (
-              <History refresh={refresh} data={data} api={api} />
+              <History
+                key={historyDay ?? "index"}
+                day={historyDay}
+                refresh={refresh}
+                data={data}
+                api={api}
+              />
             ) : section === "wishlist" ? (
               <Wishlist
                 editId={editGarment ? garmentId : undefined}

@@ -3,15 +3,17 @@ import { useMobile } from "./useMobile";
 import { LoadingState } from "./LoadingState";
 import type { Workspace } from "../lib/wardrobe";
 import { Button, ErrorNote, SegmentedControl, Stack, type Actions } from "./ui";
+import { History } from "./History";
 import { FitCheck } from "./FitCheck";
 import { Planner } from "./Planner";
 import { Today } from "./Today";
 
 const tabs = [
-  { value: "today", label: "Today" },
-  { value: "tomorrow", label: "Tomorrow" },
-  { value: "future", label: "Future" },
-  { value: "fit-check", label: "Fit check" },
+  { value: "history", label: "History", icon: "history" },
+  { value: "today", label: "Today", icon: "today" },
+  { value: "tomorrow", label: "Tomorrow", icon: "event" },
+  { value: "future", label: "Future", icon: "date_range" },
+  { value: "fit-check", label: "Fit check", icon: "checkroom" },
 ] as const;
 
 export function stylistTab(value: string | null) {
@@ -42,10 +44,15 @@ export function Stylist({
         ? "today"
         : "tomorrow");
   return (
-    <Stack as="section" aria-label="Stylist" className="stylist-views" gap={0}>
+    <Stack as="section" aria-label="Stylist" gap={0}>
       <SegmentedControl
         aria-label="Stylist view"
-        options={[...tabs]}
+        options={
+          mobile
+            ? [...tabs]
+            : tabs.map(({ value, label }) => ({ value, label }))
+        }
+        labelMode={mobile ? "none" : "all"}
         value={active}
         size={mobile ? "sm" : "lg"}
         fullWidth
@@ -62,8 +69,10 @@ export function Stylist({
         </>
       )}
       <div className="stylist-panel" key={active}>
-        {active === "future" ? (
-          <Planner data={data} api={api} />
+        {active === "history" ? (
+          <History data={data} refresh={refresh} api={api} />
+        ) : active === "future" ? (
+          <Planner data={data} api={api} refresh={refresh} />
         ) : active === "fit-check" ? (
           <FitCheck data={data} api={api} />
         ) : current ? (

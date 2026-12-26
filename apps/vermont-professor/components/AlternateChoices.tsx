@@ -9,6 +9,7 @@ export function AlternateChoices({
   choose,
   disabled,
   taken = [],
+  proposalHint = "Proposed · added to Wishlist on save",
 }: {
   label: string;
   choices: ItemAlternate[];
@@ -16,6 +17,7 @@ export function AlternateChoices({
   choose: (value: string) => void;
   disabled: boolean;
   taken?: string[];
+  proposalHint?: string;
 }) {
   const selected = choices.find((c) => c.value === value);
   const photo =
@@ -38,7 +40,7 @@ export function AlternateChoices({
               ]
                 .filter(Boolean)
                 .join(" · ")
-            : "Proposed · added to Wishlist on save",
+            : proposalHint,
           disabled: disabled || taken.includes(c.value),
         }))}
         onChange={(next) => {

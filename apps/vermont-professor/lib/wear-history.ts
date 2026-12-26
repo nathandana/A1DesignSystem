@@ -3,7 +3,6 @@ import { bucket, check, usageClient, type Session } from "./server.ts";
 import {
   AppError,
   dateField,
-  uuidField,
   type ChatHistoryLook,
   type Wear,
   type WearPage,
@@ -37,7 +36,6 @@ export async function getChatHistory({
       throw invalid();
     return {
       day: dateField(row.day),
-      conversation: uuidField(row.conversation),
       title: row.title,
       kind: row.kind,
       pieces: row.pieces,
@@ -64,7 +62,7 @@ export async function getChatHistory({
 const pageSize = 12;
 export async function getWearPage(
   { db, owner }: Session,
-  { before, wear }: { before?: string; wear?: string } = {},
+  { before, wear, day }: { before?: string; wear?: string; day?: string } = {},
 ): Promise<WearPage> {
   let query = db
     .from("vp_wears")
@@ -73,6 +71,7 @@ export async function getWearPage(
     )
     .eq("owner_id", owner);
   if (wear) query = query.eq("id", wear);
+  if (day) query = query.eq("day", day);
   if (before) {
     const cursor = await db
       .from("vp_wears")

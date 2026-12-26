@@ -86,6 +86,15 @@ function Lists({
     await Promise.all([refresh(), reload()]);
   };
   const rows = page?.items ?? [];
+  const pending = rows.some((g) => g.previewPending);
+  useEffect(() => {
+    if (!pending || editId) return;
+    const timer = window.setTimeout(
+      () => void reload().catch((e) => setError(e.message)),
+      5000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [page, pending, editId, reload]);
   const origin = useSearchParams().get("from");
   if (editId) {
     const item = rows.find((g) => g.id === editId),
@@ -295,6 +304,11 @@ function Lists({
                   <div className="wishlist-item-menu">{itemActions}</div>
                 </div>
                 {title}
+                {g.previewPending && !photo && (
+                  <Paragraph role="status" size="sm" color="muted">
+                    Creating illustration…
+                  </Paragraph>
+                )}
                 {g.source_details?.upgrade_for && (
                   <Paragraph size="sm">
                     Upgrade for{" "}

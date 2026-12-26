@@ -1,5 +1,8 @@
-import { startGarmentPreview } from "../../../lib/new-garment-preview";
-import { endpoint, check, usageClient } from "../../../lib/server";
+import {
+  startGarmentPreview,
+  startWishlistPreviews,
+} from "../../../lib/new-garment-preview";
+import { endpoint, check, usageClient, getGarments } from "../../../lib/server";
 import {
   catalogList,
   saveWishlistSuggestion,
@@ -19,14 +22,20 @@ import {
   type CustomCategory,
 } from "../../../lib/wardrobe";
 export function GET(request: Request) {
-  return endpoint(request, async (session) =>
-    catalogList(
+  return endpoint(request, async (session) => {
+    const list = new URL(request.url).searchParams.get("list");
+    if (list === "search") {
+      const items = await getGarments(session, "active");
+      return items
+        .filter((g) => g.catalog_state === "wishlist" || g.shopping_at)
+        .map(({ photo_path, generated_path, ...item }) => item);
+    }
+    return catalogList(
+      request,
       session,
-      new URL(request.url).searchParams.get("list") === "shopping"
-        ? "shopping"
-        : "wishlist",
-    ),
-  );
+      list === "shopping" ? "shopping" : "wishlist",
+    );
+  });
 }
 export function POST(request: Request) {
   return endpoint(request, async (session) => {
@@ -43,17 +52,26 @@ export function POST(request: Request) {
       check(saved.error);
       if (!saved.data)
         throw new AppError(404, "This wardrobe garment is unavailable.");
+      await startWishlistPreviews(request, owner, [saved.data]);
       return { id: saved.data };
     }
     if (b.action === "add-shopping-items")
-      return saveShoppingSelection(session, b.mode, b.items, writer);
+      return saveShoppingSelection(session, b.mode, b.items, writer, (ids) =>
+        startWishlistPreviews(request, owner, ids),
+      );
     if (b.action === "propose") {
       const name = field(b.name, "the item name", 100, true);
       const category: Slot =
         b.category && slots.includes(b.category)
           ? b.category
           : suggestedRole(name);
-      return saveWishlistSuggestion(session, name, category, "suggested");
+      return saveWishlistSuggestion(
+        request,
+        session,
+        name,
+        category,
+        "suggested",
+      );
     }
     const id = uuidField(b.id),
       row = await db
@@ -140,7 +158,7 @@ export function POST(request: Request) {
         409,
         "This item changed while saving. Refresh and try again.",
       );
-    if (b.action === "wardrobe")
+    if (b.action === "wardrobe" || b.action === "wishlist")
       await startGarmentPreview(request, owner, updated.data);
     return { id };
   });

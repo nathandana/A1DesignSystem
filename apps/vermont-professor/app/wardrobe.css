@@ -168,8 +168,7 @@ main {
     padding-block-end: var(--vp-bottom-nav-space);
   }
   .vp-app-header .a1-top-header__nav,
-  .vp-app-header .a1-top-header__hamburger,
-  .vp-app-header .a1-top-header__end {
+  .vp-app-header .a1-top-header__hamburger {
     display: none;
   }
   .vp-theme .a1-bottom-drawer {
@@ -269,12 +268,6 @@ main {
   display: grid;
   min-inline-size: 0;
 }
-.catalog-views > .a1-segmented,
-.stylist-views > .a1-segmented {
-  inline-size: min(100%, var(--base-width-xl));
-  box-sizing: border-box;
-  min-inline-size: 0;
-}
 .stylist-panel {
   min-inline-size: 0;
   padding-block-start: var(--base-spacing-16);
@@ -361,14 +354,6 @@ main {
   }
   .today-with-lead .stylist-panel {
     padding: 0;
-  }
-  .stylist-views > .a1-segmented--sm {
-    display: grid;
-    grid-template-columns: 1fr 1.45fr 1fr 1.2fr;
-  }
-  .stylist-views > .a1-segmented--sm .a1-segment {
-    min-inline-size: 0;
-    padding-inline: var(--base-spacing-4);
   }
   .stylist-mobile-title {
     inline-size: 100%;
@@ -470,6 +455,42 @@ main {
     .outfit-preview-section
     > :not(figure, dialog, .stylist-mobile-title) {
     margin-inline: var(--base-spacing-16);
+  }
+}
+.history-summary {
+  display: grid;
+  gap: var(--base-spacing-12);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+.history-thumbnail {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4/5;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--semantic-color-surface-panel);
+  border-radius: var(--component-card-border-radius);
+}
+.history-thumbnail img {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+}
+.history-copy {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.history-summary-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (--bp-sm-down) {
+  .history-summary {
+    grid-template-columns: min(32%, var(--base-spacing-96)) minmax(0, 1fr);
   }
 }
 .history-entry .outfit-preview-frame img {

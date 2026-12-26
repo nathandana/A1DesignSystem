@@ -1,5 +1,6 @@
 "use client";
 import { LoadingState } from "./LoadingState";
+import { useSearchParams } from "next/navigation";
 import { useId, useEffect, useRef, useState } from "react";
 import {
   Button,
@@ -27,7 +28,7 @@ const states = {
   needs_input: "Needs details",
   released: "Released",
 };
-type Report = {
+export type Report = {
   id: string;
   kind: keyof typeof kinds;
   status: keyof typeof states;
@@ -151,6 +152,7 @@ export function Reports({
   revision: number;
   open: () => void;
 }) {
+  const reportId = useSearchParams().get("report");
   const [items, setItems] = useState<Report[] | null>(null),
     [more, setMore] = useState(false),
     [error, setError] = useState(""),
@@ -166,7 +168,11 @@ export function Reports({
       try {
         const result = await Promise.all(
           Array.from({ length: pages }, (_, i) =>
-            api<Page>("reports?offset=" + i * 25),
+            api<Page>(
+              reportId
+                ? "reports?id=" + encodeURIComponent(reportId)
+                : "reports?offset=" + i * 25,
+            ),
           ),
         );
         if (active) {
@@ -194,7 +200,7 @@ export function Reports({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [api, revision, pages]);
+  }, [api, revision, pages, reportId]);
   return (
     <Stack gap={20}>
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
@@ -209,6 +215,7 @@ export function Reports({
         />
       </Stack>
       <ErrorNote message={error} />
+      {reportId && <Link href="/reports">All reports</Link>}
       {items === null && !error && (
         <LoadingState title="Loading your reports" />
       )}
@@ -220,7 +227,7 @@ export function Reports({
         />
       )}
       {items?.map((r) => (
-        <Card key={r.id} as="article">
+        <Card key={r.id} as="article" id={"report-" + r.id}>
           <Stack gap={8}>
             <Paragraph size="sm" color="muted">
               {kinds[r.kind]} · {states[r.status]} ·{" "}

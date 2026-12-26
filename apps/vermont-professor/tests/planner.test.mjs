@@ -186,3 +186,44 @@ test("a plan removes competing wishlist alternatives and their purchase interest
   assert.deepEqual(plan.wishlistInterest, ["Rain jacket"]);
   assert.doesNotMatch(plan.reason, /loafers/i);
 });
+
+test("future alternates and targeted changes preserve the event, other layers and optional proposals", async () => {
+  const { editPieces } = await import("../lib/plan-edits.ts");
+  const wardrobe = [
+    ...garments,
+    { ...garments[0], id: "sweater", name: "Blue sweater" },
+  ];
+  const original = {
+    ...brief,
+    ids: ["shirt", "jeans", "boots"],
+    additionCategories: { "Light jacket": "outerwear" },
+    wishlistInterest: ["Light jacket"],
+  };
+  const alternate = editPieces(original, wardrobe, {
+    swaps: { shirt: "sweater" },
+  });
+  const targeted = editPieces(
+    original,
+    wardrobe,
+    { swapIds: ["shirt"] },
+    { ...brief, day: "2030-05-01", ids: ["sweater"], additions: [] },
+  );
+  for (const edited of [alternate, targeted]) {
+    assert.deepEqual(edited.ids, ["sweater", "jeans", "boots"]);
+    assert.deepEqual(edited.additions, original.additions);
+    assert.equal(edited.day, original.day);
+    assert.equal(edited.occasion, original.occasion);
+  }
+  assert.throws(
+    () => editPieces(original, wardrobe, { swaps: { shirt: "boots" } }),
+    /replacement/,
+  );
+  assert.deepEqual(original.ids, ["shirt", "jeans", "boots"]);
+  const removed = planFields(
+    editPieces(original, wardrobe, { ids: original.ids }),
+    wardrobe,
+    today,
+  );
+  assert.deepEqual(removed.additions, []);
+  assert.deepEqual(removed.wishlistInterest, []);
+});

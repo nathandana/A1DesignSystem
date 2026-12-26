@@ -1,3 +1,4 @@
+import { garmentCondition } from "../../../lib/garment-condition";
 import { startGarmentPreview } from "../../../lib/new-garment-preview";
 import { garmentPhotos } from "../../../lib/garment-photos";
 import { privateRecord } from "../../../lib/private-records";
@@ -114,7 +115,12 @@ export function POST(request: Request) {
             }
           : {}),
         ...(form.has("condition")
-          ? { condition: field(form.get("condition"), "the condition", 200) }
+          ? {
+              condition: garmentCondition(
+                form.get("condition"),
+                previous?.source_details?.condition,
+              ),
+            }
           : {}),
       };
     if (form.has("collection")) {
@@ -218,7 +224,7 @@ export function POST(request: Request) {
       previous.photo_path !== path
     )
       await db.storage.from(bucket).remove([previous.photo_path]);
-    if (!editing && !wishlist && form.get("preview") !== "skip")
+    if (!editing && (wishlist || form.get("preview") !== "skip"))
       await startGarmentPreview(request, owner, result.data);
     return { id };
   });

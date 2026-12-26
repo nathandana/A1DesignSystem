@@ -147,6 +147,7 @@ export async function saveShoppingSelection(
   mode: ShoppingMode,
   selection: unknown,
   writer = usageClient(),
+  onInsert?: (ids: string[]) => Promise<void>,
 ) {
   if (mode !== "shopping_chat" && mode !== "wardrobe_review")
     throw new AppError(
@@ -188,6 +189,7 @@ export async function saveShoppingSelection(
     .select("id");
   check(inserted.error);
   const added = new Set(inserted.data?.map((g) => g.id));
+  await onInsert?.([...added]);
   const existing = ids.filter((id) => !added.has(id));
   if (!existing.length) return { count: added.size };
 

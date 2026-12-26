@@ -32,7 +32,11 @@ export function OutfitAlternates({
   data,
   api,
   refresh,
+  only,
+  onApply,
 }: Actions & {
+  only?: string;
+  onApply?: (swaps: Record<string, string>) => Promise<void>;
   close: () => void;
   outfit: Outfit;
   data: Workspace;
@@ -47,6 +51,7 @@ export function OutfitAlternates({
   const current = base.vp_outfit_pieces.map((p) => p.garment_id);
   const groups = new Map<Slot, Position[]>();
   for (const p of base.vp_outfit_pieces) {
+    if (only && only !== p.garment_id) continue;
     const garment = catalog.get(p.garment_id) ?? {
       name: slotLabels[p.category],
       category: p.category,
@@ -71,6 +76,11 @@ export function OutfitAlternates({
   }
   function apply() {
     void task.run(async () => {
+      if (onApply) {
+        await onApply(selected);
+        close();
+        return;
+      }
       saveId.current ||= crypto.randomUUID();
       await api(
         "outfits",
@@ -127,6 +137,11 @@ export function OutfitAlternates({
                 <AlternateChoices
                   label={"Replace " + p.name}
                   choices={p.choices}
+                  proposalHint={
+                    onApply
+                      ? "Suggested addition · optional for Wishlist"
+                      : undefined
+                  }
                   value={selected[p.id] ?? ""}
                   taken={Object.entries(selected)
                     .filter(([id]) => id !== p.id)

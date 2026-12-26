@@ -1,3 +1,4 @@
+import { startWishlistPreviews } from "./new-garment-preview.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readQuiz } from "./style-quiz.ts";
 import { check, getGarments, memberFields, memberSession } from "./server.ts";
@@ -124,6 +125,12 @@ export async function runDailyOutfit(db: SupabaseClient, ticket: string) {
     check(preview.error);
     if (preview.data?.status === "queued")
       await runImageJob(db, preview.data.id, preview.data.ticket);
+    if ("proposals" in outfit)
+      await startWishlistPreviews(
+        null,
+        owner,
+        outfit.proposals.map((p) => p.id),
+      );
   } catch (error) {
     const message =
       error instanceof AppError
