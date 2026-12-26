@@ -1,7 +1,7 @@
 import { check, requestTimeZone, usageClient, type Session } from "./server";
 import { dispatchImageJob } from "./dispatch-image";
 import { expireImageWork, jobView } from "./garment-images";
-import { wearerDay } from "./wardrobe";
+import { outfitCalendar } from "./wardrobe";
 
 export async function ensureDailyPreview(
   request: Request,
@@ -21,7 +21,7 @@ export async function ensureDailyPreview(
       })
     : await admin.rpc("vp_ensure_daily_preview", {
         p_owner: owner,
-        p_day: wearerDay(requestTimeZone(request, session)),
+        p_day: outfitCalendar(requestTimeZone(request, session)).day,
         p_outfit: outfit ?? null,
       });
   check(result.error);

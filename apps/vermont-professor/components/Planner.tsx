@@ -37,7 +37,7 @@ export function WardrobeGaps({
   const [dismissed, setDismissed] = useState<Slot[]>([]),
     [add, setAdd] = useState<Slot | null>(null);
   const task = useAction(),
-    day = localDay();
+    day = data.day;
   useEffect(() => {
     let active = true;
     api<Slot[]>("style-studio?collection=gaps&day=" + day)

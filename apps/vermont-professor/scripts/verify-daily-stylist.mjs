@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { sample } from "./verify-references.mjs";
+import { timeZoneAtHour } from "./verification-time.mjs";
 
 // This opt-in check uses the deployed stylist and a temporary enrolled account.
 const origin = new URL(
@@ -30,7 +31,7 @@ const client = createClient(
 );
 const email = "vp-daily-" + crypto.randomUUID() + "@example.com",
   password = crypto.randomUUID() + "Aa9!";
-const zone = "America/New_York",
+const zone = timeZoneAtHour(8),
   day = new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(new Date());
 const browser = await chromium.launch({
   channel: process.env.VP_BROWSER_CHANNEL || "chrome",

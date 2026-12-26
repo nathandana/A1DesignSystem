@@ -8,7 +8,7 @@ import {
   verifyMobileOutfitLayout,
 } from "./verify-mobile-layout.mjs";
 
-export async function verifyBrowser(origin, account) {
+export async function verifyBrowser(origin, account, zone) {
   const artifacts = process.env.VP_ARTIFACT_DIR || "test-results";
   await mkdir(artifacts, { recursive: true });
   const browser = await chromium.launch({
@@ -17,7 +17,7 @@ export async function verifyBrowser(origin, account) {
   });
   const context = await browser.newContext({
     viewport: { width: 1365, height: 860 },
-    timezoneId: "UTC",
+    timezoneId: zone,
   });
   const page = await context.newPage();
   const settingsMenu = page.getByRole("button", { name: "Settings menu" });

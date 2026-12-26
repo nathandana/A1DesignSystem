@@ -25,10 +25,11 @@ import {
 } from "./ui";
 
 export function DailySuggestion({
+  day,
   api,
   refresh,
   choose,
-}: Actions & { choose: () => void }) {
+}: Actions & { day: string; choose: () => void }) {
   const [attempt, setAttempt] = useState(0),
     [error, setError] = useState("");
   useEffect(() => {
@@ -38,7 +39,7 @@ export function DailySuggestion({
       try {
         const result = await api<{ status: string; message?: string }>(
           "daily-outfit",
-          jsonPost({ retry }),
+          jsonPost({ day, retry }),
         );
         if (!live) return;
         if (result.status === "ready" || result.status === "incomplete") {
@@ -67,7 +68,7 @@ export function DailySuggestion({
       live = false;
       clearTimeout(timer);
     };
-  }, [api, refresh, attempt]);
+  }, [api, refresh, day, attempt]);
   return error ? (
     <Stack gap={12}>
       <ErrorNote message={error} />
@@ -81,7 +82,7 @@ export function DailySuggestion({
       </ButtonContainer>
     </Stack>
   ) : (
-    <Paragraph role="status">Choosing today’s outfit…</Paragraph>
+    <Paragraph role="status">Choosing your outfit…</Paragraph>
   );
 }
 
@@ -99,6 +100,10 @@ export function AdjustOutfit({
     requestId = useRef<string | null>(null);
   const [base] = useState(outfit.id);
   const [version] = useState(outfit.adjustment_version ?? null);
+  const title =
+    data.day === data.today
+      ? "Adjust today’s outfit"
+      : "Adjust tomorrow’s outfit";
   function submit(e: React.FormEvent) {
     e.preventDefault();
     void task.run(async () => {
@@ -129,8 +134,8 @@ export function AdjustOutfit({
   return (
     <Dialog
       open
-      title="Adjust today’s outfit"
-      aria-label="Adjust today’s outfit"
+      title={title}
+      aria-label={title}
       onClose={task.pending || manualTask.pending ? undefined : close}
     >
       <Tabs

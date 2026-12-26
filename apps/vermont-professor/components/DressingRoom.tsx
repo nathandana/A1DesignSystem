@@ -1,7 +1,7 @@
 "use client";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { localDay, type Workspace } from "../lib/wardrobe";
+import type { Workspace } from "../lib/wardrobe";
 import {
   Button,
   EditorialPhoto,
@@ -128,7 +128,7 @@ export function DressingRoom({
   const refresh = useCallback(async () => {
     const version = ++sequence.current;
     try {
-      const next = await api<Workspace>("workspace?day=" + localDay());
+      const next = await api<Workspace>("workspace");
       if (version === sequence.current) {
         setData(next);
         setLoadError("");
@@ -145,29 +145,29 @@ export function DressingRoom({
   useEffect(() => {
     if (!session) return;
     void refresh();
-    const resume = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    document.addEventListener("visibilitychange", resume);
-    // Renew private photo links and pick up the new local day on an open tab.
-    const timer = window.setInterval(resume, 30 * 60 * 1000);
-    let midnight: number;
-    function refreshAtMidnight() {
+    let boundary: number;
+    function scheduleOutfitRefresh() {
+      window.clearTimeout(boundary);
       const next = new Date();
-      next.setHours(24, 0, 0, 0);
-      midnight = window.setTimeout(
-        () => {
-          resume();
-          refreshAtMidnight();
-        },
+      next.setHours(next.getHours() < 12 ? 12 : 24, 0, 0, 0);
+      boundary = window.setTimeout(
+        resume,
         Math.max(1, next.getTime() - Date.now()),
       );
     }
-    refreshAtMidnight();
+    function resume() {
+      if (document.visibilityState !== "visible") return;
+      void refresh();
+      scheduleOutfitRefresh();
+    }
+    scheduleOutfitRefresh();
+    document.addEventListener("visibilitychange", resume);
+    // Renew private photo links while the tab stays open.
+    const timer = window.setInterval(resume, 30 * 60 * 1000);
     return () => {
       document.removeEventListener("visibilitychange", resume);
       window.clearInterval(timer);
-      window.clearTimeout(midnight);
+      window.clearTimeout(boundary);
     };
   }, [session?.access_token, refresh]);
   async function login(event: React.FormEvent<HTMLFormElement>) {
@@ -338,7 +338,7 @@ export function DressingRoom({
                 )}
               </Stack>
             ) : section === "today" ? (
-              <Today data={data} api={api} refresh={refresh} />
+              <Today key={data.day} data={data} api={api} refresh={refresh} />
             ) : section === "reports" ? (
               <Reports
                 api={api}

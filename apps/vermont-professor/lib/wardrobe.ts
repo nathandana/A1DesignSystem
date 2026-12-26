@@ -207,6 +207,8 @@ export type ChatHistoryLook = {
   imageUrl?: string;
 };
 export type Workspace = {
+  day: string;
+  today: string;
   quiz?: StyleQuiz | null;
   customCategories?: CustomCategory[];
   references: ReferencePhoto[];
@@ -289,16 +291,35 @@ export function localDay(d = new Date()): string {
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
 }
-export function wearerDay(timeZone: string | null, now = new Date()): string {
+function wearerDateFormat(
+  timeZone: string | null,
+  options: Intl.DateTimeFormatOptions = {},
+) {
   try {
     return new Intl.DateTimeFormat("sv-SE", {
+      ...options,
       timeZone: timeZone || "America/New_York",
-    }).format(now);
+    });
   } catch {
     return new Intl.DateTimeFormat("sv-SE", {
+      ...options,
       timeZone: "America/New_York",
-    }).format(now);
+    });
   }
+}
+export function wearerDay(timeZone: string | null, now = new Date()): string {
+  return wearerDateFormat(timeZone).format(now);
+}
+export function outfitCalendar(timeZone: string | null, now = new Date()) {
+  const today = wearerDay(timeZone, now);
+  const hour = wearerDateFormat(timeZone, {
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+  if (Number(hour) < 12) return { today, day: today };
+  const tomorrow = new Date(today + "T12:00:00Z");
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return { today, day: tomorrow.toISOString().slice(0, 10) };
 }
 export function garmentSelection(
   ids: unknown,

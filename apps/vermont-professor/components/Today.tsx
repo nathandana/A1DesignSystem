@@ -9,7 +9,6 @@ import { OutfitPreview } from "./OutfitPreview";
 import { OutfitVersions } from "./OutfitVersions";
 import { AdjustOutfit, DailySuggestion, ForecastSummary } from "./DailyStylist";
 import {
-  localDay,
   missingSlots,
   slotLabels,
   type Outfit,
@@ -59,7 +58,7 @@ function ConfirmWear({
         jsonPost({
           action: "wear",
           outfit: outfit.id,
-          day: localDay(),
+          day: outfit.day,
           feedback,
         }),
       );
@@ -76,7 +75,7 @@ function ConfirmWear({
       <form onSubmit={submit}>
         <Stack gap={16}>
           <Paragraph>
-            Save these pieces to your wear history for {dayName(localDay())}.
+            Save these pieces to your wear history for {dayName(outfit.day)}.
           </Paragraph>
           <TextareaField
             label="How did it feel? (optional)"
@@ -163,7 +162,8 @@ export function Today(props: Props) {
         !(category === "layer" && garment.category === "outerwear"))
     );
   });
-  const day = localDay();
+  const { day, today } = data;
+  const isToday = day === today;
   const headline = (
     <Stack as="hgroup" gap={4}>
       <Heading
@@ -172,7 +172,8 @@ export function Today(props: Props) {
         id="outfit-heading"
         tabIndex={-1}
       >
-        Today’s outfit for <time dateTime={day}>{dayName(day, true)}</time>
+        {isToday ? "Today’s outfit for " : "Tomorrow’s outfit for "}
+        <time dateTime={day}>{dayName(day, true)}</time>
       </Heading>
       <ForecastSummary data={data} />
     </Stack>
@@ -303,7 +304,7 @@ export function Today(props: Props) {
               </Paragraph>
             )}
             <ButtonContainer role="group" aria-label="Outfit actions">
-              {!logged && (
+              {isToday && !logged && (
                 <Button
                   disabled={invalid || fresh.pending}
                   onClick={() => setDialog("wear")}
@@ -360,7 +361,7 @@ export function Today(props: Props) {
             </Paragraph>
           ) : data.aiEnabled ? (
             <DailySuggestion
-              key={day}
+              day={day}
               api={api}
               refresh={refresh}
               choose={() => setDialog("picker")}
@@ -394,7 +395,7 @@ export function Today(props: Props) {
           close={() => setPieceId(null)}
         />
       )}
-      {dialog === "wear" && outfit && (
+      {dialog === "wear" && isToday && outfit && (
         <ConfirmWear {...props} outfit={outfit} close={() => setDialog(null)} />
       )}
       {dialog === "versions" && outfit && (

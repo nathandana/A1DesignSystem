@@ -4,6 +4,7 @@ import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { sample } from "./verify-references.mjs";
 import { verifyMobileOutfitLayout } from "./verify-mobile-layout.mjs";
+import { timeZoneAtHour } from "./verification-time.mjs";
 const origin = new URL(
   process.env.VP_VERIFY_URL || "https://professor.a1design.app",
 );
@@ -30,7 +31,7 @@ const user = createClient(
 );
 const stage = process.argv[2] || "context",
   image = process.argv.includes("--image"),
-  zone = "America/New_York";
+  zone = timeZoneAtHour(8);
 const day = new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(
   new Date(),
 );

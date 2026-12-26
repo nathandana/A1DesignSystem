@@ -5,6 +5,7 @@ import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { exportWardrobe, restoreWardrobe } from "./backup.mjs";
 import { verifyReferences } from "./verify-references.mjs";
+import { timeZoneAtHour } from "./verification-time.mjs";
 
 // Each run provisions two disposable A1 identities and removes only its own fixtures.
 const origin = new URL(process.env.VP_VERIFY_URL || "http://127.0.0.1:5219");
@@ -29,7 +30,10 @@ const runId = crypto.randomUUID();
 const accounts = [];
 const photoPaths = new Set();
 const scratch = await mkdtemp(path.join(tmpdir(), "vp-verify-"));
-const day = new Date().toISOString().slice(0, 10);
+const zone = timeZoneAtHour(8);
+const day = new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(
+  new Date(),
+);
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO9Wn0kAAAAASUVORK5CYII=",
   "base64",
@@ -57,8 +61,8 @@ async function user(label) {
     token: session.access_token,
   };
 }
-async function call(route, token, body, method) {
-  const headers = { "X-Wardrobe-Time-Zone": "UTC" };
+async function call(route, token, body, method, timeZone = zone) {
+  const headers = { "X-Wardrobe-Time-Zone": timeZone };
   if (token) headers.Authorization = "Bearer " + token;
   if (body && !(body instanceof FormData))
     headers["Content-Type"] = "application/json";
@@ -427,6 +431,38 @@ try {
     );
     assert.equal(queued.length, 1);
   }
+  const morning = await ok("workspace", owner.token);
+  assert.equal(morning.day, day);
+  assert.equal(morning.outfit.day, day);
+  const afternoonZone = timeZoneAtHour(16);
+  const afternoon = await call(
+    "workspace",
+    owner.token,
+    undefined,
+    "GET",
+    afternoonZone,
+  );
+  assert.equal(afternoon.status, 200);
+  const planned = afternoon.payload.outfit;
+  assert.ok(planned && planned.day > afternoon.payload.today);
+  assert.equal(planned.day, afternoon.payload.day);
+  const suggestion = await call(
+    "daily-outfit",
+    owner.token,
+    { day: planned.day },
+    "POST",
+    afternoonZone,
+  );
+  assert.equal(suggestion.status, 200);
+  assert.equal(suggestion.payload.id, planned.id);
+  const earlyWear = await call(
+    "outfits",
+    owner.token,
+    { action: "wear", outfit: planned.id, day: planned.day },
+    "POST",
+    afternoonZone,
+  );
+  assert.equal(earlyWear.status, 400);
   if (process.argv.includes("--browser")) {
     if (process.argv.includes("--live-image-ui")) {
       result(
@@ -451,7 +487,7 @@ try {
       );
     }
     const { verifyBrowser } = await import("./verify-browser.mjs");
-    await verifyBrowser(origin.origin, owner);
+    await verifyBrowser(origin.origin, owner, zone);
   }
   console.log(
     "Verified private reference uploads, defaults, replacement, deletion, account isolation and photo archive recovery.",

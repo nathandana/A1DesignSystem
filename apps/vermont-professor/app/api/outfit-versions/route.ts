@@ -72,7 +72,7 @@ export function POST(request: Request) {
     if (result.data.reason === "stale")
       throw new AppError(
         409,
-        "Today’s outfit changed while version history was open. Reopen it to restore against the latest outfit.",
+        "This outfit changed while version history was open. Reopen it to restore against the latest outfit.",
         "stale_outfit",
       );
     if (result.data.reason === "unavailable") {

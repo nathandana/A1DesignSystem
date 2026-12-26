@@ -1,7 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
 import {
-  localDay,
   slots,
   slotLabels,
   type Outfit,
@@ -71,7 +70,7 @@ export function OutfitPiecesForm({
         "outfits",
         jsonPost({
           action: "manual",
-          day: base?.day ?? localDay(),
+          day: base?.day ?? data.day,
           ...(base && {
             outfit: base.id,
             version: base.adjustment_version ?? null,

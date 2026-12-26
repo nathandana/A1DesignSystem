@@ -1,4 +1,10 @@
-import { check, endpoint, getGarments, usageClient } from "../../../lib/server";
+import {
+  check,
+  endpoint,
+  getGarments,
+  requestTimeZone,
+  usageClient,
+} from "../../../lib/server";
 import { getForecast } from "../../../lib/weather";
 import { suggest, weekdayFor } from "../../../lib/stylist";
 import { startPreviewAfterSave } from "../../../lib/daily-preview";
@@ -11,6 +17,7 @@ import {
   missingSlots,
   slotLabels,
   uuidField,
+  wearerDay,
   type Garment,
 } from "../../../lib/wardrobe";
 
@@ -19,6 +26,11 @@ export function POST(request: Request) {
     const body = await request.json();
     const day = dateField(body.day);
     if (body.action === "wear") {
+      if (day > wearerDay(requestTimeZone(request, session)))
+        throw new AppError(
+          400,
+          "Log this outfit on or after the day you wear it.",
+        );
       const { data, error } = await session.db.rpc("vp_confirm_wear", {
         p_outfit: field(body.outfit, "the outfit", 36, true),
         p_day: day,
@@ -96,7 +108,7 @@ export function POST(request: Request) {
       )
         throw new AppError(
           409,
-          "A newer version of today’s outfit was saved. Close the editor and reopen it to edit the latest pieces.",
+          "A newer version of this outfit was saved. Close the editor and reopen it to edit the latest pieces.",
           "stale_outfit",
         );
       const forecast = await getForecast(session.forecastLocation, day);

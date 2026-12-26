@@ -42,7 +42,7 @@ export function wardrobeFallback(
   return {
     ids: garmentSelection(picks, garments),
     explanation:
-      "The AI stylist was unavailable. Today’s outfit uses your available pieces and garment ratings.",
+      "The AI stylist was unavailable. This outfit uses your available pieces and garment ratings.",
   };
 }
 

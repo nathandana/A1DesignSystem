@@ -4,6 +4,7 @@ import {
   dateField,
   garmentSelection,
   missingSlots,
+  outfitCalendar,
   wearerDay,
 } from "../lib/wardrobe.ts";
 
@@ -48,12 +49,49 @@ test("validates local calendar dates without converting them to another time zon
   ])
     assert.throws(() => dateField(input));
 });
-test("automatic previews use the wearer's local day across midnight", () => {
+test("the wearer's calendar date follows their time zone across midnight", () => {
   const instant = new Date("2026-12-26T02:30:00Z");
   assert.equal(wearerDay("America/New_York", instant), "2026-12-25");
   assert.equal(wearerDay("Asia/Tokyo", instant), "2026-12-26");
   assert.equal(wearerDay(null, instant), "2026-12-25");
   assert.equal(wearerDay("Unknown/Zone", instant), "2026-12-25");
+});
+
+test("the home outfit switches at local noon and becomes today's outfit at midnight", () => {
+  const zone = "America/Los_Angeles";
+  const calendar = (instant) => outfitCalendar(zone, new Date(instant));
+  assert.deepEqual(calendar("2030-12-31T19:59:59.999Z"), {
+    today: "2030-12-31",
+    day: "2030-12-31",
+  });
+  assert.deepEqual(calendar("2030-12-31T20:00:00Z"), {
+    today: "2030-12-31",
+    day: "2031-01-01",
+  });
+  assert.deepEqual(calendar("2031-01-01T07:59:59.999Z"), {
+    today: "2030-12-31",
+    day: "2031-01-01",
+  });
+  assert.deepEqual(calendar("2031-01-01T08:00:00Z"), {
+    today: "2031-01-01",
+    day: "2031-01-01",
+  });
+});
+
+test("the outfit follows the next calendar date across leap days and daylight saving changes", () => {
+  const instant = new Date("2028-02-28T06:15:00Z");
+  assert.deepEqual(outfitCalendar("Asia/Kathmandu", instant), {
+    today: "2028-02-28",
+    day: "2028-02-29",
+  });
+  assert.deepEqual(outfitCalendar("UTC", instant), {
+    today: "2028-02-28",
+    day: "2028-02-28",
+  });
+  assert.deepEqual(
+    outfitCalendar("America/Chicago", new Date("2028-03-12T05:30:00Z")),
+    { today: "2028-03-11", day: "2028-03-12" },
+  );
 });
 
 test("tracks basics, repeated categories and one-piece outfits without a slot ceiling", () => {

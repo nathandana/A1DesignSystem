@@ -10,6 +10,7 @@ import {
   dateField,
   field,
   maxStyleNotes,
+  outfitCalendar,
 } from "../../../lib/wardrobe";
 import { garmentPhotos } from "../../../lib/garment-photos";
 import { recentRecords } from "../../../lib/private-records";
@@ -24,7 +25,10 @@ export const dynamic = "force-dynamic";
 export function GET(request: Request) {
   return endpoint(request, async (session) => {
     const { db, owner, profile } = session;
-    const day = dateField(new URL(request.url).searchParams.get("day"));
+    const zone = await rememberTimeZone(request, session);
+    const calendar = outfitCalendar(zone);
+    const requestedDay = new URL(request.url).searchParams.get("day");
+    const day = requestedDay === null ? calendar.day : dateField(requestedDay);
     const [
       garments,
       outfit,
@@ -59,7 +63,6 @@ export function GET(request: Request) {
       db.rpc("vp_last_worn"),
       recentRecords<CustomCategory>(owner, "categories", 1000),
       cleanRetiredPhotos(db, owner),
-      rememberTimeZone(request, session),
     ]);
     check(outfit.error);
     outfit.data?.vp_outfit_pieces.sort(
@@ -102,6 +105,8 @@ export function GET(request: Request) {
       generated_url: urls.get(g.generated_path),
     }));
     return {
+      day,
+      today: calendar.today,
       customCategories,
       garments: visible.filter((g) => g.catalog_state === "wardrobe"),
       proposedItems: visible.filter((g) => g.catalog_state === "wishlist"),
