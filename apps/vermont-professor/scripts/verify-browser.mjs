@@ -29,7 +29,9 @@ export async function verifyBrowser(origin, account, zone) {
   const moreMenu = page.getByRole("dialog", { name: "More" });
   const exceptions = [];
   const findings = [];
-  page.on("pageerror", (e) => exceptions.push(e.message));
+  page.on("pageerror", (e) =>
+    exceptions.push(new URL(page.url()).pathname + " " + e.message),
+  );
   async function checkPageWidth(name) {
     const fits = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -260,9 +262,7 @@ export async function verifyBrowser(origin, account, zone) {
     await capture("shopping-list-light-mobile");
     await page.emulateMedia({ colorScheme: null, reducedMotion: null });
     await page.goto(origin);
-    await page
-      .locator("#outfit-heading time")
-      .waitFor();
+    await page.locator("#outfit-heading time").waitFor();
     if (process.argv.includes("--live-preview")) {
       const zoom = page.getByRole("button", { name: "Zoom outfit preview" });
       await zoom.press("Enter");
