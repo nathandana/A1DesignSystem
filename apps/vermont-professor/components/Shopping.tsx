@@ -380,7 +380,7 @@ export function Wishlist(props: Props) {
   const list = query.get("tab") === "shopping" ? "shopping" : "wishlist";
   return (
     <Tabs
-      className="stylist-tabs"
+      className="wishlist-tabs"
       variant="segment"
       value={list}
       onChange={(next) => {

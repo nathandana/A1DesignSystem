@@ -269,6 +269,24 @@ main {
   display: grid;
   min-inline-size: 0;
 }
+.wishlist-tabs > .a1-tab-list-wrapper--segment > [role="tablist"] {
+  --a1-segmented-height: var(--component-segmented-height-lg);
+  --component-tab-selected-background: var(--semantic-color-action-background);
+  --component-tab-selected-foreground: var(--semantic-color-action-foreground);
+  inline-size: min(100%, var(--base-width-xl));
+}
+.wishlist-tabs > .a1-tab-list-wrapper--segment [role="tab"] {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-block-size: var(--base-spacing-48);
+  padding-inline: var(--base-spacing-16);
+  font-size: var(--semantic-font-size-body-lg);
+  font-weight: var(--base-font-weight-semibold);
+}
+.wishlist-tabs > .a1-tab-panel {
+  padding-block-start: var(--base-spacing-16);
+}
+
 .stylist-views > .a1-segmented {
   inline-size: min(100%, var(--base-width-xl));
   box-sizing: border-box;
@@ -355,6 +373,11 @@ main {
   background: var(--semantic-color-surface-page);
 }
 @media (--bp-sm-down) {
+  .wishlist-tabs > .a1-tab-list-wrapper--segment [role="tab"] {
+    padding-inline: var(--base-spacing-4);
+    font-size: var(--semantic-font-size-body-md);
+  }
+
   .stylist-panel {
     padding: var(--base-spacing-16);
   }
