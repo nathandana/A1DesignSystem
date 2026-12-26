@@ -437,7 +437,31 @@ try {
   const morning = await ok("workspace", owner.token);
   assert.equal(morning.day, day);
   assert.equal(morning.outfit.day, day);
-  const afternoonZone = timeZoneAtHour(16);
+  // Seed the actual afternoon's next date, even when the two test zones
+  // are on opposite sides of midnight. A wearable morning record is unrelated.
+  const afternoonZone = timeZoneAtHour(12);
+  const targetDay = (
+    await call(
+      "workspace?day=tomorrow",
+      owner.token,
+      undefined,
+      "GET",
+      afternoonZone,
+    )
+  ).payload.day;
+  const scheduled = await call(
+    "outfits",
+    owner.token,
+    {
+      action: "manual",
+      day: targetDay,
+      ids: [ids["Test knit"], ids["Test trousers"], ids["Test shoes"]],
+      occasion: "Tomorrow at work",
+    },
+    "POST",
+    afternoonZone,
+  );
+  assert.equal(scheduled.status, 200, scheduled.payload.error);
   const afternoon = await call(
     "workspace",
     owner.token,
@@ -449,6 +473,7 @@ try {
   const planned = afternoon.payload.outfit;
   assert.ok(planned && planned.day > afternoon.payload.today);
   assert.equal(planned.day, afternoon.payload.day);
+  assert.equal(planned.id, scheduled.payload.id);
   const suggestion = await call(
     "daily-outfit",
     owner.token,
