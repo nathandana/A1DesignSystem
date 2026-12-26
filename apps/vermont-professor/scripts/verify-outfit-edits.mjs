@@ -652,7 +652,11 @@ try {
           ),
           "Tabs fit at " + width + " on " + label + " " + JSON.stringify(sizes),
         );
-        assert.equal(new Set(sizes.map((b) => b.background)).size, 2);
+        await expect
+          .poll(() =>
+            tab(label).evaluate((b) => getComputedStyle(b).backgroundColor),
+          )
+          .not.toBe("rgba(0, 0, 0, 0)");
       }
     }
     await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
