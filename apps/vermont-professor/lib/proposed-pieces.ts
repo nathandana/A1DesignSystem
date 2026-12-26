@@ -120,10 +120,13 @@ export function resolveOutfitPieces(
         .replace(/^\[+|\]+$/g, "")
         .trim(),
       key = normalize(token);
-    if (byRef.has(key)) return byRef.get(key)!;
     const match = /^g\s*([1-9]\d*)$/i.exec(token);
+    const garment = match
+      ? wardrobe[Number(match[1]) - 1]
+      : existing.get(token);
+    if (!garment && byRef.has(key)) return byRef.get(key)!;
     const row =
-      (match ? wardrobe[Number(match[1]) - 1] : existing.get(token)) ??
+      garment ??
       wardrobe.find((g) =>
         [g.code, g.name].some((v) => v && normalize(v) === key),
       );

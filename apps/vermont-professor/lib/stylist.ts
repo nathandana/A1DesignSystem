@@ -9,7 +9,7 @@ import {
   resolveOutfitOverlaps,
 } from "./outfit-overlaps.ts";
 import {
-  adjustmentMessages,
+  adjustmentRequest,
   explicitOutfitEdit,
   namedOutfitEdit,
   requestedKinds,
@@ -39,50 +39,9 @@ const instructions = [
   "Give each outfit its own short explanation in one or two warm, specific sentences. Write for the wearer. Omit inventory IDs from the explanation.",
   "In the explanation use [[G4]] in place of the name of each garment you describe. The app substitutes the wearer's actual garment names. Mention only garments to wear together, with each of those short refs also in ids. Do not describe unselected alternatives.",
 ].join(" ");
-const adjustmentFormat = {
-  type: "json_schema",
-  name: "outfit_adjustment",
-  strict: true,
-  schema: {
-    type: "object",
-    properties: {
-      proposals: proposalSchema,
-      changes: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            action: {
-              type: "string",
-              enum: ["add", "remove", "move", "replace"],
-            },
-            garment_id: { type: "string" },
-            replacement_id: { type: ["string", "null"] },
-            before_id: { type: ["string", "null"] },
-          },
-          required: ["action", "garment_id", "before_id", "replacement_id"],
-          additionalProperties: false,
-        },
-      },
-      explanation: { type: "string" },
-      clarification: { type: ["string", "null"] },
-      preferenceQuotes: { type: "array", items: { type: "string" } },
-      supersededNotes: { type: "array", items: { type: "string" } },
-    },
-    required: [
-      "proposals",
-      "changes",
-      "explanation",
-      "clarification",
-      "preferenceQuotes",
-      "supersededNotes",
-    ],
-    additionalProperties: false,
-  },
-};
 const adjustmentInstructions = [
-  "You are editing the assistant’s immediately preceding currentOutfit. Its ordered pieces, real colors, explanation and earlier occasion are the starting point. The last user message is the latest request. Apply only that request. A short noun phrase like Burgundy Sweater targets only the sweater. A collared shirt underneath it, trousers, shoes, socks, and accessories stay exactly as selected. If the named piece is already selected or only its appearance is wrong, return an empty changes array so the illustration can be corrected. Do not reconcile earlier briefs, rotate garments, or restyle coordinating items.",
-  "Return only the necessary edits in execution order using short inventory refs such as G4. Replace a piece in its current layer position with one replace operation: garment_id is the worn piece and replacement_id is the new one. For add or move, before_id is an already-present piece or null to append. For remove and replace use null before_id; use null replacement_id except on replace. Keep the other pieces in their original relative order. Use past preferences or forecast only to decide a choice actually opened by the last request. An explicitly broader request can change multiple garments.",
+  "You are editing the assistant’s immediately preceding currentOutfit. Its ordered pieces, real colors, explanation and earlier occasion are the starting point. The last user message is the latest request. Apply only that request. A short noun phrase like Burgundy Sweater targets only the sweater. A collared shirt underneath it, trousers, shoes, socks, and accessories stay exactly as selected. If the wearer asks to wear a piece already selected or to correct only its appearance, return an empty changes array so the illustration can be corrected. Do not reconcile earlier briefs, rotate garments, or restyle coordinating items.",
+  "Return only the necessary edits in execution order using short inventory refs such as G4. For remove, move and replace, garment_id must identify a piece in currentOutfit that is still selected at that step. Omit a removal if the named piece is already absent. To wear a new piece, use add or replace. Put a new piece in the requested position when adding it. For replace, garment_id is the worn piece and replacement_id takes its place. For add or move, before_id is an already-present piece or null to append. For remove and replace use null before_id. Use null replacement_id except on replace. Keep the other pieces in their original relative order. Use past preferences or forecast only to decide a choice actually opened by the last request. An explicitly broader request can change multiple garments.",
   "Explain the actual adjustment in one or two sentences. If a requested piece is missing, propose the described item and add or replace it in the outfit. Ask for clarification only for an ambiguous choice among existing garments.",
   "Use [[G4]] in place of each selected garment name in the explanation. Explain the resulting look using only selected pieces. For a styling instruction such as tucking in a sweater, keep all current IDs and change only the way the outfit is illustrated.",
   "For preferenceQuotes, copy verbatim only clauses from the latest user message that express lasting clothing preferences or recurring routines. For supersededNotes, copy exact existing lines from learnedStyle that this request explicitly replaces or asks to forget. Return empty arrays for a one-day adjustment. Never copy statements from the baseline profile or earlier outfits into learned notes.",
@@ -271,14 +230,14 @@ export async function suggest(
     ? (namedOutfitEdit(adjustment.request, adjustment.outfit, garments) ??
       explicitOutfitEdit(adjustment.request, adjustment.outfit, garments))
     : null;
-  const input = adjustment
-    ? adjustmentMessages(
+  const request = adjustment
+    ? adjustmentRequest(
         adjustment.outfit,
         garments,
         background,
         adjustment.request,
       )
-    : JSON.stringify(background);
+    : { input: JSON.stringify(background), text: { format: outputFormat } };
   const maxOutput = 2500;
   const payload = {
     model,
@@ -296,8 +255,7 @@ export async function suggest(
       " " +
       outfitRoleGuidance +
       " For an item outside available inventory, give it its own P1, P2 or subsequent P ref in proposals, with a concrete garment name, outfit category and color. Reference the same P number in edits or ids and in the explanation. For owned garments use only the exact supplied G refs. Return an empty proposals list when every chosen piece is owned. For an explicit request for an unowned item include the proposed item in the outfit and retain unrelated pieces. Do not create entries for an alternative the wearer did not select.",
-    input,
-    text: { format: adjustment ? adjustmentFormat : outputFormat },
+    ...request,
     max_output_tokens: maxOutput,
     store: false,
   };

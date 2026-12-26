@@ -49,7 +49,7 @@ export function wardrobeFallback(
 export function applyOutfitChanges(
   base: { category: Slot; garment_id: string }[],
   changes: unknown,
-  garments: RatedGarment[],
+  garments: (RatedGarment & { name?: string })[],
 ) {
   if (!Array.isArray(changes))
     throw new AppError(
@@ -58,12 +58,8 @@ export function applyOutfitChanges(
       "invalid_edit_list",
     );
   const ids = base.map((p) => p.garment_id);
-  const available = new Set(
-    garments.filter((g) => g.available).map((g) => g.id),
-  );
-  const label = (id: string) =>
-    (garments.find((g) => g.id === id) as { name?: string } | undefined)
-      ?.name ?? "that garment";
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const label = (id: string) => byId.get(id)?.name ?? "that garment";
   for (const change of changes) {
     if (
       !change ||
@@ -80,7 +76,7 @@ export function applyOutfitChanges(
     if (change.action === "replace") {
       if (
         index < 0 ||
-        !available.has(change.replacement_id) ||
+        !byId.get(change.replacement_id)?.available ||
         (id !== change.replacement_id && ids.includes(change.replacement_id))
       )
         throw new AppError(
@@ -94,6 +90,7 @@ export function applyOutfitChanges(
       continue;
     }
     if (change.action === "add" && index >= 0) continue;
+    if (change.action === "remove" && index < 0 && byId.has(id)) continue;
     if (change.action !== "add" && index < 0)
       throw new AppError(
         409,
@@ -102,7 +99,7 @@ export function applyOutfitChanges(
           ", which isn’t selected. Name the current piece or use Choose pieces.",
         "piece_not_selected",
       );
-    if (change.action !== "remove" && !available.has(id))
+    if (change.action !== "remove" && !byId.get(id)?.available)
       throw new AppError(
         409,
         "The stylist chose an unavailable garment. Pick an available item in Choose pieces.",

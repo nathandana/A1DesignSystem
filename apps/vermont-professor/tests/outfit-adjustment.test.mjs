@@ -6,7 +6,7 @@ import {
   explicitOutfitEdit,
   requestedLayerOrder,
   namedOutfitEdit,
-  adjustmentMessages,
+  adjustmentRequest,
   requestedKinds,
 } from "../lib/outfit-adjustment.ts";
 import {
@@ -158,12 +158,13 @@ test("keeps the existing pieces when adding several named layers and accessories
   );
 });
 test("the saved suggestion precedes the exact new request, with every existing piece in dressing order", () => {
-  const [background, current, last] = adjustmentMessages(
+  const { input } = adjustmentRequest(
     base(ids),
     inventory,
     { weekday: "Friday" },
     "Burgundy Sweater",
   );
+  const [background, current, last] = input;
   assert.equal(background.role, "user");
   assert.equal(current.role, "assistant");
   assert.deepEqual(last, { role: "user", content: "Burgundy Sweater" });
@@ -178,6 +179,23 @@ test("the saved suggestion precedes the exact new request, with every existing p
     [...requestedKinds("Only change the green sweater to burgundy", inventory)],
     ["green", "red"],
   );
+});
+test("stylist removals, moves and swaps target only the saved outfit, while additions can use new pieces", () => {
+  const { text } = adjustmentRequest(
+    base(ids),
+    inventory,
+    {},
+    "Change a layer",
+  );
+  const edits = text.format.schema.properties.changes.items.anyOf;
+  const targetFor = (action) =>
+    edits.find((edit) => edit.properties.action.enum.includes(action))
+      .properties.garment_id;
+  const selectedRefs = ["G7", "G1", "G2", "G4", "G5", "G6"];
+  for (const action of ["remove", "move", "replace"]) {
+    assert.deepEqual(targetFor(action).enum, selectedRefs);
+  }
+  assert.deepEqual(targetFor("add"), { type: "string" });
 });
 test("replacement keeps the original position and a fresh suggestion prefers a different valid combination", () => {
   const changed = applyOutfitChanges(
@@ -200,5 +218,31 @@ test("replacement keeps the original position and a fresh suggestion prefers a d
   assert.deepEqual(
     chooseRecommendation([choices[0]], inventory, [], () => 0, ids).ids,
     ids,
+  );
+});
+
+test("removing an absent piece preserves the selected one and allows the remaining edits", () => {
+  const initial = ["shirt", "green", "pants", "boots"];
+  const pieces = base(initial).vp_outfit_pieces;
+  const remove = (garment_id) => ({ action: "remove", garment_id });
+  assert.deepEqual(
+    applyOutfitChanges(pieces, [remove("red")], inventory),
+    initial,
+  );
+  assert.deepEqual(
+    applyOutfitChanges(
+      pieces,
+      [
+        remove("red"),
+        { action: "replace", garment_id: "green", replacement_id: "red" },
+        remove("green"),
+      ],
+      inventory,
+    ),
+    ["shirt", "red", "pants", "boots"],
+  );
+  assert.throws(
+    () => applyOutfitChanges(pieces, [remove("unknown")], inventory),
+    { code: "piece_not_selected" },
   );
 });

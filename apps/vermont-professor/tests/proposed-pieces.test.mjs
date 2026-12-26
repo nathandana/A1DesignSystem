@@ -23,6 +23,20 @@ test("resolves owned names, codes and bracketed refs without adding wishlist ent
   assert.equal(r.resolve("blue shirt"), "a");
   assert.deepEqual(r.selected(["a"]), []);
 });
+test("a proposal cannot redirect an edit away from a selected wardrobe reference", () => {
+  const r = resolveOutfitPieces(
+    owner,
+    wardrobe,
+    [{ ref: "G1", name: "Linen vest", category: "layer", color: "blue" }],
+    "",
+    ["a", "b", "c"],
+  );
+  assert.equal(r.resolve("G1", false), "a");
+  assert.deepEqual(r.describe("[[G1]]"), {
+    ids: ["a"],
+    description: "Blue shirt",
+  });
+});
 test("turns unknown additions into named proposals and deduplicates the selected look", () => {
   const r = resolveOutfitPieces(
     owner,

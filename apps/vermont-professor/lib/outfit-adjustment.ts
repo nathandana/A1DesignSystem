@@ -1,3 +1,4 @@
+import { proposalSchema } from "./proposed-pieces.ts";
 import { AppError, slotLabels, type Garment, type Outfit } from "./wardrobe.ts";
 import { resolveOutfitOverlaps } from "./outfit-overlaps.ts";
 
@@ -167,7 +168,58 @@ export function namedOutfitEdit(
   };
 }
 
-export function adjustmentMessages(
+function changeSchema(target: { action: object; garment_id: object }) {
+  const properties = {
+    ...target,
+    replacement_id: { type: ["string", "null"] },
+    before_id: { type: ["string", "null"] },
+  };
+  return {
+    type: "object",
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
+  };
+}
+
+function adjustmentFormat(selectedRefs: string[]) {
+  const add = changeSchema({
+    action: { type: "string", enum: ["add"] },
+    garment_id: { type: "string" },
+  });
+  const items = selectedRefs.length
+    ? {
+        anyOf: [
+          changeSchema({
+            garment_id: { type: "string", enum: selectedRefs },
+            action: { type: "string", enum: ["remove", "move", "replace"] },
+          }),
+          add,
+        ],
+      }
+    : add;
+  const properties = {
+    proposals: proposalSchema,
+    changes: { type: "array", items },
+    explanation: { type: "string" },
+    clarification: { type: ["string", "null"] },
+    preferenceQuotes: { type: "array", items: { type: "string" } },
+    supersededNotes: { type: "array", items: { type: "string" } },
+  };
+  return {
+    type: "json_schema",
+    name: "outfit_adjustment",
+    strict: true,
+    schema: {
+      type: "object",
+      properties,
+      required: Object.keys(properties),
+      additionalProperties: false,
+    },
+  };
+}
+
+export function adjustmentRequest(
   base: AdjustmentBase,
   wardrobe: Garment[],
   background: object,
@@ -176,38 +228,38 @@ export function adjustmentMessages(
   const byId = new Map(
     wardrobe.map((g, i) => [g.id, { ...g, ref: "G" + (i + 1) }]),
   );
-  return [
-    { role: "user", content: JSON.stringify(background) },
-    {
-      role: "assistant",
-      content: JSON.stringify({
-        currentOutfit: {
-          occasion: base.occasion,
-          explanation: base.explanation,
-          pieces: base.vp_outfit_pieces.map((p) => {
-            const g = byId.get(p.garment_id);
-            if (!g)
-              throw new AppError(
-                409,
-                "A piece in the displayed outfit is no longer in your wardrobe. Reopen Today and choose its replacement.",
-                "outfit_piece_missing",
-              );
-            return {
-              ref: g.ref,
-              name: g.name,
-              category: p.category,
-              color: g.color,
-              brand: g.brand,
-              material: g.source_details?.material,
-              details: g.note,
-              available: g.available,
-            };
-          }),
-        },
-      }),
-    },
-    { role: "user", content: request },
-  ];
+  const pieces = base.vp_outfit_pieces.map((p) => {
+    const g = byId.get(p.garment_id);
+    if (!g)
+      throw new AppError(
+        409,
+        "A piece in the displayed outfit is no longer in your wardrobe. Reopen Today and choose its replacement.",
+        "outfit_piece_missing",
+      );
+    return {
+      ref: g.ref,
+      name: g.name,
+      category: p.category,
+      color: g.color,
+      brand: g.brand,
+      material: g.source_details?.material,
+      details: g.note,
+      available: g.available,
+    };
+  });
+  const currentOutfit = {
+    occasion: base.occasion,
+    explanation: base.explanation,
+    pieces,
+  };
+  return {
+    input: [
+      { role: "user", content: JSON.stringify(background) },
+      { role: "assistant", content: JSON.stringify({ currentOutfit }) },
+      { role: "user", content: request },
+    ],
+    text: { format: adjustmentFormat(pieces.map((p) => p.ref)) },
+  };
 }
 
 export function requestedKinds(request: string, wardrobe: Garment[]) {
