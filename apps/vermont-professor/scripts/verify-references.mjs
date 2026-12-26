@@ -330,12 +330,14 @@ export async function verifyReferences({
   }
   photoPaths.add(a);
   photoPaths.add(replaced);
-  const tomorrow = new Date(new Date(day + "T12:00:00Z").getTime() + 86400000)
+  const laterDay = new Date(
+    new Date(day + "T12:00:00Z").getTime() + 2 * 86400000,
+  )
     .toISOString()
     .slice(0, 10);
   const future = await ok("outfits", owner.token, {
     action: "manual",
-    day: tomorrow,
+    day: laterDay,
     ids: [ids["Test knit"], ids["Test trousers"], ids["Test shoes"]],
   });
   assert.equal(

@@ -170,7 +170,7 @@ try {
     viewport: { width: 1365, height: 900 },
     timezoneId: zone,
   });
-  const page = await context.newPage();
+  let page = await context.newPage();
   await page.goto(origin.origin);
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
@@ -190,7 +190,7 @@ try {
       day: tomorrow.day,
       ids: nextIds,
     });
-    const tabs = page.getByRole("tablist");
+    let tabs = page.getByRole("tablist");
     const tab = (name) => tabs.getByRole("tab", { name, exact: true });
     await expect(tabs.getByRole("tab")).toHaveText([
       "Today",
@@ -235,10 +235,14 @@ try {
     await page.goto(origin.origin + "/planner");
     await expect(tab("Future")).toHaveAttribute("aria-selected", "true");
 
-    const cdp = await context.newCDPSession(page);
-    const afternoon = timeZoneAtHour(15);
-    await cdp.send("Emulation.setTimezoneOverride", { timezoneId: afternoon });
-    await page.getByRole("link", { name: "Stylist", exact: true }).click();
+    const afternoon = await browser.newContext({
+      timezoneId: timeZoneAtHour(15),
+      storageState: await context.storageState(),
+      viewport: { width: 1365, height: 900 },
+    });
+    page = await afternoon.newPage();
+    tabs = page.getByRole("tablist");
+    await page.goto(origin.origin);
     await expect(tab("Tomorrow")).toHaveAttribute("aria-selected", "true");
     await expect(
       page.getByRole("heading", { name: /^Tomorrow’s outfit for/ }),
