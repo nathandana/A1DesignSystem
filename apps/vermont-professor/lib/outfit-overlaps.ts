@@ -12,7 +12,7 @@ export function wornCategory(piece: Pick<Piece, "category" | "name">): Slot {
     return "socks";
   return piece.category;
 }
-function exclusiveRole(piece: Piece) {
+export function exclusiveRole(piece: Pick<Piece, "category" | "name">) {
   const category = wornCategory(piece);
   const name = piece.name ?? "";
   if (category === "shoes") return "footwear";
@@ -35,6 +35,33 @@ function exclusiveRole(piece: Piece) {
   )
     return "hats";
   return null;
+}
+
+// Preserve the wearer's order even when the stylist omits or rearranges their selections.
+export function keepSelectedPieces<T extends Piece>(
+  selected: T[],
+  suggested: T[],
+  request: string,
+) {
+  const pinned = new Set(selected.map((g) => g.id));
+  const occupied = new Set(selected.map(exclusiveRole).filter(Boolean));
+  const offers = suggested.filter(
+    (g) => !pinned.has(g.id) && !occupied.has(exclusiveRole(g)),
+  );
+  const allowed = new Set(
+    resolveOutfitOverlaps(offers, request).pieces.map((g) => g.id),
+  );
+  const order = [...new Set(suggested.map((g) => g.id))];
+  let next = 0;
+  const byId = new Map(suggested.map((g) => [g.id, g]));
+  const result = order.flatMap((id) =>
+    pinned.has(id)
+      ? [selected[next++]]
+      : allowed.has(id)
+        ? [byId.get(id)!]
+        : [],
+  );
+  return [...result, ...selected.slice(next)];
 }
 export const outfitRoleGuidance =
   "Choose one pair of shoes, one waist belt and one set of main bottoms for a single look. Put alternative choices in separate outfits. Boot socks are socks, even when catalogued as accessories. Keep distinct functional layers, such as a shirt, sweater, blazer and coat, and compatible accessories.";

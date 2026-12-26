@@ -1,6 +1,10 @@
 import { suggestedItemId, suggestedRole } from "./item-catalog.ts";
 import { slots, type Slot, type Garment } from "./wardrobe.ts";
 import { basicPieceNames, outfitEssentials } from "./outfit-essentials.ts";
+import { exclusiveRole, wornCategory } from "./outfit-overlaps.ts";
+export type RemovedPiece = Pick<Garment, "id" | "name" | "category"> & {
+  replace: boolean;
+};
 export type ProposedPiece = {
   id: string;
   name: string;
@@ -53,16 +57,34 @@ export function resolveOutfitPieces(
       : g,
   );
   const retired = new Set(
-    wardrobe.filter((g) => g.catalog_state === "deleted").map((g) => g.id),
+    wardrobe
+      .filter(
+        (g) =>
+          g.catalog_state === "deleted" ||
+          (!g.available && g.catalog_state !== "wishlist"),
+      )
+      .map((g) => g.id),
   );
-  function offer(name: string, category: Slot, color = "") {
+  function offer(
+    name: string,
+    category: Slot,
+    color = "",
+    excluded?: ReadonlySet<string>,
+  ) {
     const actual = wardrobe.find(
       (g) =>
         normalize(g.name) === normalize(name) &&
+        !excluded?.has(g.id) &&
         g.catalog_state !== "deleted" &&
         (g.available || g.catalog_state === "wishlist"),
     );
-    const id = actual?.id ?? suggestedItemId(owner, name, retired);
+    const id =
+      actual?.id ??
+      suggestedItemId(
+        owner,
+        name,
+        excluded?.size ? new Set([...retired, ...excluded]) : retired,
+      );
     if (actual?.available && actual.catalog_state !== "wishlist")
       return actual.id;
     proposed.set(id, {
@@ -131,7 +153,12 @@ export function resolveOutfitPieces(
         [g.code, g.name].some((v) => v && normalize(v) === key),
       );
     if (row) {
-      if (row.available || current.includes(row.id)) return row.id;
+      if (row.catalog_state === "deleted") return null;
+      if (
+        row.available ||
+        (row.catalog_state === "wishlist" && current.includes(row.id))
+      )
+        return row.id;
       if (row.catalog_state === "wishlist" && allowNew)
         return offer(row.name, row.category, row.color);
       return null;
@@ -161,7 +188,11 @@ export function resolveOutfitPieces(
     );
     return { ids: [...ids], description };
   }
-  function complete(values: (string | null)[], occasion = request) {
+  function complete(
+    values: (string | null)[],
+    occasion = request,
+    excluded?: ReadonlySet<string>,
+  ) {
     const ids = [
       ...new Set(
         values.filter(
@@ -172,19 +203,84 @@ export function resolveOutfitPieces(
     ];
     for (const { slot, owned } of outfitEssentials(
       catalog.filter((g) => ids.includes(g.id)),
-      catalog,
+      excluded?.size ? catalog.filter((g) => !excluded.has(g.id)) : catalog,
       occasion,
     )) {
-      const id = owned?.id ?? offer(basicPieceNames[slot], slot);
+      const name = basicPieceNames[slot];
+      const alternate =
+        excluded?.size &&
+        catalog.some(
+          (g) => excluded.has(g.id) && normalize(g.name) === normalize(name),
+        );
+      const id =
+        owned?.id ??
+        offer(
+          alternate ? "Alternative " + name.toLowerCase() : name,
+          slot,
+          "",
+          excluded,
+        );
       if (!ids.includes(id)) ids.push(id);
     }
     return ids;
+  }
+  function completeSelection(
+    values: (string | null)[],
+    occasion: string,
+    removed?: RemovedPiece,
+  ) {
+    if (!removed) return complete([...values, ...current], occasion);
+    const excluded = new Set(
+      catalog
+        .filter(
+          (g) =>
+            !current.includes(g.id) &&
+            (g.id === removed.id ||
+              normalize(g.name) === normalize(removed.name)),
+        )
+        .map((g) => g.id),
+    );
+    const ids = [...new Set([...values, ...current])].filter(
+      (id): id is string => !!id && !excluded.has(id),
+    );
+    const role = (g: Pick<Garment, "name" | "category">) =>
+      exclusiveRole(g) ?? wornCategory(g);
+    const isAlternative = (g: Garment) =>
+      !excluded.has(g.id) &&
+      !current.includes(g.id) &&
+      g.available &&
+      role(g) === role(removed);
+    if (
+      removed.replace &&
+      !catalog.some((g) => ids.includes(g.id) && isAlternative(g))
+    ) {
+      const other = catalog
+        .filter((g) => isAlternative(g) && g.catalog_state !== "wishlist")
+        .sort((a, b) => (b.rating ?? 3) - (a.rating ?? 3))[0];
+      const name =
+        exclusiveRole(removed) === "belts"
+          ? "Coordinating belt"
+          : basicPieceNames[wornCategory(removed)];
+      ids.push(
+        other?.id ??
+          offer(
+            normalize(name) === normalize(removed.name)
+              ? "Alternative " + name.toLowerCase()
+              : name,
+            wornCategory(removed),
+            "",
+            excluded,
+          ),
+      );
+    }
+    return complete(ids, occasion, excluded);
   }
   return {
     catalog,
     resolve,
     describe,
     complete,
+    completeSelection,
     selected: (ids: string[]) =>
       ids.flatMap((id) => (proposed.has(id) ? [proposed.get(id)!] : [])),
   };

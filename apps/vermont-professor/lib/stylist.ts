@@ -2,11 +2,14 @@ import {
   proposalSchema,
   resolveOutfitPieces,
   requestedItemName,
+  type RemovedPiece,
 } from "./proposed-pieces.ts";
 import { styleModel } from "./style-model.ts";
 import {
   outfitRoleGuidance,
+  keepSelectedPieces,
   resolveOutfitOverlaps,
+  wornCategory,
 } from "./outfit-overlaps.ts";
 import {
   adjustmentRequest,
@@ -27,6 +30,8 @@ import {
   maxStyleNotes,
   type Forecast,
   garmentSelection,
+  missingSlots,
+  selectedGarments,
   type Garment,
 } from "./wardrobe.ts";
 
@@ -143,6 +148,11 @@ export async function suggest(
     day: string;
     forecast: Forecast | null;
     freshFrom?: string[];
+    selection?: {
+      pieces: Garment[];
+      instructions: string;
+      removed?: RemovedPiece;
+    };
     adjustment?: {
       request: string;
       outfit: AdjustmentBase;
@@ -191,6 +201,18 @@ export async function suggest(
     forecast: context.forecast,
     learnedStyle: session.learnedStyle,
     preferences: session.profile,
+    ...(context.selection && {
+      selectedByWearer: context.selection.pieces.map((g) => ({
+        ref: "G" + (garments.findIndex((row) => row.id === g.id) + 1),
+        name: g.name,
+      })),
+      wearerInstructions: context.selection.instructions,
+      removedPiece: context.selection.removed && {
+        name: context.selection.removed.name,
+        category: context.selection.removed.category,
+        chooseReplacement: context.selection.removed.replace,
+      },
+    }),
     wearer: wearerContext(session.quiz ?? null),
     recentWears: context.freshFrom
       ? recent.data?.filter((w) => w.day < context.day)
@@ -226,9 +248,12 @@ export async function suggest(
     ),
   };
   const adjustment = context.adjustment;
+  const eligible = garments.filter(
+    (g) => g.available && g.catalog_state !== "deleted",
+  );
   const named = adjustment
-    ? (namedOutfitEdit(adjustment.request, adjustment.outfit, garments) ??
-      explicitOutfitEdit(adjustment.request, adjustment.outfit, garments))
+    ? (namedOutfitEdit(adjustment.request, adjustment.outfit, eligible) ??
+      explicitOutfitEdit(adjustment.request, adjustment.outfit, eligible))
     : null;
   const request = adjustment
     ? adjustmentRequest(
@@ -254,6 +279,9 @@ export async function suggest(
           ].join(" ")) +
       " " +
       outfitRoleGuidance +
+      (context.selection
+        ? " Return one complete outfit built around selectedByWearer. Keep every selected piece, in its supplied relative order. Add only missing essentials and pieces directly called for by the wearer's instructions, occasion or weather. Follow wearerInstructions for the remaining choices, colors, occasion and styling. Never substitute or suggest an alternative to a selection. Leave removedPiece out of the outfit. If chooseReplacement is true, include a different garment that serves the removed piece’s role."
+        : "") +
       " For an item outside available inventory, give it its own P1, P2 or subsequent P ref in proposals, with a concrete garment name, outfit category and color. Reference the same P number in edits or ids and in the explanation. For owned garments use only the exact supplied G refs. Return an empty proposals list when every chosen piece is owned. For an explicit request for an unowned item include the proposed item in the outfit and retain unrelated pieces. Do not create entries for an alternative the wearer did not select.",
     ...request,
     max_output_tokens: maxOutput,
@@ -303,7 +331,9 @@ export async function suggest(
       "stylist_empty_response",
     );
   const current =
-    adjustment?.outfit.vp_outfit_pieces.map((p) => p.garment_id) ?? [];
+    adjustment?.outfit.vp_outfit_pieces.map((p) => p.garment_id) ??
+    context.selection?.pieces.map((g) => g.id) ??
+    [];
   const pieces = resolveOutfitPieces(
     session.owner,
     garments,
@@ -422,6 +452,7 @@ export async function suggest(
           adjustment.outfit.vp_outfit_pieces,
           changes,
           pieces.catalog,
+          false,
         ),
         adjustment.request,
         pieces.catalog,
@@ -435,13 +466,16 @@ export async function suggest(
           ? linked.description
           : "Selected pieces: " +
             ids
-              .map((id) => garments.find((g) => g.id === id)?.name)
+              .map((id) => pieces.catalog.find((g) => g.id === id)?.name)
               .join(", ") +
             ".";
       edit = { ids, explanation };
     }
+    const dropped = new Set(current.filter((id) => !edit.ids.includes(id)));
+    const complete = pieces.complete(edit.ids, occasion, dropped);
+    const added = complete.filter((id) => !edit.ids.includes(id));
     const resolved = wearable(
-      edit.ids,
+      complete,
       adjustment.request,
       edit.ids.filter((id) => !current.includes(id)),
     );
@@ -449,7 +483,21 @@ export async function suggest(
     return {
       ids: garmentSelection(ids, pieces.catalog),
       proposals: pieces.selected(ids),
-      explanation: (resolved.explanation || edit.explanation).slice(0, 1200),
+      explanation: [
+        resolved.explanation || edit.explanation,
+        added.length
+          ? "Added " +
+            new Intl.ListFormat("en").format(
+              pieces.catalog
+                .filter((g) => added.includes(g.id))
+                .map((g) => g.name),
+            ) +
+            " to complete the outfit."
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .slice(0, 1200),
       occasion: revisedOccasion(occasion, adjustment.request),
       learnedStyle: learnedPreference(
         session.learnedStyle,
@@ -472,10 +520,36 @@ export async function suggest(
       )
         return option;
       const linked = pieces.describe(option.explanation);
-      const ids = pieces.complete(
-        [...option.ids.map((id) => pieces.resolve(id)), ...linked.ids],
-        occasion,
-      );
+      const suggested = [
+        ...option.ids.map((id) => pieces.resolve(id)),
+        ...linked.ids,
+      ];
+      const ids = context.selection
+        ? pieces.completeSelection(
+            suggested,
+            occasion,
+            context.selection.removed,
+          )
+        : pieces.complete(suggested, occasion);
+      if (context.selection) {
+        const byId = new Map(pieces.catalog.map((g) => [g.id, g]));
+        const kept = keepSelectedPieces(
+          context.selection.pieces,
+          ids.map((id) => byId.get(id)!),
+          occasion,
+        );
+        const removed =
+          kept.length !== ids.length ||
+          linked.ids.some((id) => !kept.some((g) => g.id === id));
+        return {
+          ids: kept.map((g) => g.id),
+          explanation: removed
+            ? "Your outfit includes " +
+              new Intl.ListFormat("en").format(kept.map((g) => g.name)) +
+              "."
+            : linked.description,
+        };
+      }
       const resolved = wearable(ids, occasion);
       return {
         ids: resolved.pieces.map((g) => g.id),
@@ -499,4 +573,73 @@ export async function suggest(
     occasion,
     learnedStyle: null,
   };
+}
+
+export async function styleSelectedPieces(
+  session: Session,
+  raw: unknown,
+  catalog: Garment[],
+  {
+    day,
+    occasion,
+    instructions,
+    forecast,
+    omitted,
+    removed,
+  }: {
+    day: string;
+    occasion: string;
+    instructions: string;
+    forecast: Forecast | null;
+    omitted?: ReadonlySet<string>;
+    removed?: RemovedPiece;
+  },
+) {
+  const selected = selectedGarments(raw, catalog, omitted);
+  if (!selected.length && !instructions && !omitted)
+    throw new AppError(
+      400,
+      "Choose a piece to build around or describe the outfit you want.",
+      "empty_selection",
+    );
+  const ids = selected.map((g) => g.id);
+  const missing = missingSlots(
+    selected.map((g) => ({ ...g, category: wornCategory(g) })),
+  );
+  if (!missing.length && !instructions && !removed?.replace)
+    return {
+      ids,
+      proposals: [],
+      explanation: "",
+      occasion,
+      learnedStyle: null,
+    };
+  const brief = instructions
+    ? revisedOccasion(occasion, instructions)
+    : occasion || "Everyday outfit for " + weekdayFor(day);
+  try {
+    return await suggest(session, brief, catalog, {
+      day,
+      forecast,
+      selection: { pieces: selected, instructions, removed },
+    });
+  } catch (error) {
+    if (!(error instanceof AppError) || ![429, 502, 503].includes(error.status))
+      throw error;
+    const pieces = resolveOutfitPieces(session.owner, catalog, [], "", ids);
+    const complete = garmentSelection(
+      pieces.completeSelection(ids, brief, removed),
+      pieces.catalog,
+    );
+    return {
+      ids: complete,
+      proposals: pieces.selected(complete),
+      occasion: brief,
+      learnedStyle: null,
+      explanation:
+        complete.length > ids.length
+          ? "The AI stylist was unavailable. Your selected pieces were kept and the missing essentials were filled from your wardrobe or wishlist suggestions."
+          : "The AI stylist was unavailable. Your selected pieces were saved.",
+    };
+  }
 }

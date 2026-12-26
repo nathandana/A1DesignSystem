@@ -7,6 +7,37 @@ export type AdjustmentBase = Pick<
   "id" | "occasion" | "explanation" | "vp_outfit_pieces"
 >;
 
+// Reconcile the working copy only. Saved versions and wear logs keep their original pieces.
+export function prepareOutfitEdit(base: AdjustmentBase, garments: Garment[]) {
+  const inherited = new Set(base.vp_outfit_pieces.map((p) => p.garment_id));
+  const catalog = garments.map((g) =>
+    g.catalog_state === "wishlist"
+      ? { ...g, available: inherited.has(g.id) }
+      : g,
+  );
+  const available = new Map(
+    catalog
+      .filter((g) => g.available && g.catalog_state !== "deleted")
+      .map((g) => [g.id, g]),
+  );
+  const omitted = new Set<string>();
+  const pieces = base.vp_outfit_pieces.flatMap((p) => {
+    const garment = available.get(p.garment_id);
+    if (garment) return [{ ...p, category: garment.category }];
+    omitted.add(p.garment_id);
+    return [];
+  });
+  return {
+    outfit: {
+      ...base,
+      vp_outfit_pieces: pieces,
+      explanation: omitted.size ? "" : base.explanation,
+    },
+    catalog,
+    omitted,
+  };
+}
+
 // Distinguish pieces that share a broad category, such as a shirt under a sweater.
 const clothingKinds = [
   [

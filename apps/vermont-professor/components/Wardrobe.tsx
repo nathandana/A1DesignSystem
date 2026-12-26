@@ -58,7 +58,7 @@ import { FitCheck } from "./FitCheck";
 import { Link, DefinitionList } from "./ui";
 import { GarmentWearNotes } from "./OutfitVerification";
 import { resizePhoto } from "./resize-photo";
-import { InventoryImport } from "./WardrobeImages";
+import { IllustrationEdits, InventoryImport } from "./WardrobeImages";
 import { SizeSelect } from "./SizeSelect";
 import {
   garmentSizeField,
@@ -608,6 +608,7 @@ export function Wardrobe(
             <Grid columns={{ xs: 1, md: 2 }} gap={24} alignItems="start">
               <GarmentGallery
                 garment={full}
+                aiEnabled={data.aiEnabled}
                 api={props.api}
                 refresh={props.refresh}
               />
@@ -865,7 +866,10 @@ export function Wardrobe(
           onClose={() => setPreview(null)}
         >
           <Stack gap={16}>
-            <GarmentRecord garment={quick} />
+            <GarmentRecord
+              garment={quick}
+              editIllustration={data.aiEnabled ? props : undefined}
+            />
             <ItemActions
               item={quick}
               api={props.api}
@@ -906,9 +910,11 @@ export function Wardrobe(
 export function GarmentRecord({
   garment: g,
   large = false,
+  editIllustration,
 }: {
   garment: Garment;
   large?: boolean;
+  editIllustration?: Actions;
 }) {
   const d = garmentDetails(g),
     url = garmentDetailImage(g);
@@ -948,6 +954,14 @@ export function GarmentRecord({
         <div className="garment-quick-image">
           {url ? <img src={url} alt={g.name} /> : <Swatch color={g.color} />}
         </div>
+      )}
+      {editIllustration && g.generated_url && (
+        <IllustrationEdits
+          garment={g}
+          showSource={url !== g.generated_url}
+          api={editIllustration.api}
+          refresh={editIllustration.refresh}
+        />
       )}
       <DefinitionList
         labelWidth="fixed"

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import {
   slots,
   slotLabels,
+  maxOutfitBrief,
   type Outfit,
   type Workspace,
 } from "../lib/wardrobe";
@@ -14,6 +15,7 @@ import {
   ErrorNote,
   Paragraph,
   Stack,
+  TextareaField,
   jsonPost,
   useAction,
   type Actions,
@@ -43,12 +45,10 @@ export function OutfitPiecesForm({
     })),
   ];
   const requestId = useRef<string | null>(null);
+  const [instructions, setInstructions] = useState("");
   const [selected, setSelected] = useState<string[]>(() =>
     (base?.vp_outfit_pieces ?? []).flatMap((p) =>
-      choices.some(
-        (g) =>
-          g.id === p.garment_id && g.available && g.category === p.category,
-      )
+      choices.some((g) => g.id === p.garment_id && g.available)
         ? [p.garment_id]
         : [],
     ),
@@ -59,8 +59,14 @@ export function OutfitPiecesForm({
     void task.run(async () => {
       if (
         base &&
+        !instructions.trim() &&
         selected.length === base.vp_outfit_pieces.length &&
-        selected.every((id, i) => id === base.vp_outfit_pieces[i].garment_id)
+        selected.every(
+          (id, i) =>
+            id === base.vp_outfit_pieces[i].garment_id &&
+            choices.find((g) => g.id === id)?.category ===
+              base.vp_outfit_pieces[i].category,
+        )
       ) {
         close();
         return;
@@ -71,10 +77,11 @@ export function OutfitPiecesForm({
         jsonPost({
           action: "manual",
           day: base?.day ?? data.day,
+          request_id: requestId.current,
+          instructions: instructions.trim(),
           ...(base && {
             outfit: base.id,
             version: base.adjustment_version ?? null,
-            request_id: requestId.current,
           }),
           occasion,
           ids: selected,
@@ -88,9 +95,23 @@ export function OutfitPiecesForm({
     <form onSubmit={submit}>
       <Stack gap={16}>
         <Paragraph size="sm">
-          Choose every piece you plan to wear. Add layers from innermost to
-          outermost.
+          Choose the pieces you want to wear. The stylist keeps your selections
+          and fills in missing essentials.
         </Paragraph>
+        {selected.length > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="tertiary"
+            disabled={task.pending}
+            onClick={() => {
+              setSelected([]);
+              requestId.current = null;
+            }}
+          >
+            Clear selections
+          </Button>
+        )}
         {slots.map((slot) => {
           const options = choices.filter(
             (g) =>
@@ -116,6 +137,17 @@ export function OutfitPiecesForm({
             />
           );
         })}
+        <TextareaField
+          label="Instructions for the stylist (optional)"
+          rows={2}
+          maxLength={maxOutfitBrief}
+          hint="For example, keep it casual for an outdoor lunch."
+          value={instructions}
+          onChange={(e) => {
+            setInstructions(e.target.value);
+            requestId.current = null;
+          }}
+        />
         {selected.length > 1 && (
           <details>
             <summary>Layer order</summary>
@@ -175,7 +207,11 @@ export function OutfitPiecesForm({
         )}
         <ErrorNote message={task.error} />
         <ButtonContainer align="end">
-          <Button type="submit" loading={task.pending}>
+          <Button
+            type="submit"
+            loading={task.pending}
+            disabled={!selected.length && !instructions.trim()}
+          >
             Save outfit
           </Button>
           <Button

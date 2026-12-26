@@ -50,6 +50,7 @@ export function applyOutfitChanges(
   base: { category: Slot; garment_id: string }[],
   changes: unknown,
   garments: (RatedGarment & { name?: string })[],
+  requireComplete = true,
 ) {
   if (!Array.isArray(changes))
     throw new AppError(
@@ -120,7 +121,7 @@ export function applyOutfitChanges(
       );
     ids.splice(before, 0, id);
   }
-  return garmentSelection(ids, garments);
+  return requireComplete ? garmentSelection(ids, garments) : ids;
 }
 
 export function chooseRecommendation(

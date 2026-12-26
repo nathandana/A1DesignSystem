@@ -1,7 +1,7 @@
 "use client";
 import NextLink from "next/link";
 import { useRef, useState } from "react";
-import { OutfitPiece } from "./OutfitPiece";
+import { changeOutfitPiece, OutfitPiece } from "./OutfitPiece";
 import { WardrobeGaps } from "./Planner";
 import { resolveOutfitOverlaps, wornCategory } from "../lib/outfit-overlaps";
 import { OutfitPicker } from "./OutfitPicker";
@@ -110,6 +110,13 @@ export function Today(props: Props) {
     "picker" | "swap" | "adjust" | "wear" | "versions" | null
   >(null);
   const [pieceId, setPieceId] = useState<string | null>(null);
+  const [replaceOnly, setReplaceOnly] = useState(false);
+  const [pieceNotice, setPieceNotice] = useState<{
+    id: string;
+    text: string;
+  } | null>(null);
+  const removing = useAction();
+  const removeRequest = useRef<{ key: string; id: string } | null>(null);
   const [restored, setRestored] = useState<{
     id: string;
     number: number;
@@ -153,6 +160,28 @@ export function Today(props: Props) {
     })) ??
     [];
   const missing = missingSlots(data.garments);
+  const openedPiece = selected.find((p) => p.id === pieceId);
+  function removePiece(id: string, name: string) {
+    if (!outfit) return;
+    void removing.run(async () => {
+      const key = [outfit.id, outfit.adjustment_version, id].join("/");
+      if (removeRequest.current?.key !== key)
+        removeRequest.current = { key, id: crypto.randomUUID() };
+      const saved = await changeOutfitPiece(
+        api,
+        outfit,
+        id,
+        removeRequest.current.id,
+      );
+      await refresh();
+      setPieceNotice({
+        id: saved.id,
+        text: "Removed " + name + " from this outfit.",
+      });
+      removeRequest.current = null;
+      document.getElementById("outfit-heading")?.focus();
+    });
+  }
   const { overlaps } = resolveOutfitOverlaps(selected);
   const invalid = selected.some(({ id, category }) => {
     const garment = catalog.get(id);
@@ -226,6 +255,8 @@ export function Today(props: Props) {
             >
               {selected.map((piece) => {
                 const g = catalog.get(piece.id);
+                const name =
+                  piece.name ?? g?.name ?? slotLabels[piece.category];
                 const photo = g?.photo_url || g?.generated_url;
                 return (
                   <Stack
@@ -236,14 +267,15 @@ export function Today(props: Props) {
                     gap={12}
                     className="outfit-piece"
                   >
-                    {g && (
-                      <button
-                        className="piece-hit"
-                        aria-label={"View " + g.name}
-                        aria-haspopup="dialog"
-                        onClick={() => setPieceId(g.id)}
-                      />
-                    )}
+                    <button
+                      className="piece-hit"
+                      aria-label={"View " + name}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setReplaceOnly(false);
+                        setPieceId(piece.id);
+                      }}
+                    />
                     {photo ? (
                       <img className="piece-photo" src={photo} alt="" />
                     ) : (
@@ -263,11 +295,42 @@ export function Today(props: Props) {
                             : "Unavailable"}
                         </Paragraph>
                       )}
+                      {!logged && (
+                        <div className="outfit-piece-actions">
+                          <Button
+                            size="sm"
+                            variant="tertiary"
+                            aria-label={"Replace " + name}
+                            disabled={removing.pending}
+                            onClick={() => {
+                              setReplaceOnly(true);
+                              setPieceId(piece.id);
+                            }}
+                          >
+                            Replace
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="tertiary"
+                            aria-label={"Remove " + name}
+                            disabled={removing.pending}
+                            onClick={() => removePiece(piece.id, name)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      )}
                     </Stack>
                   </Stack>
                 );
               })}
             </Grid>
+            {pieceNotice?.id === outfit.id && (
+              <Paragraph size="sm" role="status">
+                {pieceNotice.text}
+              </Paragraph>
+            )}
+            <ErrorNote message={removing.error} />
             {overlaps.length > 0 && (
               <Paragraph size="sm">
                 This outfit lists multiple options for{" "}
@@ -387,11 +450,16 @@ export function Today(props: Props) {
       {(!outfit || data.forecast) && (
         <WardrobeGaps {...props} missing={missing} />
       )}
-      {outfit && pieceId && catalog.get(pieceId) && (
+      {outfit && openedPiece && (
         <OutfitPiece
           {...props}
           outfit={outfit}
-          garment={catalog.get(pieceId)!}
+          piece={{
+            ...openedPiece,
+            name: openedPiece.name ?? slotLabels[openedPiece.category],
+          }}
+          garment={catalog.get(openedPiece.id)}
+          replaceOnly={replaceOnly}
           close={() => setPieceId(null)}
         />
       )}

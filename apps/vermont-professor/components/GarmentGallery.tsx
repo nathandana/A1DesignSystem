@@ -15,11 +15,13 @@ import {
   type Actions,
 } from "./ui";
 import { resizePhoto } from "./resize-photo";
+import { IllustrationEdits } from "./WardrobeImages";
 export function GarmentGallery({
   garment: g,
+  aiEnabled,
   api,
   refresh,
-}: Actions & { garment: Garment }) {
+}: Actions & { garment: Garment; aiEnabled: boolean }) {
   const photos = g.photos ?? [],
     [selected, setSelected] = useState(""),
     [pendingFiles, setPendingFiles] = useState<{ file: File; id: string }[]>(
@@ -27,16 +29,23 @@ export function GarmentGallery({
     ),
     [notice, setNotice] = useState("");
   const current =
-      photos.find((p) => p.id === selected) ??
-      photos.find((p) => p.path === g.photo_path) ??
-      photos[0],
+      selected === "illustration" && g.generated_url
+        ? undefined
+        : (photos.find((p) => p.id === selected) ??
+          photos.find((p) => p.path === g.photo_path) ??
+          photos[0]),
     task = useAction();
-  const imageUrl = current?.url || garmentDetailImage(g);
+  const imageUrl =
+    selected === "illustration" && g.generated_url
+      ? g.generated_url
+      : current?.url || garmentDetailImage(g);
   const label = current?.url
     ? current.label
-    : g.photo_url
-      ? "Cover photo"
-      : "Saved garment image";
+    : imageUrl && imageUrl === g.generated_url
+      ? "Saved illustration"
+      : g.photo_url
+        ? "Cover photo"
+        : "Saved garment image";
   async function change(action: string, photoId: string, file?: File) {
     const form = new FormData();
     form.set("garment", g.id);
@@ -75,7 +84,7 @@ export function GarmentGallery({
           <Swatch color={g.color} />
         </div>
       )}
-      {photos.length > 1 && (
+      {(photos.length > 1 || (photos.length > 0 && g.generated_url)) && (
         <div className="photo-strip" aria-label="Garment photo choices">
           {photos.map((p, i) => (
             <button
@@ -88,7 +97,26 @@ export function GarmentGallery({
               <img src={p.url} alt="" />
             </button>
           ))}
+          {g.generated_url && (
+            <button
+              type="button"
+              aria-label={"View illustration of " + g.name}
+              aria-pressed={imageUrl === g.generated_url}
+              onClick={() => setSelected("illustration")}
+            >
+              <img src={g.generated_url} alt="" />
+            </button>
+          )}
         </div>
+      )}
+      {aiEnabled && g.generated_url && (
+        <IllustrationEdits
+          garment={g}
+          api={api}
+          refresh={refresh}
+          onOpen={() => setSelected("illustration")}
+          showSource={imageUrl !== g.generated_url}
+        />
       )}
       {current && (
         <ButtonContainer>

@@ -82,7 +82,12 @@ export function DailySuggestion({
       </ButtonContainer>
     </Stack>
   ) : (
-    <Paragraph role="status">Choosing your outfit…</Paragraph>
+    <Stack gap={8} align="start">
+      <Paragraph role="status">Choosing your outfit…</Paragraph>
+      <Button variant="secondary" onClick={choose}>
+        Choose pieces
+      </Button>
+    </Stack>
   );
 }
 

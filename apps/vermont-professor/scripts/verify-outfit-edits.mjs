@@ -152,6 +152,228 @@ try {
     exact: true,
   });
   const dialog = page.getByRole("dialog", { name: "Adjust today’s outfit" });
+  if (stage === "selections") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await adjust.click();
+    await dialog.getByRole("tab", { name: "Choose pieces" }).click();
+    const panel = dialog.getByRole("tabpanel", { name: "Choose pieces" });
+    await panel.getByRole("button", { name: "Clear selections" }).click();
+    for (const [label, item] of [
+      ["Footwear", garments[4]],
+      ["Hat", garments[8]],
+    ]) {
+      const chooser = panel.getByRole("combobox", { name: label, exact: true });
+      await chooser.fill(item.name);
+      await dialog
+        .getByRole("option", { name: item.name, exact: true })
+        .click();
+      await chooser.press("Escape");
+    }
+    const note = "A casual bookstore visit. Include the white Oxford shirt.";
+    await panel
+      .getByLabel("Instructions for the stylist (optional)")
+      .fill(note);
+    await panel.getByRole("button", { name: "Save outfit" }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 85000 });
+    const first = (await ws()).outfit;
+    const idsOf = (o) => o.vp_outfit_pieces.map((p) => p.garment_id);
+    for (const i of [0, 4, 8])
+      assert.ok(idsOf(first).includes(garments[i].id), garments[i].name);
+    assert.ok(first.vp_outfit_pieces.some((p) => p.category === "bottom"));
+    assert.ok(first.occasion.includes(note));
+    assert.doesNotMatch(first.explanation, /AI stylist was unavailable/);
+    const list = page.getByRole("list", { name: "Outfit pieces" });
+    for (const row of await list.getByRole("listitem").all()) {
+      await expect(row.getByRole("button", { name: /^Remove / })).toBeVisible();
+      await expect(
+        row.getByRole("button", { name: /^Replace / }),
+      ).toBeVisible();
+    }
+    await list
+      .getByRole("button", { name: "Remove Wool hat", exact: true })
+      .click();
+    await expect(
+      list.getByRole("button", { name: "View Wool hat" }),
+    ).toHaveCount(0);
+    const removed = (await ws()).outfit;
+    assert.deepEqual(
+      idsOf(removed),
+      idsOf(first).filter((id) => id !== garments[8].id),
+    );
+    await list
+      .getByRole("button", { name: "Replace Leather boots", exact: true })
+      .click();
+    const replace = page.getByRole("dialog", { name: "Replace Leather boots" });
+    await replace
+      .getByLabel("Replace this piece")
+      .selectOption(garments[10].id);
+    await replace.getByRole("button", { name: "Replace this piece" }).click();
+    await expect(replace).toHaveCount(0);
+    const swapped = (await ws()).outfit;
+    assert.deepEqual(
+      idsOf(swapped),
+      idsOf(removed).map((id) =>
+        id === garments[4].id ? garments[10].id : id,
+      ),
+    );
+    await list
+      .getByRole("button", { name: "Remove Canvas shoes", exact: true })
+      .click();
+    await expect(
+      list.getByRole("button", { name: "View Canvas shoes" }),
+    ).toHaveCount(0, { timeout: 85000 });
+    const filled = await ws();
+    assert.ok(
+      filled.outfit.vp_outfit_pieces.some(
+        (p) => p.category === "shoes" && p.garment_id !== garments[10].id,
+      ),
+    );
+    assert.ok(
+      filled.garments.some((g) => g.id === garments[10].id && g.available),
+    );
+    assert.equal(filled.wears.length, 0);
+    checked(
+      await admin
+        .from("vp_garments")
+        .update({ available: false })
+        .eq("owner_id", owner)
+        .in("category", ["top", "bottom"]),
+    );
+    const start = {
+      action: "manual",
+      day,
+      request_id: crypto.randomUUID(),
+      ids: [garments[4].id, garments[7].id],
+    };
+    const started = await api("outfits", "POST", start);
+    assert.equal((await api("outfits", "POST", start)).id, started.id);
+    const sparse = await ws();
+    assert.ok(start.ids.every((id) => idsOf(sparse.outfit).includes(id)));
+    const candidate = sparse.proposedItems.find((g) => g.category === "bottom");
+    assert.ok(candidate, "A wardrobe without bottoms gets a proposed one");
+    await page.reload();
+    await list
+      .getByRole("button", { name: "Replace " + candidate.name, exact: true })
+      .click();
+    const proposalDialog = page.getByRole("dialog", {
+      name: "Replace " + candidate.name,
+    });
+    await proposalDialog
+      .getByLabel("Replace this piece")
+      .selectOption("stylist");
+    await proposalDialog
+      .getByLabel("Instructions for the stylist (optional)")
+      .fill("Choose a different casual pair in charcoal.");
+    await proposalDialog
+      .getByRole("button", { name: "Replace this piece" })
+      .click();
+    await expect(proposalDialog).toHaveCount(0, { timeout: 85000 });
+    const alt = await ws();
+    assert.ok(!idsOf(alt.outfit).includes(candidate.id));
+    assert.ok(
+      alt.proposedItems.some(
+        (p) => p.category === "bottom" && p.name !== candidate.name,
+      ),
+    );
+    assert.ok(start.ids.every((id) => idsOf(alt.outfit).includes(id)));
+    console.log(
+      "Verified a hat and footwear anchor the AI outfit, optional instructions reach the stylist, and row actions remove, replace and refill pieces on mobile.",
+    );
+  }
+  if (stage === "illustration") {
+    const { verifyIllustrationEditor } = await import("./verify-images.mjs");
+    await verifyIllustrationEditor({
+      page,
+      origin,
+      admin,
+      owner,
+      garment: garments[2],
+      objects,
+    });
+  }
+  if (stage === "availability") {
+    const updateGarment = async (index, values) =>
+      checked(
+        await admin
+          .from("vp_garments")
+          .update(values)
+          .eq("owner_id", owner)
+          .eq("id", garments[index].id),
+      );
+    async function adjustCurrent(prompt) {
+      const original = (await ws()).outfit;
+      const body = {
+        action: "adjust",
+        day,
+        outfit: original.id,
+        version: original.adjustment_version,
+        request_id: crypto.randomUUID(),
+        prompt,
+      };
+      const saved = await api("outfits", "POST", body);
+      assert.equal((await api("outfits", "POST", body)).id, saved.id);
+      return ws();
+    }
+    const selected = (state) =>
+      state.outfit.vp_outfit_pieces.map((p) => p.garment_id);
+    await api("outfits", "POST", { action: "wear", outfit: base, day });
+    await updateGarment(6, { catalog_state: "deleted" });
+    const sweater = await adjustCurrent("Burgundy cable-knit sweater");
+    assert.deepEqual(
+      selected(sweater),
+      ids
+        .filter((id) => id !== garments[6].id)
+        .map((id) => (id === garments[1].id ? garments[2].id : id)),
+    );
+    await updateGarment(7, { available: false });
+    await page.reload();
+    await page.getByRole("button", { name: "View Leather boots" }).click();
+    const piece = page.getByRole("dialog", { name: "Leather boots" });
+    await piece.getByLabel("Replace this piece").selectOption(garments[10].id);
+    await piece.getByRole("button", { name: "Replace this piece" }).click();
+    await expect(piece).toHaveCount(0);
+    const manual = await ws();
+    assert.deepEqual(
+      selected(manual),
+      selected(sweater)
+        .filter((id) => id !== garments[7].id)
+        .map((id) => (id === garments[4].id ? garments[10].id : id)),
+    );
+    const invalid = await req("outfits", "POST", {
+      action: "manual",
+      day,
+      outfit: manual.outfit.id,
+      version: manual.outfit.adjustment_version,
+      request_id: crypto.randomUUID(),
+      ids: [...selected(manual), garments[7].id],
+    });
+    const error = await invalid.json();
+    assert.equal(invalid.status, 409);
+    assert.equal(error.code, "unavailable_garment");
+    assert.match(error.error, /Tan hat is marked unavailable/);
+    assert.ok(error.reference);
+    await updateGarment(3, { available: false });
+    const withChinos = await adjustCurrent("Tuck in my shirt");
+    assert.deepEqual(selected(withChinos), [
+      ...selected(manual).filter((id) => id !== garments[3].id),
+      garments[9].id,
+    ]);
+    await updateGarment(9, { available: false });
+    const sparse = await adjustCurrent("Untuck my shirt");
+    const proposed = sparse.proposedItems.find((p) => p.category === "bottom");
+    assert.ok(proposed);
+    assert.deepEqual(selected(sparse), [
+      ...selected(withChinos).filter((id) => id !== garments[9].id),
+      proposed.id,
+    ]);
+    assert.deepEqual(
+      sparse.wears.find((w) => w.outfit_id === base).pieces.map((p) => p.id),
+      ids,
+    );
+    console.log(
+      "Verified AI and manual edits of saved outfits with retired pieces, owned and proposed replacements, named errors, retries and the original wear log.",
+    );
+  }
   if (stage === "overlaps") {
     await expect(
       page.getByRole("button", { name: "Choose which pieces to keep" }),
@@ -246,6 +468,12 @@ try {
             box.y >= rect.y - 1 &&
             box.x + box.width <= rect.x + rect.width + 1 &&
             box.y + box.height <= rect.y + rect.height + 1,
+          JSON.stringify({
+            viewportWidth: width,
+            control: await b.getAttribute("aria-label"),
+            button: box,
+            portrait: rect,
+          }),
         );
         await expect(b).toHaveClass(/a1-icon-button--small/);
         assert.deepEqual(

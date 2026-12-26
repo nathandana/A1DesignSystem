@@ -606,6 +606,12 @@ main {
   outline: var(--base-spacing-2) solid var(--component-button-focus-ring);
   outline-offset: var(--base-spacing-2);
 }
+.outfit-piece-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-spacing-4);
+}
 .outfit-piece:has(.piece-hit:hover) .outfit-piece-label strong {
   text-decoration: underline;
 }

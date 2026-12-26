@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveOutfitOverlaps, wornCategory } from "../lib/outfit-overlaps.ts";
+import {
+  keepSelectedPieces,
+  resolveOutfitOverlaps,
+  wornCategory,
+} from "../lib/outfit-overlaps.ts";
 import {
   referencedDescription,
   explicitOutfitEdit,
   requestedLayerOrder,
   namedOutfitEdit,
+  prepareOutfitEdit,
   adjustmentRequest,
   requestedKinds,
 } from "../lib/outfit-adjustment.ts";
@@ -13,6 +18,8 @@ import {
   applyOutfitChanges,
   chooseRecommendation,
 } from "../lib/recommendations.ts";
+import { garmentSelection } from "../lib/wardrobe.ts";
+import { resolveOutfitPieces } from "../lib/proposed-pieces.ts";
 const inventory = [
   ["shirt", "White Oxford shirt", "top", "white"],
   ["green", "Cable-knit sweater", "top", "green"],
@@ -30,6 +37,26 @@ const inventory = [
   rating: 3,
 }));
 const ids = ["socks", "shirt", "green", "pants", "boots", "hat"];
+test("the stylist can fill around a few selections without swapping, reordering or duplicating them", () => {
+  const [shirt, sweater, , pants, boots, hat] = inventory;
+  const secondHat = { ...hat, id: "cap", name: "Brown cap" };
+  const loafers = { ...boots, id: "loafers", name: "Loafers" };
+  const picks = [hat, boots];
+  const offered = [shirt, sweater, boots, loafers, pants, secondHat];
+  const result = keepSelectedPieces(picks, offered, "For dinner");
+  assert.deepEqual(
+    result.filter((g) => picks.includes(g)),
+    picks,
+  );
+  assert.deepEqual(
+    new Set(result),
+    new Set([hat, boots, shirt, sweater, pants]),
+  );
+  assert.deepEqual(
+    keepSelectedPieces([hat, secondHat], [secondHat, shirt, hat], ""),
+    [hat, shirt, secondHat],
+  );
+});
 test("a suggestion chooses one pair of shoes and one belt while keeping compatible layers and accessories", () => {
   const extras = [
     ["belt1", "Brown leather belt", "accessory"],
@@ -196,6 +223,97 @@ test("stylist removals, moves and swaps target only the saved outfit, while addi
     assert.deepEqual(targetFor(action).enum, selectedRefs);
   }
   assert.deepEqual(targetFor("add"), { type: "string" });
+});
+
+test("editing a saved outfit drops stale pieces, preserves proposed layers and validates new selections", () => {
+  const original = base(ids);
+  original.vp_outfit_pieces.push({ garment_id: "gone", category: "accessory" });
+  const stock = inventory.map((g) =>
+    g.id === "hat"
+      ? { ...g, available: false, catalog_state: "deleted" }
+      : g.id === "green"
+        ? { ...g, available: false, catalog_state: "wishlist" }
+        : g,
+  );
+  const edit = prepareOutfitEdit(original, stock);
+  assert.deepEqual([...edit.omitted], ["hat", "gone"]);
+  const expected = ids.filter((id) => id !== "hat");
+  assert.deepEqual(
+    edit.outfit.vp_outfit_pieces.map((p) => p.garment_id),
+    expected,
+  );
+  assert.deepEqual(
+    garmentSelection([...ids, "gone"], edit.catalog, edit.omitted),
+    expected,
+  );
+  assert.equal(original.vp_outfit_pieces.at(-1).garment_id, "gone");
+  assert.equal(stock.find((g) => g.id === "green").available, false);
+  const request = adjustmentRequest(
+    edit.outfit,
+    edit.catalog,
+    {},
+    "Change my sweater",
+  );
+  assert.ok(
+    !JSON.parse(request.input[1].content).currentOutfit.pieces.some(
+      (p) => p.name === "Wool hat",
+    ),
+  );
+  assert.throws(
+    () =>
+      garmentSelection([...expected, "unknown"], edit.catalog, edit.omitted),
+    { code: "unavailable_garment" },
+  );
+  assert.throws(() => garmentSelection(["hat"], stock), /Wool hat was removed/);
+});
+test("repair an unavailable essential after applying the requested changes, with owned or proposed replacements", () => {
+  for (const hasSpare of [true, false]) {
+    const stock = inventory.map((g) =>
+      g.id === "pants" ? { ...g, available: false } : g,
+    );
+    if (hasSpare)
+      stock.push({
+        id: "chinos",
+        name: "Olive chinos",
+        category: "bottom",
+        available: true,
+      });
+    const edit = prepareOutfitEdit(base(ids), stock);
+    const current = edit.outfit.vp_outfit_pieces.map((p) => p.garment_id);
+    const resolver = resolveOutfitPieces(
+      "wearer",
+      edit.catalog,
+      [],
+      "",
+      current,
+    );
+    const swapped = applyOutfitChanges(
+      edit.outfit.vp_outfit_pieces,
+      [{ action: "replace", garment_id: "green", replacement_id: "red" }],
+      edit.catalog,
+      false,
+    );
+    const selected = garmentSelection(
+      resolver.complete(swapped),
+      resolver.catalog,
+    );
+    assert.deepEqual(selected.slice(0, -1), [
+      "socks",
+      "shirt",
+      "red",
+      "boots",
+      "hat",
+    ]);
+    assert.equal(
+      resolver.catalog.find((g) => g.id === selected.at(-1)).name,
+      hasSpare ? "Olive chinos" : "Everyday trousers",
+    );
+    assert.equal(resolver.selected(selected).length, hasSpare ? 0 : 1);
+    assert.throws(
+      () => garmentSelection(ids, edit.catalog, edit.omitted),
+      /a bottom/,
+    );
+  }
 });
 test("replacement keeps the original position and a fresh suggestion prefers a different valid combination", () => {
   const changed = applyOutfitChanges(

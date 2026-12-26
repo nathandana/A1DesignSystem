@@ -1,6 +1,12 @@
 "use client";
 import { useRef, useState } from "react";
-import type { Garment, Outfit, Workspace } from "../lib/wardrobe";
+import {
+  maxOutfitBrief,
+  type Garment,
+  type Outfit,
+  type Slot,
+  type Workspace,
+} from "../lib/wardrobe";
 import { ItemActions } from "./ItemActions";
 import { GarmentRecord } from "./Wardrobe";
 import {
@@ -10,24 +16,62 @@ import {
   Link,
   SelectField,
   Stack,
+  TextareaField,
+  Paragraph,
+  type Api,
   jsonPost,
   useAction,
   type Actions,
 } from "./ui";
+export function changeOutfitPiece(
+  api: Api,
+  outfit: Outfit,
+  pieceId: string,
+  requestId: string,
+  replacement?: string,
+  instructions = "",
+  chooseReplacement = false,
+) {
+  return api<{ id: string }>(
+    "outfits",
+    jsonPost({
+      action: "manual",
+      outfit: outfit.id,
+      version: outfit.adjustment_version ?? null,
+      request_id: requestId,
+      day: outfit.day,
+      exclude_piece: pieceId,
+      choose_replacement: chooseReplacement,
+      instructions,
+      ids: outfit.vp_outfit_pieces.flatMap((p) =>
+        p.garment_id === pieceId
+          ? replacement
+            ? [replacement]
+            : []
+          : [p.garment_id],
+      ),
+    }),
+  );
+}
 export function OutfitPiece({
   outfit,
   garment,
+  piece,
+  replaceOnly = false,
   data,
   api,
   refresh,
   close,
 }: {
   outfit: Outfit;
-  garment: Garment;
+  garment?: Garment;
+  piece: { id: string; name: string; category: Slot };
+  replaceOnly?: boolean;
   data: Workspace;
   close: () => void;
 } & Actions) {
   const [replacement, setReplacement] = useState("");
+  const [instructions, setInstructions] = useState("");
   const [base] = useState(outfit),
     requestId = useRef(crypto.randomUUID()),
     task = useAction();
@@ -36,22 +80,20 @@ export function OutfitPiece({
     .filter((g) => g.available && !selected.includes(g.id))
     .sort(
       (a, b) =>
-        Number(b.category === garment.category) -
-          Number(a.category === garment.category) ||
-        a.name.localeCompare(b.name),
+        Number(b.category === piece.category) -
+          Number(a.category === piece.category) || a.name.localeCompare(b.name),
     );
   function replace() {
     void task.run(async () => {
-      await api(
-        "outfits",
-        jsonPost({
-          action: "manual",
-          outfit: base.id,
-          version: base.adjustment_version ?? null,
-          request_id: requestId.current,
-          day: base.day,
-          ids: selected.map((id) => (id === garment.id ? replacement : id)),
-        }),
+      const chooseForMe = replacement === "stylist";
+      await changeOutfitPiece(
+        api,
+        base,
+        piece.id,
+        requestId.current,
+        chooseForMe ? undefined : replacement,
+        instructions.trim(),
+        chooseForMe,
       );
       await refresh();
       close();
@@ -60,65 +102,53 @@ export function OutfitPiece({
   return (
     <Dialog
       open
-      title={garment.name}
-      aria-label={garment.name}
+      title={replaceOnly ? "Replace " + piece.name : piece.name}
+      aria-label={replaceOnly ? "Replace " + piece.name : piece.name}
       onClose={task.pending ? undefined : close}
     >
       <Stack gap={16}>
-        <GarmentRecord garment={garment} />
-        {garment.catalog_state === "wishlist" ? (
+        {!replaceOnly && garment && (
           <>
-            <Link href="/wishlist">View wishlist</Link>
-            <ItemActions
-              item={garment}
-              api={api}
-              refresh={refresh}
-              done={close}
+            <GarmentRecord
+              garment={garment}
+              editIllustration={
+                data.aiEnabled && garment.catalog_state !== "wishlist"
+                  ? { api, refresh }
+                  : undefined
+              }
             />
+            {garment.catalog_state === "wishlist" ? (
+              <>
+                <Link href="/wishlist">View wishlist</Link>
+                <ItemActions
+                  item={garment}
+                  api={api}
+                  refresh={refresh}
+                  done={close}
+                />
+              </>
+            ) : (
+              <Link href={"/wardrobe/" + garment.id}>Open full details</Link>
+            )}
+            <Button
+              as="a"
+              variant="secondary"
+              href={
+                (garment.catalog_state === "wishlist"
+                  ? "/wishlist/"
+                  : "/wardrobe/") +
+                garment.id +
+                "/edit?from=today"
+              }
+            >
+              {garment.catalog_state === "wishlist"
+                ? "Edit proposed item"
+                : "Edit wardrobe record"}
+            </Button>
           </>
-        ) : (
-          <Link href={"/wardrobe/" + garment.id}>Open full details</Link>
         )}
-        <Button
-          as="a"
-          variant="secondary"
-          href={
-            (garment.catalog_state === "wishlist"
-              ? "/wishlist/"
-              : "/wardrobe/") +
-            garment.id +
-            "/edit?from=today"
-          }
-        >
-          {garment.catalog_state === "wishlist"
-            ? "Edit proposed item"
-            : "Edit wardrobe record"}
-        </Button>
-        {garment.catalog_state === "wishlist" && (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={task.pending}
-            onClick={() =>
-              void task.run(async () => {
-                await api(
-                  "outfits",
-                  jsonPost({
-                    action: "manual",
-                    outfit: base.id,
-                    version: base.adjustment_version ?? null,
-                    request_id: crypto.randomUUID(),
-                    day: base.day,
-                    ids: selected.filter((id) => id !== garment.id),
-                  }),
-                );
-                await refresh();
-                close();
-              })
-            }
-          >
-            Remove from this outfit
-          </Button>
+        {!replaceOnly && !garment && (
+          <Paragraph>This piece is no longer in your wardrobe.</Paragraph>
         )}
         <SelectField
           label="Replace this piece"
@@ -129,12 +159,25 @@ export function OutfitPiece({
           }}
         >
           <option value="">Choose a replacement</option>
+          {data.aiEnabled && (
+            <option value="stylist">Let the stylist choose</option>
+          )}
           {options.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
             </option>
           ))}
         </SelectField>
+        <TextareaField
+          label="Instructions for the stylist (optional)"
+          rows={2}
+          maxLength={maxOutfitBrief}
+          value={instructions}
+          onChange={(e) => {
+            setInstructions(e.target.value);
+            requestId.current = crypto.randomUUID();
+          }}
+        />
         <Button
           disabled={!replacement}
           loading={task.pending}
@@ -142,6 +185,27 @@ export function OutfitPiece({
         >
           Replace this piece
         </Button>
+        {!replaceOnly && (
+          <Button
+            size="sm"
+            variant="tertiary"
+            disabled={task.pending}
+            onClick={() =>
+              void task.run(async () => {
+                await changeOutfitPiece(
+                  api,
+                  base,
+                  piece.id,
+                  crypto.randomUUID(),
+                );
+                await refresh();
+                close();
+              })
+            }
+          >
+            Remove from this outfit
+          </Button>
+        )}
         <ErrorNote message={task.error} />
       </Stack>
     </Dialog>

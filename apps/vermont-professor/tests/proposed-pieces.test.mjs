@@ -82,3 +82,63 @@ test("a sparse wardrobe can support an outfit with proposed essentials", () => {
   const other = resolveOutfitPieces("another wearer", [wardrobe[0]], [], "");
   assert.notEqual(other.complete(["a"])[1], ids[1]);
 });
+test("removing or replacing one piece excludes it and prefers an owned alternative for the same role", () => {
+  const belt = g("belt", "Brown leather belt", "accessory");
+  const navy = g("navy", "Navy belt", "accessory");
+  const basic = ["a", "b", "c"];
+  const r = resolveOutfitPieces(
+    owner,
+    [...wardrobe, belt, navy],
+    [],
+    "",
+    basic,
+  );
+  assert.deepEqual(
+    r.completeSelection([...basic, "belt"], "", { ...belt, replace: false }),
+    basic,
+  );
+  assert.deepEqual(
+    r.completeSelection(["belt"], "", { ...belt, replace: true }),
+    [...basic, "navy"],
+  );
+  const old = g("old", "Everyday trousers", "bottom", {
+    catalog_state: "wishlist",
+    available: false,
+  });
+  const few = resolveOutfitPieces(
+    owner,
+    [wardrobe[0], wardrobe[2], old],
+    [],
+    "",
+    ["a", "c"],
+  );
+  const newIds = few.completeSelection(["a", "c"], "", {
+    ...old,
+    replace: false,
+  });
+  const [replacement] = few.selected(newIds);
+  assert.ok(
+    replacement &&
+      replacement.category === "bottom" &&
+      replacement.name !== old.name &&
+      replacement.id !== old.id,
+  );
+});
+test("a new proposal never reuses an unavailable owned or deleted garment ID", () => {
+  const first = resolveOutfitPieces(owner, [wardrobe[0], wardrobe[2]], [], "");
+  const original = first.selected(first.complete(["a", "c"]))[0];
+  for (const catalog_state of ["wardrobe", "deleted"]) {
+    const blocked = { ...original, available: false, catalog_state };
+    const next = resolveOutfitPieces(
+      owner,
+      [wardrobe[0], wardrobe[2], blocked],
+      [],
+      "",
+      [blocked.id],
+    );
+    assert.equal(next.resolve(blocked.id), null);
+    const replacement = next.selected(next.complete(["a", "c"]))[0];
+    assert.equal(replacement.name, original.name);
+    assert.notEqual(replacement.id, blocked.id);
+  }
+});

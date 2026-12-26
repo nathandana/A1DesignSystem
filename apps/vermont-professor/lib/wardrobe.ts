@@ -321,22 +321,52 @@ export function outfitCalendar(timeZone: string | null, now = new Date()) {
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   return { today, day: tomorrow.toISOString().slice(0, 10) };
 }
-export function garmentSelection(
+type SelectionGarment = Pick<Garment, "id" | "category" | "available"> &
+  Partial<Pick<Garment, "name" | "catalog_state">>;
+export function selectedGarments<T extends SelectionGarment>(
   ids: unknown,
-  garments: Pick<Garment, "id" | "category" | "available">[],
-): string[] {
+  garments: T[],
+  omitted?: ReadonlySet<string>,
+): T[] {
   if (!Array.isArray(ids) || new Set(ids).size !== ids.length)
     throw new AppError(400, "Choose each garment once.");
-  const allowed = new Map(
-    garments.filter((g) => g.available).map((g) => [g.id, g.category]),
-  );
-  const categories = new Set(ids.map((id) => allowed.get(id)));
-  if (categories.has(undefined))
-    throw new AppError(
-      409,
-      "A selected piece is missing or marked unavailable. Refresh Today and choose an available replacement.",
-      "unavailable_garment",
-    );
+  const selected = omitted?.size ? ids.filter((id) => !omitted.has(id)) : ids;
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  return selected.map((id) => {
+    const g = byId.get(id);
+    if (!g?.available || g.catalog_state === "deleted") {
+      const reason = !g
+        ? "A selected garment could not be found in your wardrobe"
+        : (g.name || "The selected garment") +
+          (g.catalog_state === "deleted"
+            ? " was removed from your wardrobe"
+            : g.catalog_state === "wishlist"
+              ? " is on your wishlist"
+              : " is marked unavailable");
+      throw new AppError(
+        409,
+        reason + ". Choose an available replacement.",
+        "unavailable_garment",
+        g
+          ? "Garment " +
+              g.id +
+              ", state " +
+              (g.catalog_state || "wardrobe") +
+              ", available " +
+              g.available
+          : "Garment not found in this wardrobe",
+      );
+    }
+    return g;
+  });
+}
+export function garmentSelection(
+  ids: unknown,
+  garments: SelectionGarment[],
+  omitted?: ReadonlySet<string>,
+): string[] {
+  const selected = selectedGarments(ids, garments, omitted);
+  const categories = new Set(selected.map((g) => g.category));
   const missing: string[] = [];
   if (!categories.has("one_piece")) {
     if (!categories.has("top")) missing.push("a top or one-piece");
@@ -354,7 +384,7 @@ export function garmentSelection(
         ". Select the missing pieces and save again.",
       "incomplete_outfit",
     );
-  return ids;
+  return selected.map((g) => g.id);
 }
 export function missingSlots(
   garments: Pick<Garment, "category" | "available">[],

@@ -6,15 +6,14 @@ import {
   usageClient,
 } from "../../../lib/server";
 import { getForecast } from "../../../lib/weather";
-import { suggest, weekdayFor } from "../../../lib/stylist";
+import { styleSelectedPieces, suggest, weekdayFor } from "../../../lib/stylist";
+import { prepareOutfitEdit } from "../../../lib/outfit-adjustment";
 import { startPreviewAfterSave } from "../../../lib/daily-preview";
 import {
   AppError,
   dateField,
   field,
-  garmentSelection,
   maxOutfitBrief,
-  missingSlots,
   slotLabels,
   uuidField,
   wearerDay,
@@ -48,14 +47,14 @@ export function POST(request: Request) {
       body.action === "suggest",
     );
     const garments = (await getGarments(session, "stylist")) as Garment[];
-    const missing = missingSlots(garments);
-    if (missing.length && body.action === "manual" && !body.outfit)
-      throw new AppError(
-        409,
-        "Add or make available these categories first: " +
-          missing.map((s) => slotLabels[s].toLowerCase()).join(", ") +
-          ".",
-      );
+    const instructions =
+      body.action === "manual"
+        ? field(
+            body.instructions ?? "",
+            "your outfit instructions",
+            maxOutfitBrief,
+          )
+        : "";
     if (
       body.action === "adjust" ||
       body.action === "new" ||
@@ -112,30 +111,60 @@ export function POST(request: Request) {
           "stale_outfit",
         );
       const forecast = await getForecast(session.forecastLocation, day);
+      const editable = prepareOutfitEdit(current.data, garments);
+      const exclude =
+        body.action === "manual" && body.exclude_piece
+          ? uuidField(body.exclude_piece)
+          : null;
+      const removed = current.data.vp_outfit_pieces.find(
+        (p) => p.garment_id === exclude,
+      );
+      if (
+        exclude &&
+        (!removed || !Array.isArray(body.ids) || body.ids.includes(exclude))
+      )
+        throw new AppError(
+          409,
+          "This piece is no longer selected. Reopen the current outfit to edit it.",
+          "stale_outfit",
+        );
       const revised =
         body.action === "manual"
-          ? {
-              ids: garmentSelection(
-                body.ids,
-                garments.map((g) =>
-                  g.catalog_state === "wishlist" &&
-                  current.data!.vp_outfit_pieces.some(
-                    (p) => p.garment_id === g.id,
+          ? await styleSelectedPieces(
+              session,
+              body.ids,
+              exclude
+                ? editable.catalog.map((g) =>
+                    g.id === exclude
+                      ? { ...g, catalog_state: "deleted", available: false }
+                      : g,
                   )
-                    ? { ...g, available: true }
-                    : g,
-                ),
-              ),
-              proposals: [],
-              occasion: current.data.occasion,
-              explanation: "",
-              learnedStyle: null,
-            }
+                : editable.catalog,
+              {
+                day,
+                occasion: current.data.occasion,
+                instructions,
+                forecast,
+                omitted: editable.omitted,
+                removed: removed && {
+                  id: removed.garment_id,
+                  category: removed.category,
+                  name:
+                    editable.catalog.find((g) => g.id === removed.garment_id)
+                      ?.name ??
+                    slotLabels[removed.category as Garment["category"]],
+                  replace: body.choose_replacement === true,
+                },
+              },
+            )
           : prompt !== null
-            ? await suggest(session, current.data.occasion, garments, {
+            ? await suggest(session, current.data.occasion, editable.catalog, {
                 day,
                 forecast,
-                adjustment: { request: prompt, outfit: current.data },
+                adjustment: {
+                  request: prompt,
+                  outfit: editable.outfit,
+                },
               })
             : await suggest(
                 session,
@@ -160,7 +189,8 @@ export function POST(request: Request) {
           source: body.action === "manual" ? "manual" : "stylist",
           prompt:
             body.action === "manual"
-              ? "Use the wearer’s selected garments in their saved order."
+              ? instructions ||
+                "Use the wearer’s selected garments in their saved order."
               : prompt,
           ids: revised.ids,
           proposals: revised.proposals,
@@ -182,34 +212,53 @@ export function POST(request: Request) {
       return { id: result.data };
     }
     const generated = body.action === "suggest";
+    const id = body.request_id
+      ? uuidField(body.request_id)
+      : crypto.randomUUID();
+    if (body.request_id) {
+      const prior = await session.db
+        .from("vp_outfits")
+        .select("id")
+        .eq("id", id)
+        .eq("owner_id", session.owner)
+        .eq("day", day)
+        .maybeSingle();
+      check(prior.error);
+      if (prior.data) {
+        await startPreviewAfterSave(request, session, prior.data.id);
+        return { id: prior.data.id };
+      }
+    }
+    const forecast = await getForecast(session.forecastLocation, day);
     const outfit = generated
-      ? await suggest(session, occasion, garments, {
+      ? await suggest(session, occasion, garments, { day, forecast })
+      : await styleSelectedPieces(session, body.ids, garments, {
           day,
-          forecast: await getForecast(session.forecastLocation, day),
-        })
-      : { ids: garmentSelection(body.ids, garments), explanation: "" };
-    const { data, error } = generated
-      ? await usageClient().rpc("vp_save_stylist_proposals", {
-          p_owner: session.owner,
-          p_request: {
-            mode: "suggest",
-            id: body.request_id
-              ? uuidField(body.request_id)
-              : crypto.randomUUID(),
-            day,
-            occasion,
-            explanation: outfit.explanation,
-            ids: outfit.ids,
-            proposals: "proposals" in outfit ? outfit.proposals : [],
-          },
-        })
-      : await session.db.rpc("vp_save_outfit", {
-          p_day: day,
-          p_occasion: occasion,
-          p_explanation: outfit.explanation,
-          p_source: "manual",
-          p_ids: outfit.ids,
+          occasion,
+          instructions,
+          forecast,
         });
+    const { data, error } =
+      generated || outfit.explanation
+        ? await usageClient().rpc("vp_save_stylist_proposals", {
+            p_owner: session.owner,
+            p_request: {
+              mode: "suggest",
+              id,
+              day,
+              occasion: outfit.occasion,
+              explanation: outfit.explanation,
+              ids: outfit.ids,
+              proposals: outfit.proposals,
+            },
+          })
+        : await session.db.rpc("vp_save_outfit", {
+            p_day: day,
+            p_occasion: occasion,
+            p_explanation: outfit.explanation,
+            p_source: "manual",
+            p_ids: outfit.ids,
+          });
     check(error);
     await startPreviewAfterSave(request, session, data);
     return { id: data };
