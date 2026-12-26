@@ -151,6 +151,7 @@ try {
     name: "Edit measurements and sizes",
   });
   await sizes.getByLabel("Shirt neck size", { exact: true }).fill("16");
+  await sizes.getByLabel("Shirt size", { exact: true }).fill("L");
   await sizes.getByLabel("Sizing section").selectOption("Footwear");
   await sizes.getByLabel("Shoe size", { exact: true }).fill("10");
   await sizes.getByLabel("Shoe width", { exact: true }).fill("EE");
@@ -173,6 +174,15 @@ try {
   );
   assert.deepEqual((await (await api("sizing", other.token)).json()).sizes, {});
   if (process.argv.includes("--live")) {
+    const advice = await api("style-studio", owner.token, {
+      action: "shopping_chat",
+      prompt:
+        "Add brown hiking boots to Shopping using my usual shoe size and width.",
+    });
+    assert.equal(advice.status, 200);
+    const boot = (await advice.json()).items[0];
+    assert.match(boot.size, /10/);
+    assert.match([boot.size, boot.note].join(" "), /EE/);
     await page
       .getByLabel("Shopping request", { exact: true })
       .fill(
@@ -212,7 +222,9 @@ try {
     await expect(
       general.getByRole("link", { name: "Poshmark", exact: true }),
     ).toHaveAttribute("href", /EE/);
-    await general.getByRole("switch", { name: "Use my saved sizes" }).press("Space");
+    await general
+      .getByRole("switch", { name: "Use my saved sizes" })
+      .press("Space");
     await expect(
       general.getByRole("link", { name: "Poshmark", exact: true }),
     ).not.toHaveAttribute("href", /EE/);
@@ -278,24 +290,21 @@ try {
       original.source_details.wearer.tags.includes("Upgrade candidate"),
   );
   await upgradeLink.click();
-  const card = page
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("link", { name: "Everyday green cardigan" }),
-    });
+  const card = page.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "Everyday green cardigan" }),
+  });
   await expect(card).toHaveCount(1);
+  await expect(card.getByText("Shirt size L", { exact: true })).toBeVisible();
   await expect(
     card.getByText("A softer wool and stronger cuffs"),
   ).toBeVisible();
   checked(
-    await db
-      .from("vp_garments")
-      .insert({
-        owner_id: owner.id,
-        category: "top",
-        name: "Original tee",
-        source_details: { wearer: { tags: ["upgrade candidate"] } },
-      }),
+    await db.from("vp_garments").insert({
+      owner_id: owner.id,
+      category: "top",
+      name: "Original tee",
+      source_details: { wearer: { tags: ["upgrade candidate"] } },
+    }),
   );
   const tagged = await (
     await api("catalog-items?list=shopping", owner.token)

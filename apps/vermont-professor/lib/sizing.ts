@@ -123,8 +123,12 @@ export function measurementCm(amount: string, unit: Sizing["unit"]) {
 export function relevantSizing(p: Sizing, slot: Slot, query = "") {
   const bySlot: Record<Slot, string[]> = {
     top: ["shirt", "dressShirt", "collar", "shirtSleeve"],
-    layer: ["jacket", "suit", "shirt"],
-    outerwear: ["jacket", "suit"],
+    layer:
+      /blazer|sport coat|suit|jacket/i.test(query) &&
+      (p.sizes.jacket || p.sizes.suit)
+        ? ["jacket", "suit"]
+        : ["shirt"],
+    outerwear: p.sizes.jacket ? ["jacket"] : ["shirt"],
     bottom: ["pants", "jeanWaist", "jeanLength", "shorts", "skirt"],
     one_piece: ["dress"],
     shoes: ["shoe", "shoeWidth"],

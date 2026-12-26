@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { garmentDetails } from "../lib/garment-details";
 import { slotLabels, type Garment, type Workspace } from "../lib/wardrobe";
 import { useSearchParams } from "next/navigation";
+import { emptySizing, relevantSizing, type Sizing } from "../lib/sizing";
 import type { ShoppingMode } from "../lib/shopping";
 import {
   Button,
@@ -42,6 +43,18 @@ function Lists({
     [adding, setAdding] = useState(false),
     [assistant, setAssistant] = useState<ShoppingMode | null>(null),
     [searching, setSearching] = useState<Garment | "general" | null>(null);
+  const [sizing, setSizing] = useState<Sizing>(emptySizing);
+  useEffect(() => {
+    let active = true;
+    api<Sizing>("sizing")
+      .then((p) => {
+        if (active) setSizing(p);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [api]);
   const task = useAction();
   const reload = useCallback(async () => {
     setPage(await api<ListPage>("catalog-items?list=" + list));
@@ -171,7 +184,9 @@ function Lists({
       >
         {rows.map((g) => {
           const idx = g.source_details?.sheet_index,
-            tags = garmentDetails(g).tags;
+            tags = garmentDetails(g).tags,
+            itemSize =
+              g.source_details?.size_override || g.source_details?.size;
           return (
             <Card id={"item-" + g.id} key={g.id} role="listitem">
               <Stack gap={12} className="tile-content">
@@ -238,10 +253,14 @@ function Lists({
                   items={[
                     ["Date added", g.date_added],
                     ["Target price", g.source_details?.target_price],
-                    [
-                      "Size",
-                      g.source_details?.size_override ?? g.source_details?.size,
-                    ],
+                    itemSize
+                      ? ["Size", itemSize]
+                      : [
+                          "Your saved size",
+                          relevantSizing(sizing, g.category, g.name).join(
+                            " · ",
+                          ),
+                        ],
                     ["Color", g.color],
                     ["Tags", tags.join(", ")],
                     ["What you like", g.source_details?.upgrade_likes],
