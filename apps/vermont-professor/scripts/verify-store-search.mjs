@@ -105,7 +105,7 @@ try {
   await page.getByLabel("Preferred condition").selectOption("New");
   await page.getByRole("button", { name: "Save shopping preferences" }).click();
   await page
-    .getByText(/^(?:Shopping preferences saved|Store preferences saved)\\./)
+    .getByText(/^(?:Shopping preferences saved|Store preferences saved)[.]/)
     .last()
     .waitFor({ timeout: 65000 });
   const saved = await prefs(owner);

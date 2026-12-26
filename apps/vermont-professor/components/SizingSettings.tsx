@@ -76,6 +76,7 @@ function SizingEditor({
     <Dialog
       open
       title="Edit measurements and sizes"
+      aria-label="Edit measurements and sizes"
       onClose={task.pending ? undefined : close}
     >
       <form
