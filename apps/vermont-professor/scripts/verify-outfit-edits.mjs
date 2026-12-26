@@ -403,6 +403,12 @@ try {
     );
   }
   if (stage === "cache") {
+    const tomorrow = (await api("workspace?day=tomorrow")).day;
+    await api("outfits", "POST", {
+      action: "manual",
+      day: tomorrow,
+      ids: [garments[2].id, garments[9].id, garments[10].id],
+    });
     const home = () => page.getByRole("link", { name: "Stylist", exact: true });
     const wardrobe = () =>
       page.getByRole("link", { name: "Wardrobe", exact: true });

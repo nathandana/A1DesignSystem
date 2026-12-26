@@ -132,6 +132,14 @@ html.vp-theme {
   inset-block-start: 0;
   z-index: var(--component-top-header-z-index);
   height: var(--vp-header-height);
+  padding-inline-start: max(
+    var(--component-top-header-padding-inline),
+    env(safe-area-inset-left, 0px)
+  );
+  padding-inline-end: max(
+    var(--component-top-header-padding-inline),
+    env(safe-area-inset-right, 0px)
+  );
   padding-block-start: env(safe-area-inset-top, 0px);
 }
 body {
@@ -343,8 +351,12 @@ main {
 }
 .skip:focus {
   position: fixed;
-  inset-block-start: var(--base-spacing-4);
-  inset-inline-start: var(--base-spacing-4);
+  inset-block-start: calc(
+    env(safe-area-inset-top, 0px) + var(--base-spacing-4)
+  );
+  inset-inline-start: calc(
+    env(safe-area-inset-left, 0px) + var(--base-spacing-4)
+  );
   z-index: var(--component-overlay-z-index);
   padding: var(--base-spacing-12);
   color: var(--component-link-color);

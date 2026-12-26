@@ -97,6 +97,7 @@ function MobileNavigation({
             <MenuItem
               key={link.id}
               href={link.href}
+              onClick={() => setMoreOpen(false)}
               active={section === link.id}
             >
               {link.label}
