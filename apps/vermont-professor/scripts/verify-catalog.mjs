@@ -210,7 +210,8 @@ try {
   await tile.getByText("Bought", { exact: true }).click();
   await expect(tile.getByRole("checkbox")).toBeChecked();
   await expect.poll(async () => (await shop()).items[0].bought).toBe(true);
-  await tile
+  await tile.getByRole("button", { name: more }).click();
+  await menu
     .getByRole("button", { name: "Add to wardrobe", exact: true })
     .click();
   await page.getByText("Added to Wardrobe.", { exact: true }).waitFor();
