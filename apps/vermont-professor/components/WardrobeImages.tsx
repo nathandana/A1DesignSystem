@@ -267,6 +267,7 @@ export function InventoryImport({
     <Dialog
       open
       title="Import wardrobe"
+      aria-label="Import wardrobe"
       onClose={task.pending ? undefined : close}
       footer={
         <ButtonContainer align="end">

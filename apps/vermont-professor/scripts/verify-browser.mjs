@@ -40,6 +40,77 @@ export async function verifyBrowser(origin, account, zone) {
     });
     assert.ok(fits, "Horizontal overflow on " + name);
   }
+  async function checkCatalogHeading(title, actions) {
+    const heading = page.getByRole("heading", {
+      name: title,
+      level: 1,
+      exact: true,
+    });
+    const region = page.getByRole("main");
+    for (const width of [320, 390, 640, 1365]) {
+      await page.setViewportSize({ width, height: 844 });
+      const mobile = width <= 640;
+      if (title === "Wishlist") {
+        const group = page.getByRole("radiogroup", { name: "Wishlist view" });
+        await expect(group).toHaveClass(
+          new RegExp("a1-segmented--" + (mobile ? "sm" : "lg")),
+        );
+        await expect(
+          group.getByRole("radio", { name: "Wishlist", exact: true }),
+        ).toBeChecked();
+      }
+      const titleBox = await heading.boundingBox();
+      assert.equal(
+        await heading.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length;
+        }),
+        1,
+        title + " stays on one line at " + width,
+      );
+      let right = titleBox.x + titleBox.width;
+      for (const name of actions) {
+        const button = region.getByRole("button", { name, exact: true });
+        if (mobile) {
+          await expect(button).toHaveClass(/a1-icon-button/);
+          const box = await button.boundingBox();
+          assert.ok(
+            box.x >= right - 1 &&
+              box.x + box.width <= width + 1 &&
+              Math.abs(
+                box.y + box.height / 2 - titleBox.y - titleBox.height / 2,
+              ) < 3,
+            title +
+              " " +
+              name +
+              " inline at " +
+              width +
+              "px " +
+              JSON.stringify({ titleBox, box }),
+          );
+          right = box.x + box.width;
+        } else await expect(button).toHaveText(new RegExp(name));
+      }
+      await checkPageWidth(title + " actions at " + width);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [name, dialogTitle] of title === "Wishlist"
+      ? [["Search all stores", "Search stores"]]
+      : [
+          ["Create category", "Create category"],
+          ["Import wardrobe", "Import wardrobe"],
+        ]) {
+      await region.getByRole("button", { name, exact: true }).click();
+      const dialog = page.getByRole("dialog", {
+        name: dialogTitle,
+        exact: true,
+      });
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  }
   async function capture(name) {
     await checkPageWidth(name);
     const audit = await new AxeBuilder({ page })
@@ -108,6 +179,7 @@ export async function verifyBrowser(origin, account, zone) {
       .getByRole("heading", { name: "Your wishlist is empty" })
       .waitFor();
     assert.ok(await page.getByRole("button", { name: "Add item" }).isEnabled());
+    await checkCatalogHeading("Wishlist", ["Search all stores", "Add item"]);
     await capture("wishlist-empty-mobile");
     await page.getByRole("button", { name: "Add item" }).click();
     const itemForm = page.getByRole("dialog", { name: "Add wishlist item" });
@@ -160,7 +232,9 @@ export async function verifyBrowser(origin, account, zone) {
       moreMenu.getByRole("link", { name: "Shopping", exact: true }),
     ).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await page.getByRole("tab", { name: "Shopping", exact: true }).click();
+    await page
+      .getByRole("radio", { name: "Wishlist", exact: true })
+      .press("ArrowRight");
     await page
       .getByRole("heading", { name: "Shopping", level: 1, exact: true })
       .waitFor();
@@ -188,7 +262,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.keyboard.press("Escape");
 
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.getByRole("tab", { name: "Shopping", exact: true }).click();
+    await page.getByRole("radio", { name: "Shopping", exact: true }).click();
     await itemCard.getByText("Bought", { exact: true }).click();
     await itemCard
       .getByRole("checkbox", { name: "Bought", checked: true })
@@ -298,6 +372,11 @@ export async function verifyBrowser(origin, account, zone) {
     await page
       .getByRole("heading", { name: "Wardrobe", exact: true })
       .waitFor();
+    await checkCatalogHeading("Wardrobe", [
+      "Create category",
+      "Import wardrobe",
+      "Add garment",
+    ]);
     await page
       .getByRole("button", { name: "Add garment", exact: true })
       .click();

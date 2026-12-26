@@ -1,6 +1,7 @@
 "use client";
 import { garmentDetailImage } from "../lib/garment-photos";
 import { useId, useEffect, useMemo, useState } from "react";
+import { useMobile } from "./useMobile";
 import { useSearchParams } from "next/navigation";
 import {
   sortWardrobe,
@@ -27,6 +28,7 @@ import {
   Grid,
   garmentGridColumns,
   Heading,
+  IconButton,
   MessageEmptyState,
   Paragraph,
   SearchField,
@@ -512,6 +514,7 @@ export function Wardrobe(
 ) {
   const categoryFormId = useId();
   const { data } = props;
+  const mobile = useMobile();
   const search = useSearchParams();
   const sort = wardrobeOrder(search.get("sort"));
   function changeSort(value: string) {
@@ -527,6 +530,12 @@ export function Wardrobe(
     [categoryName, setCategoryName] = useState("");
   const categoryTask = useAction();
   const [preview, setPreview] = useState<string | null>(null);
+  function addGarment() {
+    setDraft(undefined);
+    setPhoto(undefined);
+    if (data.aiEnabled) setPromptOpen(true);
+    else setAdding(true);
+  }
   const [promptOpen, setPromptOpen] = useState(false);
   const [draft, setDraft] = useState<GarmentDraft>();
   const [photo, setPhoto] = useState<File>();
@@ -642,38 +651,72 @@ export function Wardrobe(
         )}
       </Stack>
     );
+  const summary = (
+    <Paragraph color="muted">
+      {data.garments.length} {data.garments.length === 1 ? "piece" : "pieces"} ·{" "}
+      {data.garments.filter((g) => g.available).length} available to wear
+    </Paragraph>
+  );
   return (
     <Stack gap={24}>
-      <Stack direction="row" justify="between" align="center" wrap gap={16}>
-        <Stack gap={8}>
-          <Heading as="h1" size={{ xs: "xl", lg: "xxl" }}>
-            Wardrobe
-          </Heading>
-          <Paragraph color="muted">
-            {data.garments.length}{" "}
-            {data.garments.length === 1 ? "piece" : "pieces"} ·{" "}
-            {data.garments.filter((g) => g.available).length} available to wear
-          </Paragraph>
+      <Stack gap={8}>
+        <Stack
+          direction="row"
+          justify="between"
+          align="center"
+          gap={8}
+          wrap={!mobile}
+        >
+          <Stack gap={8}>
+            <Heading as="h1" size={{ xs: "lg", sm: "xl", lg: "xxl" }}>
+              Wardrobe
+            </Heading>
+            {!mobile && summary}
+          </Stack>
+          <Stack direction="row" align="center" gap={8} wrap={!mobile}>
+            {mobile ? (
+              <>
+                <IconButton
+                  label="Create category"
+                  icon="create_new_folder"
+                  variant="secondary"
+                  aria-haspopup="dialog"
+                  onClick={() => setNewCategory(true)}
+                />
+                <IconButton
+                  label="Import wardrobe"
+                  icon="upload"
+                  variant="secondary"
+                  aria-haspopup="dialog"
+                  onClick={() => setImportOpen(true)}
+                />
+                <IconButton
+                  label="Add garment"
+                  icon="add"
+                  variant="secondary"
+                  aria-haspopup="dialog"
+                  onClick={addGarment}
+                />
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => setNewCategory(true)}
+                >
+                  Create category
+                </Button>
+                <Button variant="secondary" onClick={() => setImportOpen(true)}>
+                  Import wardrobe
+                </Button>
+                <Button icon="add" onClick={addGarment}>
+                  Add garment
+                </Button>
+              </>
+            )}
+          </Stack>
         </Stack>
-        <Stack direction="row" align="center" wrap gap={8}>
-          <Button variant="secondary" onClick={() => setNewCategory(true)}>
-            Create category
-          </Button>
-          <Button variant="secondary" onClick={() => setImportOpen(true)}>
-            Import wardrobe
-          </Button>
-          <Button
-            icon="add"
-            onClick={() => {
-              setDraft(undefined);
-              setPhoto(undefined);
-              if (data.aiEnabled) setPromptOpen(true);
-              else setAdding(true);
-            }}
-          >
-            Add garment
-          </Button>
-        </Stack>
+        {mobile && summary}
       </Stack>
       {importResult && <Paragraph role="status">{importResult}</Paragraph>}
       <FieldRow className="catalog-filters">

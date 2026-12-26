@@ -3,6 +3,7 @@ import { LoadingState } from "./LoadingState";
 import { useCallback, useEffect, useState } from "react";
 import { garmentDetails } from "../lib/garment-details";
 import { slotLabels, type Garment, type Workspace } from "../lib/wardrobe";
+import { useMobile } from "./useMobile";
 import { useSearchParams } from "next/navigation";
 import { emptySizing, relevantSizing, type Sizing } from "../lib/sizing";
 import type { ShoppingMode } from "../lib/shopping";
@@ -20,10 +21,8 @@ import {
   MessageEmptyState,
   Paragraph,
   Stack,
-  Tabs,
-  Tab,
-  TabList,
-  TabPanel,
+  SegmentedControl,
+  IconButton,
   Swatch,
   jsonPost,
   useAction,
@@ -36,12 +35,13 @@ import { WishlistSearch } from "./WishlistSearch";
 type Props = Actions & { data: Workspace; editId?: string };
 type ListPage = { items: Garment[]; plate?: string };
 function Lists({
+  mobile,
   list,
   editId,
   api,
   refresh,
   data,
-}: Props & { list: "wishlist" | "shopping" }) {
+}: Props & { list: "wishlist" | "shopping"; mobile: boolean }) {
   const wish = list === "wishlist",
     [page, setPage] = useState<ListPage | null>(null),
     [error, setError] = useState(""),
@@ -119,49 +119,75 @@ function Lists({
       />
     );
   }
+  const search = () => setSearching("general");
+  const add = () => setAdding(true);
   return (
     <Stack gap={24}>
       <Stack direction="row" justify="between" align="center" wrap gap={12}>
         <Heading as="h1">{wish ? "Wishlist" : "Shopping"}</Heading>
-        <ButtonContainer>
-          <Button
-            variant="secondary"
-            aria-haspopup="dialog"
-            onClick={() => setSearching("general")}
-          >
-            Search all stores
-          </Button>
-          {!wish && data.aiEnabled && (
-            <Button
+        {mobile && (
+          <Stack direction="row" align="center" gap={8}>
+            <IconButton
+              label="Search all stores"
+              icon="search"
+              variant="secondary"
               aria-haspopup="dialog"
-              onClick={() => setAssistant("shopping_chat")}
-            >
-              Add with chat
-            </Button>
-          )}
-          <Button
-            aria-haspopup="dialog"
-            onClick={() => setAdding(true)}
-            variant={wish || !data.aiEnabled ? "primary" : "secondary"}
-          >
-            Add item
-          </Button>
-          {!wish && (
-            <>
+              onClick={search}
+            />
+            <IconButton
+              label="Add item"
+              icon="add"
+              variant="secondary"
+              aria-haspopup="dialog"
+              onClick={add}
+            />
+          </Stack>
+        )}
+        {(!wish || !mobile) && (
+          <ButtonContainer>
+            {!mobile && (
               <Button
                 variant="secondary"
                 aria-haspopup="dialog"
-                disabled={!data.aiEnabled}
-                onClick={() => setAssistant("wardrobe_review")}
+                onClick={search}
               >
-                Evaluate wardrobe
+                Search all stores
               </Button>
-              <Button as="a" variant="secondary" href="/shopping/evaluate">
-                Evaluate an item
+            )}
+            {!wish && data.aiEnabled && (
+              <Button
+                aria-haspopup="dialog"
+                onClick={() => setAssistant("shopping_chat")}
+              >
+                Add with chat
               </Button>
-            </>
-          )}
-        </ButtonContainer>
+            )}
+            {!mobile && (
+              <Button
+                aria-haspopup="dialog"
+                onClick={add}
+                variant={wish || !data.aiEnabled ? "primary" : "secondary"}
+              >
+                Add item
+              </Button>
+            )}
+            {!wish && (
+              <>
+                <Button
+                  variant="secondary"
+                  aria-haspopup="dialog"
+                  disabled={!data.aiEnabled}
+                  onClick={() => setAssistant("wardrobe_review")}
+                >
+                  Evaluate wardrobe
+                </Button>
+                <Button as="a" variant="secondary" href="/shopping/evaluate">
+                  Evaluate an item
+                </Button>
+              </>
+            )}
+          </ButtonContainer>
+        )}
       </Stack>
       <ErrorNote message={error || task.error} />
       {notice && <Paragraph role="status">{notice}</Paragraph>}
@@ -376,32 +402,39 @@ function Lists({
 }
 export function Wishlist(props: Props) {
   const query = useSearchParams();
-  if (props.editId) return <Lists {...props} list="wishlist" />;
+  const mobile = useMobile();
+  if (props.editId) return <Lists {...props} mobile={mobile} list="wishlist" />;
   const list = query.get("tab") === "shopping" ? "shopping" : "wishlist";
   return (
-    <Tabs
-      className="wishlist-tabs"
-      variant="segment"
-      value={list}
-      onChange={(next) => {
-        if (next !== list)
-          window.history.pushState(
-            null,
-            "",
-            next === "shopping" ? "/wishlist?tab=shopping" : "/wishlist",
-          );
-      }}
+    <Stack
+      as="section"
+      aria-label="Wishlist and Shopping"
+      className="catalog-views"
+      gap={16}
     >
-      <TabList>
-        <Tab value="wishlist">Wishlist</Tab>
-        <Tab value="shopping">Shopping</Tab>
-      </TabList>
-      <TabPanel value={list} key={list}>
-        <Lists {...props} list={list} />
-      </TabPanel>
-    </Tabs>
+      <SegmentedControl
+        aria-label="Wishlist view"
+        fullWidth
+        size={mobile ? "sm" : "lg"}
+        options={[
+          { value: "wishlist", label: "Wishlist" },
+          { value: "shopping", label: "Shopping" },
+        ]}
+        value={list}
+        onChange={(next) => {
+          if (next !== list)
+            window.history.pushState(
+              null,
+              "",
+              next === "shopping" ? "/wishlist?tab=shopping" : "/wishlist",
+            );
+        }}
+      />
+      <Lists {...props} key={list} list={list} mobile={mobile} />
+    </Stack>
   );
 }
 export function Shopping(props: Props) {
-  return <Lists {...props} list="shopping" />;
+  const mobile = useMobile();
+  return <Lists {...props} list="shopping" mobile={mobile} />;
 }
