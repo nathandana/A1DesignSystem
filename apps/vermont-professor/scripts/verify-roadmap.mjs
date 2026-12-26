@@ -40,7 +40,7 @@ const photos = await sharp({
 })
   .png()
   .toBuffer();
-const day = new Date().toISOString().slice(0, 10),
+const day = new Intl.DateTimeFormat("sv-SE", { timeZone:"America/New_York" }).format(new Date()),
   future = new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10);
 async function user(label, meta) {
   const e =
@@ -471,7 +471,8 @@ try {
   console.log(
     "Verified category moves, outerwear, material overrides after reimport, private gallery upload/retry/cover/removal, planning, corrections, weather and isolated worksheet/history previews.",
   );
-  const savedOnlyPath = own.u.id + "/saved-detail-test.png";
+  const savedOnlyId = crypto.randomUUID();
+  const savedOnlyPath = own.u.id + "/" + savedOnlyId + "/generated/test.png";
   checked(
     await db.storage
       .from("vp-garments")
@@ -481,6 +482,7 @@ try {
     await db
       .from("vp_garments")
       .insert({
+        id: savedOnlyId,
         owner_id: own.u.id,
         name: "Saved detail sweater",
         category: "top",
@@ -491,7 +493,7 @@ try {
   );
   await signedPage.goto(origin.origin + "/wardrobe");
   await signedPage
-    .getByRole("button", { name: /Preview garment.*Saved detail sweater/i })
+    .getByRole("button", { name: /Saved detail sweater/i })
     .click();
   const savedDialog = signedPage.getByRole("dialog", {
     name: "Saved detail sweater",
