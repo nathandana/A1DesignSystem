@@ -1,13 +1,6 @@
 "use client";
-import { ChoiceGroup, Paragraph, Stack } from "./ui";
-
-export type AlternateChoice = {
-  value: string;
-  label: string;
-  subtext: string;
-  photos: { id: string; name: string; url: string }[];
-  explanation?: string;
-};
+import type { ItemAlternate } from "../lib/outfit-alternates";
+import { ChoiceGroup, Stack } from "./ui";
 
 export function AlternateChoices({
   label,
@@ -15,15 +8,18 @@ export function AlternateChoices({
   value,
   choose,
   disabled,
+  taken = [],
 }: {
   label: string;
-  choices: AlternateChoice[];
+  choices: ItemAlternate[];
   value: string;
   choose: (value: string) => void;
   disabled: boolean;
+  taken?: string[];
 }) {
-  if (!choices.length) return null;
   const selected = choices.find((c) => c.value === value);
+  const photo =
+    selected?.garment?.photo_url || selected?.garment?.generated_url;
   return (
     <Stack gap={8}>
       <ChoiceGroup
@@ -31,30 +27,26 @@ export function AlternateChoices({
         columns={1}
         size="compact"
         value={selected?.value ?? null}
-        options={choices.map(({ value, label, subtext }) => ({
-          value,
-          label,
-          subtext,
-          disabled,
+        options={choices.map((c) => ({
+          value: c.value,
+          label: c.name,
+          subtext: c.garment
+            ? [
+                c.garment.brand,
+                c.color,
+                c.garment.rating && c.garment.rating + " / 5",
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "Proposed · added to Wishlist on save",
+          disabled: disabled || taken.includes(c.value),
         }))}
         onChange={(next) => {
           if (typeof next === "string") choose(next);
         }}
       />
-      {selected && selected.photos.length > 0 && (
-        <Stack direction="row" wrap gap={4}>
-          {selected.photos.map((photo) => (
-            <img
-              className="piece-photo"
-              key={photo.id}
-              src={photo.url}
-              alt={photo.name}
-            />
-          ))}
-        </Stack>
-      )}
-      {selected?.explanation && (
-        <Paragraph size="sm">{selected.explanation}</Paragraph>
+      {selected && photo && (
+        <img className="piece-photo" src={photo} alt={selected.name} />
       )}
     </Stack>
   );

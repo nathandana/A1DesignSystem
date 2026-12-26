@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useEffect, useState } from "react";
 import {
   defaultBuying,
@@ -207,6 +208,8 @@ export function ShoppingPreferences({ data, api }: Props) {
       active = false;
     };
   }, [api]);
+  if (!buyingReady && !error)
+    return <LoadingState title="Loading shopping preferences" />;
   return (
     <Stack gap={12}>
       <TextareaField

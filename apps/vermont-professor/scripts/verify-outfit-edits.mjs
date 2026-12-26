@@ -314,13 +314,181 @@ try {
       "Verified all four Stylist tabs, both local noon defaults, manual day selection, legacy links, browser history and matching Wardrobe card heights.",
     );
   }
+  if (stage === "loading") {
+    async function checkLoading(match, trigger, title) {
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        match,
+        async (route) => {
+          await gate;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      const navigation = trigger();
+      const state = page
+        .getByRole("status")
+        .filter({
+          has: page.getByRole("heading", {
+            name: title,
+            exact: true,
+            level: 1,
+          }),
+        });
+      try {
+        await expect(state.locator(".a1-message-empty--page")).toBeVisible();
+        await verifyMenuIcon(state, 0xe5d5);
+      } finally {
+        release();
+      }
+      await navigation;
+      await expect(state).toHaveCount(0);
+    }
+    await checkLoading(
+      (u) => u.pathname === "/api/workspace" && !u.search,
+      () => page.reload(),
+      "Opening your wardrobe",
+    );
+    await page
+      .getByRole("button", { name: "Adjust outfit", exact: true })
+      .waitFor();
+    const tomorrow = (await api("workspace?day=tomorrow")).day;
+    await api("outfits", "POST", {
+      action: "manual",
+      day: tomorrow,
+      ids: [garments[2].id, garments[9].id, garments[10].id],
+    });
+    await checkLoading(
+      (u) =>
+        u.pathname === "/api/workspace" &&
+        u.searchParams.get("day") === "tomorrow",
+      () => page.getByRole("tab", { name: "Tomorrow" }).click(),
+      "Loading your outfit",
+    );
+    await expect(page.locator("#outfit-heading time")).toHaveAttribute(
+      "datetime",
+      tomorrow,
+    );
+    const wishes = Array.from({ length: 6 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      owner_id: owner,
+      name:
+        i === 0 ? "Long wool coat with removable lining" : "Wishlist item " + i,
+      category: "layer",
+      catalog_state: "wishlist",
+      available: false,
+    }));
+    checked(await admin.from("vp_garments").insert(wishes));
+    for (const item of [garments[3], wishes[0]]) {
+      const path = owner + "/" + item.id + "/qa.png";
+      checked(
+        await admin.storage
+          .from("vp-garments")
+          .upload(path, await sample("front"), { contentType: "image/png" }),
+      );
+      objects.add(path);
+      checked(
+        await admin
+          .from("vp_garments")
+          .update({ photo_path: path })
+          .eq("id", item.id),
+      );
+    }
+    await checkLoading(
+      (u) =>
+        u.pathname === "/api/catalog-items" &&
+        u.searchParams.get("list") === "wishlist",
+      () => page.goto(origin.origin + "/wishlist"),
+      "Loading your wishlist",
+    );
+    const frames = async (label, total, media) => {
+      const list = page.getByRole("list", { name: label }),
+        items = list.getByRole("listitem");
+      await expect(items).toHaveCount(total);
+      const photo = list.locator(".catalog-card-media img").first();
+      await photo.evaluate((img) => img.decode());
+      assert.equal(
+        await photo.evaluate((img) => getComputedStyle(img).objectFit),
+        "contain",
+      );
+      const result = [];
+      for (const [width, cols] of [
+        [1920, 4],
+        [1365, 4],
+        [820, 3],
+        [390, 2],
+        [320, 2],
+      ]) {
+        await page.setViewportSize({ width, height: 850 });
+        const geometry = await list.evaluate((el, selector) => {
+          const elements = [...el.querySelectorAll(selector)];
+          const rects = elements.map((e) => e.getBoundingClientRect());
+          const first = rects[0],
+            row = rects.filter((r) => Math.abs(r.y - first.y) < 1);
+          return {
+            cols: row.length,
+            height: first.height,
+            width: first.width,
+            equal: row.every((r) => Math.abs(r.height - first.height) <= 1),
+            pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
+          };
+        }, media);
+        assert.equal(geometry.cols, cols, label + " columns at " + width);
+        assert.ok(
+          geometry.pageFits &&
+            geometry.equal &&
+            geometry.height <= geometry.width + 1 &&
+            geometry.height <= 241,
+          label + " media at " + width + ": " + JSON.stringify(geometry),
+        );
+        result.push(geometry.height);
+      }
+      return result;
+    };
+    const wishFrames = await frames(
+      "Your wishlist items",
+      wishes.length,
+      ".catalog-card-media",
+    );
+    const trigger = page.getByRole("button", {
+      name: "More actions for " + wishes[0].name,
+    });
+    await trigger.click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "More actions for " + wishes[0].name })
+        .getByRole("button", { name: "Search stores" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.goto(origin.origin + "/wardrobe");
+    const wardrobeFrames = await frames(
+      "Garments",
+      garments.length,
+      ".catalog-card-media",
+    );
+    assert.ok(
+      wardrobeFrames.every((h, i) => Math.abs(h - wishFrames[i]) <= 2),
+      "Wishlist and Wardrobe have matching thumbnail heights",
+    );
+    await checkLoading(
+      (u) => u.pathname === "/api/reports",
+      () => page.goto(origin.origin + "/reports"),
+      "Loading your reports",
+    );
+    console.log(
+      "Verified page-scale loading states, both responsive four-column grids, equal short image frames, complete photos and mobile wishlist menus.",
+    );
+  }
   if (stage === "alternates") {
     await page.setViewportSize({ width: 390, height: 844 });
     const action = page.getByRole("button", {
       name: "Alternates",
       exact: true,
     });
-    const compare = page.getByRole("dialog", { name: "Alternate outfits" });
+    const compare = page.getByRole("dialog", { name: "Alternate items" });
     const before = (await ws()).outfit;
     const versions = async () =>
       (await api("outfit-versions?day=" + day)).versions;
@@ -328,40 +496,42 @@ try {
     const wishlist = async () =>
       (await api("catalog-items?list=wishlist")).items;
     const beforeWishlist = await wishlist();
-    let comparisons = 0;
+    let outfitPosts = 0;
     page.on("request", (r) => {
-      if (
-        r.url().endsWith("/api/outfits") &&
-        r.method() === "POST" &&
-        r.postDataJSON()?.action === "alternates"
-      )
-        comparisons++;
+      if (r.url().endsWith("/api/outfits") && r.method() === "POST")
+        outfitPosts++;
     });
-    const responseFor = (action) =>
-      page.waitForResponse(
-        (r) =>
-          r.url().endsWith("/api/outfits") &&
-          r.request().method() === "POST" &&
-          r.request().postDataJSON()?.action === action,
-        { timeout: 120000 },
-      );
-    const [result] = await Promise.all([
-      responseFor("alternates"),
-      action.click(),
-    ]);
-    assert.equal(result.status(), 200);
-    const { alternatives } = await result.json();
-    assert.ok(alternatives.length >= 2 && alternatives.length <= 3);
-    const sortKey = (values) => [...values].sort().join(",");
-    assert.equal(
-      new Set([ids, ...alternatives.map((o) => o.ids)].map(sortKey)).size,
-      alternatives.length + 1,
-    );
-    const choices = compare.getByRole("radio");
-    await expect(choices).toHaveCount(alternatives.length);
+    await action.click();
+    const group = (g) =>
+      compare.getByRole("group", { name: "Replace " + g.name, exact: true });
+    for (const id of ids) {
+      const g = garments.find((g) => g.id === id);
+      const count = await group(g).getByRole("radio").count();
+      assert.ok(count >= 2 && count <= 3);
+    }
     await expect(
-      compare.getByRole("button", { name: "Use this outfit" }),
+      compare
+        .getByRole("region", { name: "Top", exact: true })
+        .getByRole("group"),
+    ).toHaveCount(2);
+    const shirtChoice = group(garments[0]).getByRole("radio", {
+      name: /Burgundy cable-knit sweater/,
+    });
+    await shirtChoice.press("Space");
+    await expect(
+      group(garments[1]).getByRole("radio", {
+        name: /Burgundy cable-knit sweater/,
+      }),
     ).toBeDisabled();
+    await compare
+      .getByRole("button", { name: "Keep " + garments[0].name, exact: true })
+      .click();
+    await expect(
+      compare.getByRole("button", { name: "Apply changes" }),
+    ).toBeDisabled();
+    await group(garments[3])
+      .getByRole("radio", { name: /Chinos/ })
+      .press("Space");
     await compare.getByRole("button", { name: "Cancel" }).click();
     assert.deepEqual(
       (await ws()).outfit.vp_outfit_pieces,
@@ -372,51 +542,67 @@ try {
       (await wishlist()).map((g) => g.id),
       beforeWishlist.map((g) => g.id),
     );
+    assert.equal(outfitPosts, 0);
     await action.click();
-    await expect(choices).toHaveCount(alternatives.length);
-    await choices.nth(1).press("Space");
-    await expect(choices.nth(1)).toBeChecked();
-    const accessibility = await new AxeBuilder({ page })
+    await group(garments[3])
+      .getByRole("radio", { name: /Chinos/ })
+      .press("Space");
+    const shoe = group(garments[4])
+      .getByRole("radio", { name: /Proposed/ })
+      .first();
+    await shoe.press("Space");
+    const proposed = (await shoe.inputValue()).slice("proposed:".length);
+    const audit = await new AxeBuilder({ page })
       .include("dialog[open]")
       .withTags(["wcag2a", "wcag2aa"])
       .analyze();
     assert.deepEqual(
-      accessibility.violations.map((v) => v.id),
+      audit.violations.map((v) => v.id),
       [],
     );
     const [saved] = await Promise.all([
-      responseFor("select_alternate"),
-      compare.getByRole("button", { name: "Use this outfit" }).click(),
+      page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/outfits") && r.request().method() === "POST",
+      ),
+      compare.getByRole("button", { name: "Apply changes" }).click(),
     ]);
     assert.equal(saved.status(), 200);
     await expect(compare).toHaveCount(0);
     await expect(page.locator("#outfit-heading")).toBeFocused();
+    const newWishlist = (await wishlist()).filter(
+      (g) => !beforeWishlist.some((old) => old.id === g.id),
+    );
+    assert.deepEqual(
+      newWishlist.map((g) => g.name),
+      [proposed],
+    );
     const actual = (await ws()).outfit;
     assert.deepEqual(
       actual.vp_outfit_pieces.map((p) => p.garment_id),
-      alternatives[1].ids,
+      ids.map((id) =>
+        id === garments[3].id
+          ? garments[9].id
+          : id === garments[4].id
+            ? newWishlist[0].id
+            : id,
+      ),
     );
-    assert.equal(actual.explanation, alternatives[1].explanation);
     assert.equal((await versions()).length, beforeVersions.length + 1);
-    assert.deepEqual(
-      (await wishlist()).map((g) => g.id).sort(),
-      [
-        ...new Set([
-          ...beforeWishlist.map((g) => g.id),
-          ...alternatives[1].proposals.map((p) => p.id),
-        ]),
-      ].sort(),
+    const body = saved.request().postDataJSON();
+    assert.equal(
+      (
+        await req("outfits", "POST", {
+          ...body,
+          request_id: crypto.randomUUID(),
+        })
+      ).status,
+      409,
     );
-    assert.equal(comparisons, 1);
-    const stale = await req("outfits", "POST", {
-      ...saved.request().postDataJSON(),
-      request_id: crypto.randomUUID(),
-    });
-    assert.equal(stale.status, 409);
-    await api("outfits", "POST", saved.request().postDataJSON());
+    await api("outfits", "POST", body);
     assert.equal((await versions()).length, beforeVersions.length + 1);
     console.log(
-      "Verified distinct alternate outfits, cancellation, cached comparison, exact selection, version history, wishlist changes, stale saves and safe retries.",
+      "Verified item alternatives by category, separate layered tops, cancellation, exact multi-item swaps, wishlist proposals, version history and safe retries.",
     );
   }
   if (stage === "replacements") {
@@ -436,7 +622,7 @@ try {
       name: "Suggested replacements",
     });
     const selector = replacement.getByLabel("Choose a specific replacement");
-    await expect(suggestions.getByRole("radio")).toHaveCount(1);
+    await expect(suggestions.getByRole("radio")).toHaveCount(2);
     const radio = suggestions.getByRole("radio", {
       name: new RegExp(other.name),
     });

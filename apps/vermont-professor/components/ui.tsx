@@ -53,6 +53,7 @@ export {
 export { TopHeader } from "@gtivr4/a1-design-system-react/components/top-header/TopHeader.jsx";
 
 export type Api = <T>(path: string, options?: RequestInit) => Promise<T>;
+export const garmentGridColumns = { xs: 2, md: 3, lg: 4 } as const;
 export type Actions = { api: Api; refresh: () => Promise<void> };
 export function jsonPost(body: unknown): RequestInit {
   return {

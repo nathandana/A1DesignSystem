@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useId, useEffect, useState } from "react";
 import {
   defaultBuying,
@@ -129,9 +130,7 @@ export function WishlistSearch({
       }
     >
       <Stack gap={16}>
-        {!prefs && !error && (
-          <Paragraph role="status">Loading your stores…</Paragraph>
-        )}
+        {!prefs && !error && <LoadingState title="Loading your stores" />}
         <ErrorNote message={error || task.error} />
         {prefs && (
           <>
@@ -227,9 +226,7 @@ export function WishlistSearch({
                 )}
               </Stack>
             </form>
-            {task.pending && (
-              <Paragraph role="status">Looking up listings…</Paragraph>
-            )}
+            {task.pending && <LoadingState title="Searching store listings" />}
             {matches !== null && (
               <Stack gap={8} aria-live="polite">
                 <Heading as="h3" size="sm">

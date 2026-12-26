@@ -1,95 +1,37 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  distinctAlternates,
+  garmentAlternates,
   replacementChoices,
 } from "../lib/outfit-alternates.ts";
-import { completeAlternates, selectOutfitAlternate } from "../lib/stylist.ts";
+import { applyAlternateItems } from "../lib/alternate-swaps.ts";
 
-const owner = "2bb2e718-8452-4cf6-b291-c36ba8be160e";
+const owner = crypto.randomUUID();
 const item = (name, category, rating = 3) => ({
   id: crypto.randomUUID(),
   name,
   category,
   rating,
+  color: "",
   available: true,
   catalog_state: "wardrobe",
 });
 const shirt = item("Oxford shirt", "top"),
   pants = item("Chinos", "bottom"),
   boots = item("Boots", "shoes");
-const current = [shirt.id, pants.id, boots.id];
 const basics = [shirt, pants, boots];
-const idsKey = (ids) => [...ids].sort().join(",");
+const outfit = basics.map((g) => ({ garment_id: g.id, category: g.category }));
+const ids = basics.map((g) => g.id);
+const options = (g, wardrobe = basics) =>
+  garmentAlternates(g, replacementChoices(g, wardrobe, ids));
 
-test("alternates exclude the displayed outfit, reordered duplicates, unavailable pieces and overlapping footwear", () => {
-  const tee = item("Tee", "top"),
-    runner = item("Running shoes", "shoes"),
-    jeans = item("Jeans", "bottom");
-  const unavailable = { ...item("Shirt in laundry", "top"), available: false };
-  const option = (ids) => ({ ids, explanation: "For a walk." });
-  const valid = [tee.id, pants.id, boots.id];
-  const choices = distinctAlternates(
-    [
-      option([...current].reverse()),
-      option([unavailable.id, pants.id, boots.id]),
-      option([...valid, runner.id]),
-      option(valid),
-      option([...valid].reverse()),
-    ],
-    [...basics, tee, runner, jeans, unavailable],
-    current,
-  );
-  assert.equal(choices.length, 3);
-  assert.deepEqual(choices[0].ids, valid);
-  assert.equal(
-    new Set([current, ...choices.map((c) => c.ids)].map(idsKey)).size,
-    4,
-  );
-  assert.ok(
-    choices.every(
-      (c) =>
-        !c.ids.includes(unavailable.id) &&
-        !(c.ids.includes(boots.id) && c.ids.includes(runner.id)),
-    ),
-  );
-});
-
-test("a small wardrobe can compare two proposed looks and save only the pieces in the chosen one", () => {
-  const choices = completeAlternates(
-    owner,
-    basics,
-    current,
-    "An ordinary day",
-    [],
-  );
-  assert.equal(choices.length, 2);
-  assert.notEqual(idsKey(choices[0].ids), idsKey(choices[1].ids));
-  for (const choice of choices) {
-    assert.ok(choice.proposals.length > 0);
-    const saved = selectOutfitAlternate(owner, basics, choice);
-    assert.deepEqual(saved.ids, choice.ids);
-    assert.deepEqual(saved.proposals, choice.proposals);
-    assert.ok(saved.proposals.every((p) => saved.ids.includes(p.id)));
-    assert.throws(() =>
-      selectOutfitAlternate(crypto.randomUUID(), basics, choice),
-    );
-  }
-  assert.throws(() =>
-    selectOutfitAlternate(owner, basics, {
-      ...choices[0],
-      ids: [crypto.randomUUID(), ...current],
-    }),
-  );
-});
-
-test("suggested replacements favor the same role, then rating, and exclude unavailable or already worn garments", () => {
+test("each position offers two or three same-category alternatives and favors available owned pieces", () => {
   const belt = item("Brown belt", "accessory"),
     better = item("Woven belt", "accessory", 5),
     spare = item("Black belt", "accessory", 4);
   const watch = item("Gold watch", "accessory", 5),
     socks = item("Wool socks", "accessory", 5);
-  const options = replacementChoices(
+  const ranked = replacementChoices(
     belt,
     [
       watch,
@@ -103,7 +45,84 @@ test("suggested replacements favor the same role, then rating, and exclude unava
     [belt.id],
   );
   assert.deepEqual(
-    options.map((g) => g.name),
+    garmentAlternates(belt, ranked).map((c) => c.name),
     ["Woven belt", "Black belt", "Gold watch"],
+  );
+  for (const g of basics) {
+    const choices = options(g);
+    assert.equal(choices.length, 2);
+    assert.ok(choices.every((c) => !c.garment && c.category === g.category));
+    assert.notEqual(choices[0].value, choices[1].value);
+  }
+});
+
+test("applying selected owned and proposed swaps preserves all other positions and saves only selected proposals", () => {
+  const jeans = item("Jeans", "bottom"),
+    catalog = [...basics, jeans];
+  const shoe = options(boots, catalog)[0];
+  const swaps = [
+    { from: pants.id, to: jeans.id },
+    { from: boots.id, to: shoe.value },
+  ];
+  const saved = applyAlternateItems(owner, outfit, catalog, swaps);
+  assert.deepEqual(
+    saved.proposals.map((p) => p.name),
+    [shoe.name],
+  );
+  assert.deepEqual(saved.ids, [shirt.id, jeans.id, saved.proposals[0].id]);
+  assert.deepEqual(applyAlternateItems(owner, outfit, catalog, swaps), saved);
+  const otherOwner = applyAlternateItems(
+    crypto.randomUUID(),
+    outfit,
+    catalog,
+    swaps,
+  );
+  assert.notEqual(otherOwner.proposals[0].id, saved.proposals[0].id);
+  assert.throws(() =>
+    applyAlternateItems(
+      owner,
+      outfit,
+      [...basics, { ...jeans, available: false }],
+      swaps,
+    ),
+  );
+  assert.throws(() =>
+    applyAlternateItems(owner, outfit, catalog, [
+      { from: shirt.id, to: jeans.id },
+    ]),
+  );
+  assert.throws(() =>
+    applyAlternateItems(owner, outfit, catalog, [
+      { from: pants.id, to: shirt.id },
+    ]),
+  );
+  assert.throws(() =>
+    applyAlternateItems(owner, outfit, catalog, [
+      { from: pants.id, to: "proposed:Invented item" },
+    ]),
+  );
+});
+
+test("two layers can be replaced separately and cannot share the same replacement", () => {
+  const sweater = item("Navy sweater", "top"),
+    tee = item("Red tee", "top");
+  const layered = [
+    ...outfit,
+    { garment_id: sweater.id, category: sweater.category },
+  ];
+  const catalog = [...basics, sweater, tee];
+  assert.deepEqual(
+    applyAlternateItems(owner, layered, catalog, [
+      { from: sweater.id, to: tee.id },
+    ]).ids,
+    [...ids, tee.id],
+  );
+  assert.throws(
+    () =>
+      applyAlternateItems(owner, layered, catalog, [
+        { from: sweater.id, to: tee.id },
+        { from: shirt.id, to: tee.id },
+      ]),
+    /different item/,
   );
 });

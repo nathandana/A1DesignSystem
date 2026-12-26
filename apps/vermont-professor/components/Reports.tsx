@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useId, useEffect, useRef, useState } from "react";
 import {
   Button,
@@ -209,7 +210,7 @@ export function Reports({
       </Stack>
       <ErrorNote message={error} />
       {items === null && !error && (
-        <Paragraph role="status">Loading reports…</Paragraph>
+        <LoadingState title="Loading your reports" />
       )}
       {items?.length === 0 && (
         <MessageEmptyState

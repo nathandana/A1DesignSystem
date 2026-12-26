@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   localDay,
@@ -326,15 +327,15 @@ export function OutfitVerification({
             formId={formId}
             onCanSave={setCanSave}
           />
+        ) : !suggestions && !error && (day || outfit) ? (
+          <LoadingState title="Loading outfits for this date" />
         ) : (
           <Paragraph role="status">
             {suggestions
               ? "No saved outfit for this date."
               : error
                 ? ""
-                : day || outfit
-                  ? "Loading outfits…"
-                  : "Choose an outfit date."}
+                : "Choose an outfit date."}
           </Paragraph>
         )}
       </Stack>

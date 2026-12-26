@@ -597,18 +597,42 @@ main {
   background-size: 400% 400%;
   background-repeat: no-repeat;
 }
-.wishlist-visual {
+.wishlist-media {
   display: grid;
+  min-inline-size: 0;
+}
+.wishlist-media > * {
+  grid-area: 1 / 1;
+}
+.wishlist-item-menu {
+  align-self: start;
+  justify-self: end;
+  margin: var(--base-spacing-4);
+  border-radius: var(--base-radius-control);
+  background: var(--semantic-color-surface-card);
+}
+.garment-visual.catalog-card-media,
+.wishlist-visual.catalog-card-media {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   inline-size: 100%;
-  block-size: clamp(var(--base-width-2xs), 30vw, var(--base-width-xs));
+  aspect-ratio: 1;
+  max-block-size: var(--base-width-xs);
+  overflow: hidden;
   background: var(--semantic-color-surface-panel);
 }
-.wishlist-visual .piece-photo {
+.catalog-card-media > img {
   inline-size: 100%;
   block-size: 100%;
   min-block-size: 0;
   object-fit: contain;
+}
+@media (--bp-sm-down) {
+  .wardrobe-card-slot > .a1-card,
+  .wishlist-card {
+    --component-card-padding: var(--base-spacing-8);
+  }
 }
 .wishlist-visual > .wishlist-plate,
 .wishlist-visual > .swatch {

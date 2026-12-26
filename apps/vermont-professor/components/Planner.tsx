@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useEffect, useState } from "react";
 import {
   localDay,
@@ -144,7 +145,7 @@ export function WardrobeGaps({
 
 type Saved = Plan & { id: string };
 export function Planner({ data, api }: { data: Workspace; api: Api }) {
-  const [plans, setPlans] = useState<Saved[]>([]),
+  const [plans, setPlans] = useState<Saved[] | null>(null),
     [plan, setPlan] = useState<Saved | null>(null),
     [notice, setNotice] = useState(""),
     [loadError, setLoadError] = useState("");
@@ -268,7 +269,10 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
                     "style-studio",
                     jsonPost({ action: "save-plan", id: plan.id, plan }),
                   );
-                  setPlans([saved, ...plans.filter((p) => p.id !== saved.id)]);
+                  setPlans([
+                    saved,
+                    ...(plans ?? []).filter((p) => p.id !== saved.id),
+                  ]);
                   setPlan(null);
                   setNotice("Plan saved.");
                 })
@@ -280,12 +284,13 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
         </Card>
       )}
       <Heading as="h2">Saved plans</Heading>
-      {!plans.length && (
+      {!plans && !loadError && <LoadingState title="Loading saved plans" />}
+      {plans?.length === 0 && (
         <Paragraph color="muted">
           Your saved outfits for upcoming occasions will appear here.
         </Paragraph>
       )}
-      {plans.map((p) => (
+      {plans?.map((p) => (
         <Card key={p.id}>
           <Stack gap={12} align="start">
             <time dateTime={p.day}>{p.day}</time>

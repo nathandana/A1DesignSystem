@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useId, useEffect, useState } from "react";
 import {
   garmentCare,
@@ -101,9 +102,7 @@ export function GarmentCare({
           Retry loading care
         </Button>
       )}
-      {!data && !loadError && (
-        <Paragraph role="status">Loading garment care…</Paragraph>
-      )}
+      {!data && !loadError && <LoadingState title="Loading garment care" />}
       {data && rules && stats && (
         <>
           <Paragraph>

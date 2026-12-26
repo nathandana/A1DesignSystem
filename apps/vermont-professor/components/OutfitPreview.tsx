@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useId, useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { OutfitPreviewImage } from "./OutfitPreviewImage";
@@ -338,11 +339,11 @@ export function OutfitPreview({
               ? "image-generating portrait-placeholder"
               : "image-generating generation-status"
           }
-          role="status"
         >
-          <Paragraph as="span">
-            Creating your outfit preview. You can leave this page and come back.
-          </Paragraph>
+          <LoadingState
+            title="Creating your outfit preview"
+            description="You can leave this page and come back."
+          />
         </div>
       )}
       <ErrorNote

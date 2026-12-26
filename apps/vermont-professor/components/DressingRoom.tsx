@@ -26,6 +26,7 @@ import {
 import { accountUrl, AppNavigation } from "./AppNavigation";
 import { ReportForm, Reports } from "./Reports";
 import { Stylist, stylistTab } from "./Stylist";
+import { LoadingState } from "./LoadingState";
 import { StyleQuiz } from "./StyleQuiz";
 import { readQuiz } from "../lib/style-quiz";
 import { Wardrobe } from "./Wardrobe";
@@ -256,18 +257,22 @@ export function DressingRoom({
         className={leadImage ? "today-with-lead" : undefined}
         padding={{ xs: leadImage ? "none" : "xs", md: "md" }}
       >
-        {section === "onboarding" ? (
-          !ready ? (
-            <Paragraph role="status">Opening your style quiz…</Paragraph>
-          ) : (
-            <StyleQuiz
-              key={session?.user.id || "guest"}
-              client={client}
-              signedIn={Boolean(session)}
-              initial={readQuiz(session?.user.user_metadata?.vp_style_quiz)}
-              onSaved={() => window.location.assign("/settings/style")}
-            />
-          )
+        {!ready ? (
+          <LoadingState
+            title={
+              section === "onboarding"
+                ? "Opening your style quiz"
+                : "Opening Vermont Professor"
+            }
+          />
+        ) : section === "onboarding" ? (
+          <StyleQuiz
+            key={session?.user.id || "guest"}
+            client={client}
+            signedIn={Boolean(session)}
+            initial={readQuiz(session?.user.user_metadata?.vp_style_quiz)}
+            onSaved={() => window.location.assign("/settings/style")}
+          />
         ) : !session ? (
           <Section padding="none" surface="page" borderSize="xs">
             <Grid
@@ -340,28 +345,23 @@ export function DressingRoom({
           <>
             <ErrorNote message={action.error} />
             {data && section !== "stylist" && <ErrorNote message={loadError} />}
-            {!data ? (
+            {!data && !loadError ? (
+              <LoadingState
+                title="Opening your wardrobe"
+                description="Loading your garments and saved outfits."
+              />
+            ) : !data ? (
               <Stack as="section" gap={16} align="start">
-                <Heading as="h1">
-                  {loadError ? "Wardrobe access" : "Opening your wardrobe"}
-                </Heading>
-                {loadError ? (
-                  <>
-                    <ErrorNote message={loadError} />
-                    {readQuiz(session?.user.user_metadata?.vp_style_quiz) && (
-                      <Paragraph>
-                        Your style quiz is saved to your A1 account.
-                      </Paragraph>
-                    )}
-                    <Button variant="secondary" onClick={refresh}>
-                      Try again
-                    </Button>
-                  </>
-                ) : (
-                  <Paragraph role="status">
-                    Loading your private wardrobe…
+                <Heading as="h1">Wardrobe access</Heading>
+                <ErrorNote message={loadError} />
+                {readQuiz(session?.user.user_metadata?.vp_style_quiz) && (
+                  <Paragraph>
+                    Your style quiz is saved to your A1 account.
                   </Paragraph>
                 )}
+                <Button variant="secondary" onClick={refresh}>
+                  Try again
+                </Button>
               </Stack>
             ) : section === "stylist" ? (
               <Stylist

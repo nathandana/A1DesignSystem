@@ -1,18 +1,16 @@
-import { AppError, field, garmentSelection, type Garment } from "./wardrobe.ts";
-import {
-  exclusiveRole,
-  resolveOutfitOverlaps,
-  wornCategory,
-} from "./outfit-overlaps.ts";
-import type { ProposedPiece } from "./proposed-pieces.ts";
+import { slotLabels, type Garment, type Slot } from "./wardrobe.ts";
+import { garmentDetails } from "./garment-details.ts";
+import { exclusiveRole, wornCategory } from "./outfit-overlaps.ts";
 
-export type OutfitAlternate = {
-  ids: string[];
-  explanation: string;
-  proposals: ProposedPiece[];
-};
 type Piece = Pick<Garment, "name" | "category"> &
-  Partial<Pick<Garment, "source_details">>;
+  Partial<Pick<Garment, "color" | "source_details">>;
+export type ItemAlternate = {
+  value: string;
+  name: string;
+  category: Slot;
+  color: string;
+  garment?: Garment;
+};
 
 export function replacementChoices(
   piece: Piece,
@@ -51,67 +49,42 @@ export function replacementChoices(
     );
 }
 
-export function distinctAlternates(
-  suggestions: { ids: unknown; explanation: unknown }[],
-  catalog: Garment[],
-  current: string[],
-) {
-  const key = (ids: string[]) => [...ids].sort().join(",");
-  const seen = new Set([key(current)]);
-  const byId = new Map(catalog.map((g) => [g.id, g]));
-  const choices: Omit<OutfitAlternate, "proposals">[] = [];
-  function include(ids: unknown, reason: unknown) {
-    try {
-      const valid = garmentSelection(ids, catalog);
-      const identity = key(valid);
-      if (
-        seen.has(identity) ||
-        resolveOutfitOverlaps(valid.map((id) => byId.get(id)!)).overlaps.length
-      )
-        return;
-      const explanation = field(reason, "the outfit explanation", 1200, true);
-      seen.add(identity);
-      choices.push({ ids: valid, explanation });
-    } catch (e) {
-      if (!(e instanceof AppError)) throw e;
-    }
-  }
-  for (const option of suggestions) {
-    if (option) include(option.ids, option.explanation);
-    if (choices.length === 3) return choices;
-  }
-  // Fill a short set with distinct, wearable swaps from the wearer's own closet.
-  const mainSlots = [
-    "top",
-    "one_piece",
-    "bottom",
-    "shoes",
-    "layer",
-    "outerwear",
-  ];
-  const swaps = current
-    .flatMap((id) => {
-      const piece = byId.get(id);
-      return piece
-        ? [{ piece, replacements: replacementChoices(piece, catalog, current) }]
-        : [];
-    })
-    .sort(
-      (a, b) =>
-        Number(mainSlots.includes(wornCategory(b.piece))) -
-        Number(mainSlots.includes(wornCategory(a.piece))),
-    );
-  const most = Math.max(0, ...swaps.map((swap) => swap.replacements.length));
-  for (let rank = 0; rank < most; rank++) {
-    for (const { piece, replacements } of swaps) {
-      const replacement = replacements[rank];
-      if (!replacement) continue;
-      include(
-        current.map((old) => (old === piece.id ? replacement.id : old)),
-        "Wear " + replacement.name + " in place of " + piece.name + ".",
-      );
-      if (choices.length === 3) return choices;
-    }
+export function garmentAlternates(
+  piece: Piece,
+  ranked: Garment[],
+): ItemAlternate[] {
+  const category = wornCategory(piece);
+  const choices: ItemAlternate[] = ranked.slice(0, 3).map((garment) => ({
+    value: garment.id,
+    name: garment.name,
+    color: garment.color,
+    category,
+    garment,
+  }));
+  if (choices.length >= 2) return choices;
+
+  const role = exclusiveRole(piece);
+  const kind = (
+    role === "belts"
+      ? "belt"
+      : garmentDetails(piece).subcategory ||
+        piece.source_details?.collection?.name ||
+        slotLabels[category]
+  ).toLowerCase();
+  const palette =
+    category === "shoes" || role === "belts"
+      ? ["Black", "Brown", "Tan", "Burgundy"]
+      : ["Navy", "Charcoal", "Olive", "Cream", "Slate"];
+  for (const color of palette) {
+    const name = color + " " + kind;
+    if (
+      color.toLowerCase() === piece.color?.toLowerCase() ||
+      name.toLowerCase() === piece.name.toLowerCase() ||
+      choices.some((c) => c.name.toLowerCase() === name.toLowerCase())
+    )
+      continue;
+    choices.push({ value: "proposed:" + name, name, category, color });
+    if (choices.length === 2) break;
   }
   return choices;
 }

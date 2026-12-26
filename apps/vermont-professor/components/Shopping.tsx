@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useCallback, useEffect, useState } from "react";
 import { garmentDetails } from "../lib/garment-details";
 import { slotLabels, type Garment, type Workspace } from "../lib/wardrobe";
@@ -13,6 +14,7 @@ import {
   DefinitionList,
   ErrorNote,
   Grid,
+  garmentGridColumns,
   Heading,
   Link,
   MessageEmptyState,
@@ -93,9 +95,7 @@ function Lists({
           <Link href={backHref}>Back</Link>
           <Heading as="h1">{page ? "Item unavailable" : "Edit item"}</Heading>
           <ErrorNote message={error} />
-          {!page && !error && (
-            <Paragraph role="status">Loading item…</Paragraph>
-          )}
+          {!page && !error && <LoadingState title="Loading item details" />}
         </Stack>
       );
     return (
@@ -159,7 +159,11 @@ function Lists({
       </Stack>
       <ErrorNote message={error || task.error} />
       {notice && <Paragraph role="status">{notice}</Paragraph>}
-      {!page && !error && <Paragraph role="status">Loading items…</Paragraph>}
+      {!page && !error && (
+        <LoadingState
+          title={wish ? "Loading your wishlist" : "Loading your shopping list"}
+        />
+      )}
       {!!page && !rows.length && (
         <MessageEmptyState
           icon={wish ? "favorite" : "shopping_bag"}
@@ -182,7 +186,7 @@ function Lists({
       <Grid
         role="list"
         aria-label={wish ? "Your wishlist items" : "Shopping items"}
-        columns={{ xs: 1, md: 2 }}
+        columns={wish ? garmentGridColumns : { xs: 1, md: 2 }}
         gap={16}
       >
         {rows.map((g) => {
@@ -242,20 +246,22 @@ function Lists({
             />
           );
           return (
-            <Card id={"item-" + g.id} key={g.id} role="listitem">
+            <Card
+              id={"item-" + g.id}
+              key={g.id}
+              role="listitem"
+              className={wish ? "wishlist-card" : undefined}
+            >
               <Stack gap={12} className="tile-content">
                 {wish ? (
                   <>
-                    <Stack
-                      direction="row"
-                      align="start"
-                      justify="between"
-                      gap={12}
-                    >
-                      {title}
-                      {itemActions}
-                    </Stack>
-                    <div className="wishlist-visual">{visual}</div>
+                    <div className="wishlist-media">
+                      <div className="wishlist-visual catalog-card-media">
+                        {visual}
+                      </div>
+                      <div className="wishlist-item-menu">{itemActions}</div>
+                    </div>
+                    {title}
                   </>
                 ) : (
                   <Stack

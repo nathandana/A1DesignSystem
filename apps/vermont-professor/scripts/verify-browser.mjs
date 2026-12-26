@@ -135,7 +135,10 @@ export async function verifyBrowser(origin, account, zone) {
           actionsFit:
             buttons.length === 1 &&
             buttons[0].offsetWidth < details.clientWidth &&
-            card.querySelector(".wishlist-visual").offsetHeight > 128,
+            Math.abs(
+              card.querySelector(".wishlist-visual").offsetWidth -
+                details.clientWidth,
+            ) <= 1,
           pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
         };
       });

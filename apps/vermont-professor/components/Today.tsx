@@ -529,12 +529,11 @@ export function Today(props: Props) {
           data={data}
         />
       )}
-      {outfit && (
+      {outfit && dialog === "alternates" && (
         <OutfitAlternates
           key={outfit.id + (outfit.adjustment_version ?? "")}
           {...props}
           outfit={outfit}
-          open={dialog === "alternates"}
           close={() => setDialog(null)}
         />
       )}

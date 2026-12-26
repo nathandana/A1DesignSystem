@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { OutfitPiecesForm } from "./OutfitPicker";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -89,12 +90,15 @@ export function DailySuggestion({
       </ButtonContainer>
     </Stack>
   ) : (
-    <Stack gap={8} align="start">
-      <Paragraph role="status">Choosing your outfit…</Paragraph>
-      <Button variant="secondary" onClick={choose}>
-        Choose pieces
-      </Button>
-    </Stack>
+    <LoadingState
+      title="Choosing your outfit"
+      description="The stylist is checking your available pieces for this day."
+      action={
+        <Button variant="secondary" onClick={choose}>
+          Choose pieces
+        </Button>
+      }
+    />
   );
 }
 

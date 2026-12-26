@@ -9,7 +9,10 @@ import {
   type Workspace,
 } from "../lib/wardrobe";
 import { wornCategory } from "../lib/outfit-overlaps";
-import { replacementChoices } from "../lib/outfit-alternates";
+import {
+  garmentAlternates,
+  replacementChoices,
+} from "../lib/outfit-alternates";
 import { AlternateChoices } from "./AlternateChoices";
 import { ItemActions } from "./ItemActions";
 import { GarmentRecord } from "./Wardrobe";
@@ -84,17 +87,10 @@ export function OutfitPiece({
   const category = wornCategory(garment ?? piece);
   const ranked = replacementChoices(garment ?? piece, data.garments, selected);
   const options = [...ranked].sort((a, b) => a.name.localeCompare(b.name));
-  const alternates = ranked.slice(0, 3).map((g) => {
-    const url = g.photo_url || g.generated_url;
-    return {
-      value: g.id,
-      label: g.name,
-      subtext: [g.brand, g.color, g.rating && g.rating + " / 5"]
-        .filter(Boolean)
-        .join(" · "),
-      photos: url ? [{ id: g.id, name: g.name, url }] : [],
-    };
-  });
+  const alternates = garmentAlternates(garment ?? piece, ranked);
+  const proposed = alternates.find(
+    (c) => c.value === replacement && !c.garment,
+  );
   function selectReplacement(value: string) {
     setReplacement(value);
     requestId.current = crypto.randomUUID();
@@ -102,15 +98,29 @@ export function OutfitPiece({
   function replace() {
     void task.run(async () => {
       const chooseForMe = replacement === "stylist";
-      await changeOutfitPiece(
-        api,
-        base,
-        piece.id,
-        requestId.current,
-        chooseForMe ? undefined : replacement,
-        instructions.trim(),
-        chooseForMe,
-      );
+      if (proposed) {
+        await api(
+          "outfits",
+          jsonPost({
+            action: "swap_alternates",
+            outfit: base.id,
+            version: base.adjustment_version ?? null,
+            day: base.day,
+            request_id: requestId.current,
+            swaps: [{ from: piece.id, to: proposed.value }],
+            instructions: instructions.trim(),
+          }),
+        );
+      } else
+        await changeOutfitPiece(
+          api,
+          base,
+          piece.id,
+          requestId.current,
+          chooseForMe ? undefined : replacement,
+          instructions.trim(),
+          chooseForMe,
+        );
       await refresh();
       close();
     });
@@ -229,6 +239,9 @@ export function OutfitPiece({
           <option value="">Choose a replacement</option>
           {data.aiEnabled && (
             <option value="stylist">Let the stylist choose</option>
+          )}
+          {proposed && (
+            <option value={proposed.value}>{proposed.name} (proposed)</option>
           )}
           {options.map((g) => (
             <option key={g.id} value={g.id}>

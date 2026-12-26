@@ -1,9 +1,9 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import type { Workspace } from "../lib/wardrobe";
 import {
   Button,
   ErrorNote,
-  Paragraph,
   Tab,
   TabList,
   TabPanel,
@@ -80,7 +80,7 @@ export function Stylist({
           ) : current ? (
             <Today key={data.day} data={data} api={api} refresh={refresh} />
           ) : (
-            !error && <Paragraph role="status">Loading outfit…</Paragraph>
+            !error && <LoadingState title="Loading your outfit" />
           )}
         </TabPanel>
       </Tabs>

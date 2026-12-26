@@ -25,6 +25,7 @@ import {
   ErrorNote,
   FieldRow,
   Grid,
+  garmentGridColumns,
   Heading,
   MessageEmptyState,
   Paragraph,
@@ -723,7 +724,7 @@ export function Wardrobe(
         <Grid
           role="list"
           aria-label="Garments"
-          columns={{ xs: 2, md: 3, lg: 4 }}
+          columns={garmentGridColumns}
           gap={16}
         >
           {garments.map((g) => (
@@ -731,7 +732,7 @@ export function Wardrobe(
               <Card variant="navigation" onClick={() => setPreview(g.id)}>
                 <Stack gap={12}>
                   <span className="visually-hidden">Preview garment</span>
-                  <span className="garment-visual">
+                  <span className="garment-visual catalog-card-media">
                     {garmentDetailImage(g) ? (
                       <img src={garmentDetailImage(g)} alt="" loading="lazy" />
                     ) : (

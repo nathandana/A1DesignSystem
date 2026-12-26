@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useId, useEffect, useState } from "react";
 import { retailSizeOptions, sizingSystems } from "../lib/retail-sizes";
 import { SizeSelect } from "./SizeSelect";
@@ -312,6 +313,8 @@ export function SizingSettings({ api }: { api: Api }) {
     ),
     ...profile.other.map((v) => v.name + " " + v.value),
   ];
+  if (!profile && !error)
+    return <LoadingState title="Loading your measurements and sizes" />;
   return (
     <Stack
       as="section"

@@ -1,4 +1,5 @@
 "use client";
+import { LoadingState } from "./LoadingState";
 import { useEffect, useRef, useState } from "react";
 import { type Outfit, type OutfitVersion } from "../lib/wardrobe";
 import {
@@ -117,7 +118,7 @@ export function OutfitVersions({
           </Button>
         )}
         {!versions && !loadError && (
-          <Paragraph role="status">Loading versions…</Paragraph>
+          <LoadingState title="Loading outfit versions" />
         )}
         {versions && (
           <ol className="version-list" aria-label="Outfit versions">

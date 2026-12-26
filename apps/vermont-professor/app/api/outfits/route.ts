@@ -7,13 +7,12 @@ import {
 } from "../../../lib/server";
 import { getForecast } from "../../../lib/weather";
 import {
-  completeAlternates,
-  selectOutfitAlternate,
+  revisedOccasion,
   styleSelectedPieces,
   suggest,
   weekdayFor,
 } from "../../../lib/stylist";
-import { distinctAlternates } from "../../../lib/outfit-alternates";
+import { applyAlternateItems } from "../../../lib/alternate-swaps";
 import { prepareOutfitEdit } from "../../../lib/outfit-adjustment";
 import { wornCategory } from "../../../lib/outfit-overlaps";
 import { startPreviewAfterSave } from "../../../lib/daily-preview";
@@ -46,15 +45,10 @@ export function POST(request: Request) {
       check(error);
       return { id: data };
     }
+    const swapping = body.action === "swap_alternates";
     if (
-      ![
-        "suggest",
-        "manual",
-        "adjust",
-        "new",
-        "alternates",
-        "select_alternate",
-      ].includes(body.action)
+      !swapping &&
+      !["suggest", "manual", "adjust", "new"].includes(body.action)
     )
       throw new AppError(400, "Choose an outfit action.");
     const occasion = field(
@@ -65,7 +59,7 @@ export function POST(request: Request) {
     );
     const garments = (await getGarments(session, "stylist")) as Garment[];
     const instructions =
-      body.action === "manual"
+      body.action === "manual" || swapping
         ? field(
             body.instructions ?? "",
             "your outfit instructions",
@@ -73,10 +67,9 @@ export function POST(request: Request) {
           )
         : "";
     if (
+      swapping ||
       body.action === "adjust" ||
       body.action === "new" ||
-      body.action === "alternates" ||
-      body.action === "select_alternate" ||
       (body.action === "manual" && body.outfit)
     ) {
       const base = uuidField(body.outfit),
@@ -147,50 +140,6 @@ export function POST(request: Request) {
         );
       const forecast = await getForecast(session.forecastLocation, day);
       const editable = prepareOutfitEdit(current.data, garments);
-      if (body.action === "alternates") {
-        const currentIds = editable.outfit.vp_outfit_pieces.map(
-          (p) => p.garment_id,
-        );
-        try {
-          const result = await suggest(
-            session,
-            current.data.occasion,
-            editable.catalog,
-            {
-              day,
-              forecast,
-              freshFrom: currentIds,
-              compare: true,
-            },
-          );
-          return {
-            alternatives: "alternatives" in result ? result.alternatives : [],
-          };
-        } catch (error) {
-          if (
-            !(error instanceof AppError) ||
-            ![402, 429, 502, 503, 504].includes(error.status)
-          )
-            throw error;
-          const combinations = distinctAlternates(
-            [],
-            editable.catalog,
-            currentIds,
-          );
-          const alternatives = completeAlternates(
-            session.owner,
-            editable.catalog,
-            currentIds,
-            current.data.occasion,
-            combinations.map((o) => ({ ...o, proposals: [] })),
-          );
-          if (!alternatives.length) throw error;
-          return {
-            alternatives,
-            notice: "Showing wardrobe-based alternatives. " + error.message,
-          };
-        }
-      }
       if (
         swapIds.some(
           (id) =>
@@ -247,72 +196,69 @@ export function POST(request: Request) {
             "replacement_category",
           );
       }
-      const revised =
-        body.action === "select_alternate"
-          ? {
-              ...selectOutfitAlternate(
-                session.owner,
-                editable.catalog,
-                body.choice,
-              ),
-              occasion: current.data.occasion,
-            }
-          : body.action === "manual"
-            ? await styleSelectedPieces(
+      const revised = swapping
+        ? {
+            ...applyAlternateItems(
+              session.owner,
+              current.data.vp_outfit_pieces,
+              editable.catalog,
+              body.swaps,
+            ),
+            occasion: instructions
+              ? revisedOccasion(current.data.occasion, instructions)
+              : current.data.occasion,
+          }
+        : body.action === "manual"
+          ? await styleSelectedPieces(
+              session,
+              body.ids,
+              exclude
+                ? editable.catalog.map((g) =>
+                    g.id === exclude
+                      ? { ...g, catalog_state: "deleted", available: false }
+                      : g,
+                  )
+                : editable.catalog,
+              {
+                day,
+                occasion: current.data.occasion,
+                instructions,
+                forecast,
+                omitted: editable.omitted,
+                removed: removed && {
+                  id: removed.garment_id,
+                  category: wornCategory(
+                    removedGarment ?? { category: removed.category },
+                  ),
+                  name:
+                    removedGarment?.name ??
+                    slotLabels[removed.category as Garment["category"]],
+                  replace: body.choose_replacement === true,
+                },
+              },
+            )
+          : prompt !== null
+            ? await suggest(session, current.data.occasion, editable.catalog, {
+                day,
+                forecast,
+                adjustment: {
+                  request: prompt,
+                  outfit: editable.outfit,
+                  swapIds,
+                },
+              })
+            : await suggest(
                 session,
-                body.ids,
-                exclude
-                  ? editable.catalog.map((g) =>
-                      g.id === exclude
-                        ? { ...g, catalog_state: "deleted", available: false }
-                        : g,
-                    )
-                  : editable.catalog,
+                "Everyday outfit for " + weekdayFor(day),
+                garments,
                 {
                   day,
-                  occasion: current.data.occasion,
-                  instructions,
                   forecast,
-                  omitted: editable.omitted,
-                  removed: removed && {
-                    id: removed.garment_id,
-                    category: wornCategory(
-                      removedGarment ?? { category: removed.category },
-                    ),
-                    name:
-                      removedGarment?.name ??
-                      slotLabels[removed.category as Garment["category"]],
-                    replace: body.choose_replacement === true,
-                  },
+                  freshFrom: current.data.vp_outfit_pieces.map(
+                    (p) => p.garment_id,
+                  ),
                 },
-              )
-            : prompt !== null
-              ? await suggest(
-                  session,
-                  current.data.occasion,
-                  editable.catalog,
-                  {
-                    day,
-                    forecast,
-                    adjustment: {
-                      request: prompt,
-                      outfit: editable.outfit,
-                      swapIds,
-                    },
-                  },
-                )
-              : await suggest(
-                  session,
-                  "Everyday outfit for " + weekdayFor(day),
-                  garments,
-                  {
-                    day,
-                    forecast,
-                    freshFrom: current.data.vp_outfit_pieces.map(
-                      (p) => p.garment_id,
-                    ),
-                  },
-                );
+              );
       const result = await usageClient().rpc("vp_save_stylist_proposals", {
         p_owner: session.owner,
         p_request: {
@@ -321,14 +267,13 @@ export function POST(request: Request) {
           day,
           base,
           version: expectedVersion,
-          source: body.action === "manual" ? "manual" : "stylist",
-          prompt:
-            body.action === "manual"
+          source: body.action === "manual" || swapping ? "manual" : "stylist",
+          prompt: swapping
+            ? instructions || "Selected alternate items."
+            : body.action === "manual"
               ? instructions ||
                 "Use the wearer’s selected garments in their saved order."
-              : body.action === "select_alternate"
-                ? "Selected an alternate outfit."
-                : prompt,
+              : prompt,
           ids: revised.ids,
           proposals: revised.proposals,
           occasion: revised.occasion,

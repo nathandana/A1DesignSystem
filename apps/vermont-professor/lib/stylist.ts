@@ -24,10 +24,6 @@ import { garmentDetails } from "./garment-details.ts";
 import { check, usageClient, type Session } from "./server.ts";
 import { applyOutfitChanges, chooseRecommendation } from "./recommendations.ts";
 import {
-  distinctAlternates,
-  type OutfitAlternate,
-} from "./outfit-alternates.ts";
-import {
   AppError,
   field,
   maxOutfitBrief,
@@ -152,7 +148,6 @@ export async function suggest(
     day: string;
     forecast: Forecast | null;
     freshFrom?: string[];
-    compare?: boolean;
     selection?: {
       pieces: Garment[];
       instructions: string;
@@ -207,13 +202,6 @@ export async function suggest(
     forecast: context.forecast,
     learnedStyle: session.learnedStyle,
     preferences: session.profile,
-    ...(context.compare && {
-      currentOutfit: garments.flatMap((g, i) =>
-        context.freshFrom?.includes(g.id)
-          ? [{ ref: "G" + (i + 1), name: g.name }]
-          : [],
-      ),
-    }),
     ...(context.selection && {
       selectedByWearer: context.selection.pieces.map((g) => ({
         ref: "G" + (garments.findIndex((row) => row.id === g.id) + 1),
@@ -298,9 +286,6 @@ export async function suggest(
             ].join(" ")) +
       " " +
       outfitRoleGuidance +
-      (context.compare
-        ? " Offer three complete alternatives for this same day and occasion. Compare against currentOutfit. Make each look meaningfully different from it and from the other two in its main pieces. Prefer owned garments. If the wardrobe has few options, clearly propose the missing pieces. Describe why each look suits the wearer and the day. "
-        : "") +
       (context.selection
         ? " Return one complete outfit built around selectedByWearer. Keep every selected piece, in its supplied relative order. Add only missing essentials and pieces directly called for by the wearer's instructions, occasion or weather. Follow wearerInstructions for the remaining choices, colors, occasion and styling. Never substitute or suggest an alternative to a selection. Leave removedPiece out of the outfit. If chooseReplacement is true, include a different garment that serves the removed piece’s role."
         : "") +
@@ -605,119 +590,17 @@ export async function suggest(
       };
     },
   );
-  const alternatives = context.compare
-    ? completeAlternates(
-        session.owner,
-        pieces.catalog,
-        context.freshFrom ?? [],
-        occasion,
-        distinctAlternates(
-          options,
-          pieces.catalog,
-          context.freshFrom ?? [],
-        ).map((option) => ({
-          ...option,
-          proposals: pieces.selected(option.ids),
-        })),
-      )
-    : undefined;
-  const chosen =
-    alternatives?.[0] ??
-    chooseRecommendation(
-      options,
-      pieces.catalog,
-      recentIds,
-      Math.random,
-      context.freshFrom,
-    );
+  const chosen = chooseRecommendation(
+    options,
+    pieces.catalog,
+    recentIds,
+    Math.random,
+    context.freshFrom,
+  );
   return {
     ...chosen,
-    alternatives,
     proposals: pieces.selected(chosen.ids),
     occasion,
-    learnedStyle: null,
-  };
-}
-
-export function completeAlternates(
-  owner: string,
-  catalog: Garment[],
-  current: string[],
-  occasion: string,
-  choices: OutfitAlternate[],
-) {
-  if (choices.length >= 2) return choices;
-  const pieces = resolveOutfitPieces(owner, catalog, [], "", current);
-  const identity = (ids: string[]) => [...ids].sort().join(",");
-  const seen = new Set([
-    identity(current),
-    ...choices.map((choice) => identity(choice.ids)),
-  ]);
-  const results = [...choices];
-  for (const id of current) {
-    const g = catalog.find((item) => item.id === id);
-    if (
-      !g ||
-      !["top", "bottom", "one_piece", "shoes", "layer", "outerwear"].includes(
-        wornCategory(g),
-      )
-    )
-      continue;
-    const option = pieces.swapSelected(new Map([[id, null]]), occasion);
-    const ids = garmentSelection(option.ids, pieces.catalog);
-    const key = identity(ids);
-    if (
-      seen.has(key) ||
-      resolveOutfitOverlaps(
-        ids.map((id) => pieces.catalog.find((g) => g.id === id)!),
-      ).overlaps.length
-    )
-      continue;
-    results.push({ ...option, ids, proposals: pieces.selected(ids) });
-    seen.add(key);
-    if (results.length === 2) break;
-  }
-  return results;
-}
-
-export function selectOutfitAlternate(
-  owner: string,
-  catalog: Garment[],
-  choice: Partial<OutfitAlternate> | null,
-) {
-  if (!choice || !Array.isArray(choice.proposals) || !Array.isArray(choice.ids))
-    throw new AppError(
-      400,
-      "Choose an outfit from Alternates.",
-      "invalid_alternate",
-    );
-  // Resolve proposals against this wearer's current catalog before saving anything.
-  const pieces = resolveOutfitPieces(
-    owner,
-    catalog,
-    choice.proposals.map((p, i) => ({
-      ...p,
-      ref: "P" + (i + 1),
-    })),
-    "",
-  );
-  const ids = garmentSelection(choice.ids, pieces.catalog);
-  const byId = new Map(pieces.catalog.map((g) => [g.id, g]));
-  if (resolveOutfitOverlaps(ids.map((id) => byId.get(id)!)).overlaps.length)
-    throw new AppError(
-      409,
-      "These pieces now overlap. Reopen Alternates to choose a new combination.",
-      "overlapping_alternate",
-    );
-  return {
-    ids,
-    proposals: pieces.selected(ids),
-    explanation: field(
-      choice.explanation,
-      "the outfit explanation",
-      1200,
-      true,
-    ),
     learnedStyle: null,
   };
 }
