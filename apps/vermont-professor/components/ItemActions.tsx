@@ -8,6 +8,7 @@ import {
   Paragraph,
   TextareaField,
   Link,
+  OverflowMenu,
   Stack,
   jsonPost,
   useAction,
@@ -19,7 +20,12 @@ export function ItemActions({
   api,
   refresh,
   done,
-}: { item: Garment; done?: (action: string) => void } & Actions) {
+  searchStores,
+}: {
+  item: Garment;
+  done?: (action: string) => void;
+  searchStores?: () => void;
+} & Actions) {
   const task = useAction(),
     [confirm, setConfirm] = useState(false);
   const [upgrade, setUpgrade] = useState(false),
@@ -41,52 +47,82 @@ export function ItemActions({
   }
   return (
     <Stack gap={8} align="start">
-      <ButtonContainer>
-        {item.catalog_state === "wishlist" ? (
-          <>
-            <Button
-              size="sm"
-              onClick={() => change("wardrobe")}
-              disabled={task.pending}
-            >
-              Add to wardrobe
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={task.pending || !!item.shopping_at}
-              onClick={() => change("shop")}
-            >
-              {item.shopping_at ? "On shopping list" : "Add to shopping list"}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={task.pending}
-              onClick={() => {
-                setUpgrade(true);
-                setUpgradeId("");
-              }}
-            >
-              Shop for an upgrade
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={task.pending}
-              onClick={() => change("wishlist")}
-            >
-              Move to wishlist
-            </Button>
-          </>
-        )}
-        <Button size="sm" variant="tertiary" onClick={() => setConfirm(true)}>
-          Delete item
-        </Button>
-      </ButtonContainer>
+      {searchStores ? (
+        <OverflowMenu
+          label={"More actions for " + item.name}
+          size="sm"
+          disabled={task.pending}
+          actions={[
+            {
+              id: "edit",
+              label: "Edit item",
+              href: "/wishlist/" + item.id + "/edit",
+            },
+            { id: "search", label: "Search stores" },
+            { id: "wardrobe", label: "Add to wardrobe" },
+            {
+              id: "shop",
+              label: item.shopping_at
+                ? "On shopping list"
+                : "Add to shopping list",
+              disabled: Boolean(item.shopping_at),
+            },
+            { id: "delete", label: "Delete item", destructive: true },
+          ]}
+          onAction={({ id }) => {
+            if (id === "search") searchStores();
+            if (id === "delete") setConfirm(true);
+            if (id === "wardrobe" || id === "shop") change(id);
+          }}
+        />
+      ) : (
+        <ButtonContainer>
+          {item.catalog_state === "wishlist" ? (
+            <>
+              <Button
+                size="sm"
+                onClick={() => change("wardrobe")}
+                disabled={task.pending}
+              >
+                Add to wardrobe
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={task.pending || !!item.shopping_at}
+                onClick={() => change("shop")}
+              >
+                {item.shopping_at ? "On shopping list" : "Add to shopping list"}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={task.pending}
+                onClick={() => {
+                  setUpgrade(true);
+                  setUpgradeId("");
+                }}
+              >
+                Shop for an upgrade
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={task.pending}
+                onClick={() => change("wishlist")}
+              >
+                Move to wishlist
+              </Button>
+            </>
+          )}
+          <Button size="sm" variant="tertiary" onClick={() => setConfirm(true)}>
+            Delete item
+          </Button>
+        </ButtonContainer>
+      )}
       {upgradeId && (
         <Paragraph role="status">
           Upgrade added to{" "}

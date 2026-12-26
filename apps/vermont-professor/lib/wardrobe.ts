@@ -310,16 +310,18 @@ function wearerDateFormat(
 export function wearerDay(timeZone: string | null, now = new Date()): string {
   return wearerDateFormat(timeZone).format(now);
 }
+export function nextCalendarDay(day: string): string {
+  const next = new Date(day + "T12:00:00Z");
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}
 export function outfitCalendar(timeZone: string | null, now = new Date()) {
   const today = wearerDay(timeZone, now);
   const hour = wearerDateFormat(timeZone, {
     hour: "2-digit",
     hourCycle: "h23",
   }).format(now);
-  if (Number(hour) < 12) return { today, day: today };
-  const tomorrow = new Date(today + "T12:00:00Z");
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  return { today, day: tomorrow.toISOString().slice(0, 10) };
+  return { today, day: Number(hour) < 12 ? today : nextCalendarDay(today) };
 }
 type SelectionGarment = Pick<Garment, "id" | "category" | "available"> &
   Partial<Pick<Garment, "name" | "catalog_state">>;

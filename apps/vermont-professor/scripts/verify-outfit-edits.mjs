@@ -181,6 +181,104 @@ try {
     exact: true,
   });
   const dialog = page.getByRole("dialog", { name: "Adjust today’s outfit" });
+  if (stage === "stylist") {
+    const tomorrow = await api("workspace?day=tomorrow");
+    assert.notEqual(tomorrow.day, day);
+    const nextIds = [garments[2].id, garments[9].id, garments[10].id];
+    await api("outfits", "POST", {
+      action: "manual",
+      day: tomorrow.day,
+      ids: nextIds,
+    });
+    const tabs = page.getByRole("tablist");
+    const tab = (name) => tabs.getByRole("tab", { name, exact: true });
+    await expect(tabs.getByRole("tab")).toHaveText([
+      "Today",
+      "Tomorrow",
+      "Future",
+      "Fit check",
+    ]);
+    await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
+    await tab("Tomorrow").click();
+    await expect(page.locator("#outfit-heading time")).toHaveAttribute(
+      "datetime",
+      tomorrow.day,
+    );
+    await expect(page.getByRole("button", { name: "Wore this" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("list", { name: "Outfit pieces" }).getByRole("listitem"),
+    ).toHaveCount(nextIds.length);
+    await page.reload();
+    await expect(tab("Tomorrow")).toHaveAttribute("aria-selected", "true");
+    await tab("Today").click();
+    await expect(page.locator("#outfit-heading time")).toHaveAttribute(
+      "datetime",
+      day,
+    );
+    await expect(
+      page.getByRole("list", { name: "Outfit pieces" }).getByRole("listitem"),
+    ).toHaveCount(ids.length);
+    await tab("Future").click();
+    await expect(
+      page.getByRole("heading", { name: "Outfit planner" }),
+    ).toBeVisible();
+    await tab("Future").press("ArrowRight");
+    await expect(
+      page.getByRole("heading", { name: "Fit check" }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(tab("Future")).toHaveAttribute("aria-selected", "true");
+    await page.goto(origin.origin + "/fit-check");
+    await expect(tab("Fit check")).toHaveAttribute("aria-selected", "true");
+    await page.goto(origin.origin + "/planner");
+    await expect(tab("Future")).toHaveAttribute("aria-selected", "true");
+
+    const cdp = await context.newCDPSession(page);
+    const afternoon = timeZoneAtHour(15);
+    await cdp.send("Emulation.setTimezoneOverride", { timezoneId: afternoon });
+    await page.getByRole("link", { name: "Stylist", exact: true }).click();
+    await expect(tab("Tomorrow")).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByRole("heading", { name: /^Tomorrow’s outfit for/ }),
+    ).toBeVisible();
+    await tab("Today").click();
+    await expect(
+      page.getByRole("heading", { name: /^Today’s outfit for/ }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("link", { name: "Wardrobe", exact: true }).click();
+    const cards = page
+      .getByRole("list", { name: "Garments" })
+      .getByRole("button");
+    await expect(cards).toHaveCount(garments.length);
+    for (const [width, columns] of [
+      [1920, 4],
+      [1365, 4],
+      [390, 2],
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      const rows = await cards.evaluateAll((buttons) => {
+        const heights = new Map();
+        for (const card of buttons) {
+          const rect = card.getBoundingClientRect();
+          const key = Math.round(rect.top);
+          heights.set(key, [...(heights.get(key) ?? []), rect.height]);
+        }
+        return [...heights.values()];
+      });
+      assert.equal(Math.max(...rows.map((row) => row.length)), columns);
+      assert.ok(
+        rows.every((row) => Math.max(...row) - Math.min(...row) <= 1),
+        "Matching card heights at " + width,
+      );
+    }
+    console.log(
+      "Verified all four Stylist tabs, both local noon defaults, manual day selection, legacy links, browser history and matching Wardrobe card heights.",
+    );
+  }
   if (stage === "conversation" || stage === "all") {
     await page.setViewportSize({ width: 390, height: 844 });
     await adjust.click();
@@ -728,9 +826,12 @@ try {
           Math.abs(rect.x) < 1 && Math.abs(rect.width - width) < 1,
           "Mobile portrait fills the screen",
         );
+        const tabs = await page.getByRole("tablist").boundingBox();
         assert.ok(
-          Math.abs(rect.y) <= 1,
-          "Mobile portrait starts at the top of the page",
+          tabs &&
+            Math.abs(tabs.y) <= 1 &&
+            Math.abs(rect.y - tabs.y - tabs.height) <= 2,
+          "Mobile portrait starts immediately below the Stylist tabs",
         );
         await verifyMobileOutfitLayout(page);
       } else {

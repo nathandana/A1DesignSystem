@@ -586,8 +586,8 @@ export function Wardrobe(
     const backHref =
       origin === "wardrobe"
         ? "/wardrobe" + suffix
-        : origin === "today"
-          ? "/"
+        : origin === "today" || origin === "tomorrow"
+          ? "/?tab=" + origin
           : "/wardrobe/" + full.id;
     return (
       <GarmentForm
@@ -723,11 +723,11 @@ export function Wardrobe(
         <Grid
           role="list"
           aria-label="Garments"
-          columns={{ xs: 2, md: 3, lg: 4, xl: 6 }}
+          columns={{ xs: 2, md: 3, lg: 4 }}
           gap={16}
         >
           {garments.map((g) => (
-            <div role="listitem" key={g.id}>
+            <div role="listitem" key={g.id} className="wardrobe-card-slot">
               <Card variant="navigation" onClick={() => setPreview(g.id)}>
                 <Stack gap={12}>
                   <span className="visually-hidden">Preview garment</span>

@@ -34,15 +34,14 @@ export async function verifyMobileOutfitLayout(page) {
     .getByRole("main")
     .getByRole("group", { name: "Outfit actions" });
   await expect(page.getByRole("banner")).toHaveCount(0);
-  await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute(
+  await expect(nav.getByRole("link", { name: "Stylist" })).toHaveAttribute(
     "aria-current",
     "page",
   );
   for (const [name, href] of [
-    ["Today", "/"],
+    ["Stylist", "/"],
     ["Wardrobe", "/wardrobe"],
     ["History", "/history"],
-    ["Planner", "/planner"],
   ])
     await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute(
       "href",

@@ -1,6 +1,13 @@
 "use client";
 import { createClient, type Session } from "@supabase/supabase-js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { useSearchParams } from "next/navigation";
 import type { Workspace } from "../lib/wardrobe";
 import {
   Button,
@@ -18,9 +25,7 @@ import {
 } from "./ui";
 import { accountUrl, AppNavigation } from "./AppNavigation";
 import { ReportForm, Reports } from "./Reports";
-import { Today } from "./Today";
-import { FitCheck } from "./FitCheck";
-import { Planner } from "./Planner";
+import { Stylist, stylistTab } from "./Stylist";
 import { StyleQuiz } from "./StyleQuiz";
 import { readQuiz } from "../lib/style-quiz";
 import { Wardrobe } from "./Wardrobe";
@@ -32,15 +37,13 @@ import type { SettingsPage } from "../lib/settings-pages";
 
 type Props = {
   section:
-    | "today"
+    | "stylist"
     | "wardrobe"
     | "history"
     | "wishlist"
     | "shopping"
     | "evaluate"
     | "onboarding"
-    | "planner"
-    | "fit-check"
     | "reports"
     | "settings";
   garmentId?: string;
@@ -60,13 +63,30 @@ export function DressingRoom({
   );
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
-  const [data, setData] = useState<Workspace | null>(null);
+  const query = useSearchParams();
+  const tab = section === "stylist" ? stylistTab(query.get("tab")) : null;
+  const workspacePath =
+    tab === "today" || tab === "tomorrow"
+      ? "workspace?day=" + tab
+      : "workspace";
+  const activePath = useRef(workspacePath);
+  const [workspace, setWorkspace] = useState<{
+    path: string;
+    data: Workspace;
+  } | null>(null);
+  const data = workspace?.data;
+  const current = workspace?.path === workspacePath;
   const [loadError, setLoadError] = useState("");
   const sequence = useRef(0);
   const uid = useRef<string | undefined>(undefined);
   const action = useAction();
   const [reportOpen, setReportOpen] = useState(false),
     [reportRevision, setReportRevision] = useState(0);
+  useLayoutEffect(() => {
+    activePath.current = workspacePath;
+    sequence.current++;
+    setLoadError("");
+  }, [workspacePath]);
   useEffect(() => {
     if (!client) {
       setReady(true);
@@ -78,7 +98,7 @@ export function DressingRoom({
       if (uid.current !== next?.user.id) {
         uid.current = next?.user.id;
         sequence.current++;
-        setData(null);
+        setWorkspace(null);
         setLoadError("");
       }
       setSession(next);
@@ -127,15 +147,15 @@ export function DressingRoom({
   );
   const refresh = useCallback(async () => {
     const version = ++sequence.current;
+    const path = activePath.current;
     try {
-      const next = await api<Workspace>("workspace");
+      const next = await api<Workspace>(path);
       if (version === sequence.current) {
-        setData(next);
+        setWorkspace({ path, data: next });
         setLoadError("");
       }
     } catch (e) {
       if (version === sequence.current) {
-        setData(null);
         setLoadError(
           e instanceof Error ? e.message : "Couldn’t load the wardrobe.",
         );
@@ -169,7 +189,7 @@ export function DressingRoom({
       window.clearInterval(timer);
       window.clearTimeout(boundary);
     };
-  }, [session?.access_token, refresh]);
+  }, [session?.access_token, refresh, workspacePath]);
   async function login(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -197,7 +217,12 @@ export function DressingRoom({
     });
   }
   const leadImage = Boolean(
-    session && section === "today" && data?.outfit?.preview_url,
+    session &&
+    section === "stylist" &&
+    tab !== "future" &&
+    tab !== "fit-check" &&
+    current &&
+    data?.outfit?.preview_url,
   );
   return (
     <>
@@ -314,6 +339,7 @@ export function DressingRoom({
         ) : (
           <>
             <ErrorNote message={action.error} />
+            {data && section !== "stylist" && <ErrorNote message={loadError} />}
             {!data ? (
               <Stack as="section" gap={16} align="start">
                 <Heading as="h1">
@@ -337,8 +363,15 @@ export function DressingRoom({
                   </Paragraph>
                 )}
               </Stack>
-            ) : section === "today" ? (
-              <Today key={data.day} data={data} api={api} refresh={refresh} />
+            ) : section === "stylist" ? (
+              <Stylist
+                tab={tab}
+                data={data}
+                current={current}
+                error={loadError}
+                api={api}
+                refresh={refresh}
+              />
             ) : section === "reports" ? (
               <Reports
                 api={api}
@@ -347,10 +380,6 @@ export function DressingRoom({
               />
             ) : section === "history" ? (
               <History refresh={refresh} data={data} api={api} />
-            ) : section === "planner" ? (
-              <Planner data={data} api={api} />
-            ) : section === "fit-check" ? (
-              <FitCheck data={data} api={api} />
             ) : section === "wishlist" ? (
               <Wishlist
                 editId={editGarment ? garmentId : undefined}

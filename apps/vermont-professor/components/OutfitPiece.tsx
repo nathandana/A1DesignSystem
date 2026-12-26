@@ -181,7 +181,9 @@ export function OutfitPiece({
                   ? "/wishlist/"
                   : "/wardrobe/") +
                 garment.id +
-                "/edit?from=today"
+                (data.day === data.today
+                  ? "/edit?from=today"
+                  : "/edit?from=tomorrow")
               }
             >
               {garment.catalog_state === "wishlist"

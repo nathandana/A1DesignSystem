@@ -10,6 +10,8 @@ export default async function Page({
 }) {
   const { view = [] } = await params;
   const [section] = view;
+  if (view.length === 1 && section === "planner") redirect("/?tab=future");
+  if (view.length === 1 && section === "fit-check") redirect("/?tab=fit-check");
   if (view.length === 1 && section === "reference-photos")
     redirect("/settings/reference-photos");
   if (
@@ -26,8 +28,6 @@ export default async function Page({
       section !== "history" &&
       section !== "wishlist" &&
       section !== "shopping" &&
-      section !== "planner" &&
-      section !== "fit-check" &&
       section !== "onboarding" &&
       section !== "reports" &&
       section !== "settings")
@@ -35,7 +35,7 @@ export default async function Page({
     notFound();
   return (
     <DressingRoom
-      section={section ?? "today"}
+      section={section ?? "stylist"}
       garmentId={view[1]}
       editGarment={view[2] === "edit"}
       config={publicConfig()}

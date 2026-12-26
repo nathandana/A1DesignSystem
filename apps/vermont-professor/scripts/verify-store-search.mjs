@@ -370,6 +370,10 @@ try {
   await page
     .getByRole("listitem")
     .filter({ hasText: "Better Sweater fleece jacket" })
+    .getByRole("button", { name: /More actions for/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: /More actions for/ })
     .getByRole("button", { name: "Search stores", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: "Search stores" });
@@ -482,6 +486,10 @@ try {
   await page
     .getByRole("listitem")
     .filter({ hasText: "Better Sweater fleece jacket" })
+    .getByRole("button", { name: /More actions for/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: /More actions for/ })
     .getByRole("button", { name: "Search stores", exact: true })
     .click();
   await dialog

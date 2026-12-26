@@ -10,6 +10,7 @@ import {
   dateField,
   field,
   maxStyleNotes,
+  nextCalendarDay,
   outfitCalendar,
 } from "../../../lib/wardrobe";
 import { garmentPhotos } from "../../../lib/garment-photos";
@@ -28,7 +29,14 @@ export function GET(request: Request) {
     const zone = await rememberTimeZone(request, session);
     const calendar = outfitCalendar(zone);
     const requestedDay = new URL(request.url).searchParams.get("day");
-    const day = requestedDay === null ? calendar.day : dateField(requestedDay);
+    const day =
+      requestedDay === "today"
+        ? calendar.today
+        : requestedDay === "tomorrow"
+          ? nextCalendarDay(calendar.today)
+          : requestedDay === null
+            ? calendar.day
+            : dateField(requestedDay);
     const [
       garments,
       outfit,

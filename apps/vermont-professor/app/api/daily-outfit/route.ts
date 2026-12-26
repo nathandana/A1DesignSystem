@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { endpoint, rememberTimeZone, usageClient } from "../../../lib/server";
-import { AppError, outfitCalendar } from "../../../lib/wardrobe";
+import { AppError, nextCalendarDay, wearerDay } from "../../../lib/wardrobe";
 import {
   dispatchDailyOutfit,
   ensureDailyOutfit,
@@ -13,10 +13,13 @@ export function POST(request: Request) {
       throw new AppError(503, "The daily stylist is unavailable.");
     const body = await request.json(),
       zone = await rememberTimeZone(request, session);
-    const calendar = outfitCalendar(zone);
-    const day = body.day === undefined ? calendar.today : body.day;
-    if (day !== calendar.today && day !== calendar.day)
-      throw new AppError(409, "Refresh the page to get the current outfit.");
+    const today = wearerDay(zone);
+    const day = body.day === undefined ? today : body.day;
+    if (day !== today && day !== nextCalendarDay(today))
+      throw new AppError(
+        409,
+        "Open Today or Tomorrow in Stylist to generate an outfit for that day. Use Future to plan a later date.",
+      );
     const db = usageClient(),
       origin = new URL(request.url);
     return ensureDailyOutfit(

@@ -89,13 +89,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.setViewportSize({ width: 390, height: 844 });
     await capture("today-mobile");
     await more.press("Enter");
-    for (const name of [
-      "Fit check",
-      "Wishlist",
-      "Shopping",
-      "Settings",
-      "My reports",
-    ])
+    for (const name of ["Wishlist", "Shopping", "Settings", "My reports"])
       await expect(
         moreMenu.getByRole("link", { name, exact: true }),
       ).toBeVisible();
@@ -137,11 +131,9 @@ export async function verifyBrowser(origin, account, zone) {
             details.clientWidth > 0 &&
             details.scrollWidth <= details.clientWidth + 1,
           actionsFit:
-            buttons.length > 0 &&
-            buttons.every(
-              (button) =>
-                Math.abs(button.offsetWidth - details.clientWidth) <= 1,
-            ),
+            buttons.length === 1 &&
+            buttons[0].offsetWidth < details.clientWidth &&
+            card.querySelector(".wishlist-visual").offsetHeight >= 160,
           pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
         };
       });
@@ -166,10 +158,20 @@ export async function verifyBrowser(origin, account, zone) {
     await page.getByRole("link", { name: "Wishlist", exact: true }).click();
     await itemCard.getByRole("heading", { name: itemName }).waitFor();
     await capture("wishlist-desktop");
-    await itemCard
-      .getByRole("button", { name: "Add to shopping list" })
-      .click();
-    await itemCard.getByRole("button", { name: "On shopping list" }).waitFor();
+    const wishlistMenu = itemCard.getByRole("button", {
+      name: "More actions for " + itemName,
+    });
+    await wishlistMenu.click();
+    const menu = page.getByRole("dialog", {
+      name: "More actions for " + itemName,
+    });
+    await menu.getByRole("button", { name: "Add to shopping list" }).click();
+    await page.getByText("Added to Shopping.", { exact: true }).waitFor();
+    await wishlistMenu.click();
+    await expect(
+      menu.getByRole("button", { name: "On shopping list" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
 
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.getByRole("link", { name: "Shopping", exact: true }).click();
@@ -480,7 +482,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.setViewportSize({ width: 390, height: 844 });
     await capture("reference-photos-mobile");
     await page.setViewportSize({ width: 1365, height: 860 });
-    await page.getByRole("link", { name: "Today", exact: true }).click();
+    await page.getByRole("link", { name: "Stylist", exact: true }).click();
     await page
       .getByRole("button", { name: /Refresh preview|Retry preview/ })
       .click();

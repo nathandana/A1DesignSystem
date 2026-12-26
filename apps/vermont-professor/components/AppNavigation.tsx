@@ -12,20 +12,18 @@ import {
 
 export const accountUrl = "https://a1design.app/account";
 
-const todayLink = {
-  id: "today",
-  label: "Today",
+const stylistLink = {
+  id: "stylist",
+  label: "Stylist",
   href: "/",
   icon: "calendar_today",
 };
 const primaryLinks = [
-  todayLink,
+  stylistLink,
   { id: "wardrobe", label: "Wardrobe", href: "/wardrobe", icon: "checkroom" },
   { id: "history", label: "History", href: "/history", icon: "history" },
-  { id: "planner", label: "Planner", href: "/planner", icon: "event_note" },
 ];
 const moreLinks = [
-  { id: "fit-check", label: "Fit check", href: "/fit-check" },
   { id: "wishlist", label: "Wishlist", href: "/wishlist" },
   { id: "shopping", label: "Shopping", href: "/shopping" },
 ];
@@ -59,7 +57,7 @@ function MobileNavigation({
             label: "Vermont Professor",
             href: "/",
             icon: "home",
-            active: section === "today",
+            active: section === "stylist",
           },
           {
             id: "account",
@@ -71,7 +69,7 @@ function MobileNavigation({
       />
     );
 
-  const destinations = hasWorkspace ? primaryLinks : [todayLink];
+  const destinations = hasWorkspace ? primaryLinks : [stylistLink];
   const extraLinks = hasWorkspace
     ? [...moreLinks, ...accountLinks]
     : accountLinks;

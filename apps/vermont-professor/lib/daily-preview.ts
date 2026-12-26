@@ -1,7 +1,7 @@
 import { check, requestTimeZone, usageClient, type Session } from "./server";
 import { dispatchImageJob } from "./dispatch-image";
 import { expireImageWork, jobView } from "./garment-images";
-import { outfitCalendar } from "./wardrobe";
+import { nextCalendarDay, outfitCalendar } from "./wardrobe";
 
 export async function ensureDailyPreview(
   request: Request,
@@ -13,6 +13,20 @@ export async function ensureDailyPreview(
     return { job: null, ready: false };
   const admin = usageClient(),
     owner = session.owner;
+  const calendar = outfitCalendar(requestTimeZone(request, session));
+  let day = calendar.day;
+  if (outfit && !reviewed) {
+    const selected = await session.db
+      .from("vp_outfits")
+      .select("day")
+      .eq("owner_id", owner)
+      .eq("id", outfit)
+      .in("day", [calendar.today, nextCalendarDay(calendar.today)])
+      .maybeSingle();
+    check(selected.error);
+    if (!selected.data) return { job: null, ready: false };
+    day = selected.data.day;
+  }
   await expireImageWork(admin, owner);
   const result = reviewed
     ? await admin.rpc("vp_ensure_review_preview", {
@@ -21,7 +35,7 @@ export async function ensureDailyPreview(
       })
     : await admin.rpc("vp_ensure_daily_preview", {
         p_owner: owner,
-        p_day: outfitCalendar(requestTimeZone(request, session)).day,
+        p_day: day,
         p_outfit: outfit ?? null,
       });
   check(result.error);

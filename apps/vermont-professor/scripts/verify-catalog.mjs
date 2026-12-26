@@ -194,8 +194,15 @@ try {
   let tile = page.getByRole("listitem").filter({
     has: page.getByRole("heading", { name: proposal.name, exact: true }),
   });
-  await tile.getByRole("button", { name: "Add to shopping list" }).click();
-  await tile.getByRole("button", { name: "On shopping list" }).waitFor();
+  const more = "More actions for " + proposal.name;
+  const menu = page.getByRole("dialog", { name: more });
+  await tile.getByRole("button", { name: more }).click();
+  await menu.getByRole("button", { name: "Add to shopping list" }).click();
+  await page.getByText("Added to Shopping.", { exact: true }).waitFor();
+  await tile.getByRole("button", { name: more }).click();
+  await expect(
+    menu.getByRole("button", { name: "On shopping list" }),
+  ).toBeDisabled();
   await page.goto(target.origin + "/shopping");
   tile = page.getByRole("listitem").filter({
     has: page.getByRole("heading", { name: proposal.name, exact: true }),
@@ -223,10 +230,8 @@ try {
   await page.goto(target.origin + "/wardrobe/" + owned.id);
   await page.getByRole("button", { name: "Move to wishlist" }).click();
   await page.waitForURL("**/wishlist");
-  tile = page.getByRole("listitem").filter({
-    has: page.getByRole("heading", { name: proposal.name, exact: true }),
-  });
-  await tile
+  await page.getByRole("button", { name: more }).click();
+  await menu
     .getByRole("button", { name: "Add to wardrobe", exact: true })
     .click();
   await page.getByText("Added to Wardrobe.", { exact: true }).waitFor();
@@ -282,10 +287,9 @@ try {
       .filter({ has: page.getByText(label, { exact: true }) })
       .getByRole("definition");
   const recommendation = metric("Purchase recommendation");
-  await expect(recommendation).toHaveText(
-    /^(?:Buy|Skip) this item\. \S/,
-    { timeout: 90000 },
-  );
+  await expect(recommendation).toHaveText(/^(?:Buy|Skip) this item\. \S/, {
+    timeout: 90000,
+  });
   const decision = await recommendation.locator("strong").innerText();
   await expect(metric("Purchase score")).toHaveText(/^(?:10|[0-9]) out of 10$/);
   await expect(metric("Identification confidence")).toHaveText(

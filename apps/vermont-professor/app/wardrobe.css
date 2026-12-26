@@ -236,6 +236,10 @@ main {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+.wardrobe-card-slot {
+  display: grid;
+  min-inline-size: 0;
+}
 
 /* A real photo and its fabric swatch occupy the same frame in each garment card. */
 .outfit-piece > .swatch,
@@ -309,6 +313,9 @@ main {
   background: var(--semantic-color-surface-page);
 }
 @media (--bp-sm-down) {
+  .today-with-lead .stylist-tabs > .a1-tab-panel--line {
+    padding-block-start: 0;
+  }
   .login-layout {
     min-block-size: 0;
   }
@@ -568,6 +575,26 @@ main {
   aspect-ratio: 1;
   background-size: 400% 400%;
   background-repeat: no-repeat;
+}
+.wishlist-visual {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: clamp(var(--base-width-2xs), 30vw, var(--base-width-xs));
+  background: var(--semantic-color-surface-panel);
+}
+.wishlist-visual .piece-photo {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+}
+.wishlist-visual > .wishlist-plate,
+.wishlist-visual > .swatch {
+  inline-size: auto;
+  block-size: 100%;
+  max-inline-size: 100%;
+  aspect-ratio: 1;
 }
 .garment-detail-image,
 .garment-quick-image {

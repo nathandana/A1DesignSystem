@@ -393,7 +393,7 @@ try {
   console.log(
     "Verified all six sort orders, filters, unrated and never-worn pieces and a wear older than the first history page.",
   );
-  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.getByRole("link", { name: "Stylist", exact: true }).click();
   await page
     .getByRole("heading", { name: /^Today’s outfit for /, level: 1 })
     .waitFor();

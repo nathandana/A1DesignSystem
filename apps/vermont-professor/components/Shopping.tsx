@@ -83,7 +83,10 @@ function Lists({
   const origin = useSearchParams().get("from");
   if (editId) {
     const item = rows.find((g) => g.id === editId),
-      backHref = origin === "today" ? "/" : "/" + list;
+      backHref =
+        origin === "today" || origin === "tomorrow"
+          ? "/?tab=" + origin
+          : "/" + list;
     if (!item)
       return (
         <Stack gap={12}>
@@ -187,53 +190,84 @@ function Lists({
             tags = garmentDetails(g).tags,
             itemSize =
               g.source_details?.size_override || g.source_details?.size;
+          const visual = g.photo_url ? (
+            <img className="piece-photo" src={g.photo_url} alt="" />
+          ) : typeof idx === "number" && idx >= 0 && idx < 16 && page?.plate ? (
+            <span
+              role="img"
+              aria-label={"Wishlist illustration of " + g.name}
+              className="wishlist-plate"
+              style={{
+                backgroundImage: "url(" + JSON.stringify(page.plate) + ")",
+                backgroundPosition:
+                  ((idx % 4) * 100) / 3 +
+                  "% " +
+                  (Math.floor(idx / 4) * 100) / 3 +
+                  "%",
+              }}
+            />
+          ) : (
+            <Swatch color={g.color} />
+          );
+          const title = (
+            <Stack gap={0}>
+              <Paragraph size="sm" color="muted">
+                {g.source_details?.collection?.name || slotLabels[g.category]}
+                {g.source_details?.origin === "stylist"
+                  ? " · Proposed by stylist"
+                  : g.source_details?.origin === "spreadsheet"
+                    ? " · From your spreadsheet"
+                    : ""}
+              </Paragraph>
+              <Heading as="h3" size="md">
+                {g.name}
+              </Heading>
+            </Stack>
+          );
+          const itemActions = (
+            <ItemActions
+              item={g}
+              searchStores={wish ? () => setSearching(g) : undefined}
+              api={api}
+              refresh={refreshAll}
+              done={(a) =>
+                setNotice(
+                  a === "wardrobe"
+                    ? "Added to Wardrobe."
+                    : a === "shop"
+                      ? "Added to Shopping."
+                      : "Item removed.",
+                )
+              }
+            />
+          );
           return (
             <Card id={"item-" + g.id} key={g.id} role="listitem">
               <Stack gap={12} className="tile-content">
-                <Stack
-                  direction="row"
-                  align="center"
-                  gap={12}
-                  className="outfit-piece"
-                >
-                  {g.photo_url ? (
-                    <img className="piece-photo" src={g.photo_url} alt="" />
-                  ) : typeof idx === "number" &&
-                    idx >= 0 &&
-                    idx < 16 &&
-                    page?.plate ? (
-                    <span
-                      role="img"
-                      aria-label={"Wishlist illustration of " + g.name}
-                      className="wishlist-plate"
-                      style={{
-                        backgroundImage:
-                          "url(" + JSON.stringify(page.plate) + ")",
-                        backgroundPosition:
-                          ((idx % 4) * 100) / 3 +
-                          "% " +
-                          (Math.floor(idx / 4) * 100) / 3 +
-                          "%",
-                      }}
-                    />
-                  ) : (
-                    <Swatch color={g.color} />
-                  )}
-                  <Stack gap={0}>
-                    <Paragraph size="sm" color="muted">
-                      {g.source_details?.collection?.name ||
-                        slotLabels[g.category]}
-                      {g.source_details?.origin === "stylist"
-                        ? " · Proposed by stylist"
-                        : g.source_details?.origin === "spreadsheet"
-                          ? " · From your spreadsheet"
-                          : ""}
-                    </Paragraph>
-                    <Heading as="h3" size="md">
-                      {g.name}
-                    </Heading>
+                {wish ? (
+                  <>
+                    <Stack
+                      direction="row"
+                      align="start"
+                      justify="between"
+                      gap={12}
+                    >
+                      {title}
+                      {itemActions}
+                    </Stack>
+                    <div className="wishlist-visual">{visual}</div>
+                  </>
+                ) : (
+                  <Stack
+                    direction="row"
+                    align="center"
+                    gap={12}
+                    className="outfit-piece"
+                  >
+                    {visual}
+                    {title}
                   </Stack>
-                </Stack>
+                )}
                 {g.source_details?.upgrade_for && (
                   <Paragraph size="sm">
                     Upgrade for{" "}
@@ -293,15 +327,17 @@ function Lists({
                     }
                   />
                 )}
-                <Button
-                  size="sm"
-                  variant="tertiary"
-                  as="a"
-                  href={"/" + list + "/" + g.id + "/edit"}
-                >
-                  Edit item
-                </Button>
-                {(wish || g.source_details?.upgrade_for) && (
+                {!wish && (
+                  <Button
+                    size="sm"
+                    variant="tertiary"
+                    as="a"
+                    href={"/" + list + "/" + g.id + "/edit"}
+                  >
+                    Edit item
+                  </Button>
+                )}
+                {!wish && g.source_details?.upgrade_for && (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -311,20 +347,7 @@ function Lists({
                     Search stores
                   </Button>
                 )}
-                <ItemActions
-                  item={g}
-                  api={api}
-                  refresh={refreshAll}
-                  done={(a) =>
-                    setNotice(
-                      a === "wardrobe"
-                        ? "Added to Wardrobe."
-                        : a === "shop"
-                          ? "Added to Shopping."
-                          : "Item removed.",
-                    )
-                  }
-                />
+                {!wish && itemActions}
                 {!wish && (
                   <Button
                     size="sm"
