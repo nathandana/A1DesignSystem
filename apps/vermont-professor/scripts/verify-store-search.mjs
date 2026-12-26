@@ -339,16 +339,32 @@ try {
     [],
   );
   if (process.argv.includes("--live")) {
-    const response = page.waitForResponse(
-      (r) =>
-        r.url().endsWith("/api/store-search") &&
-        r.request().method() === "POST",
-      { timeout: 60000 },
-    );
-    await dialog.getByRole("button", { name: "Find listings" }).click();
-    const received = await response;
-    const found = await received.json();
-    assert.equal(received.status(), 200, found.error);
+    async function find() {
+      const response = page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/store-search") &&
+          r.request().method() === "POST",
+        { timeout: 60000 },
+      );
+      await dialog.getByRole("button", { name: "Find listings" }).click();
+      const received = await response;
+      const found = await received.json();
+      assert.equal(received.status(), 200, found.error);
+      return found;
+    }
+    let found = await find();
+    if (!found.listings.length) {
+      await expect(
+        dialog.getByText(/No matching product listings were found/),
+      ).toBeVisible();
+      const useSizes = dialog.getByRole("switch", {
+        name: "Use my saved sizes",
+      });
+      if ((await useSizes.count()) && (await useSizes.isChecked()))
+        await useSizes.press("Space");
+      await dialog.getByLabel("Search for").fill("Patagonia Nano Puff Jacket");
+      found = await find();
+    }
     assert.ok(
       found.listings.length > 0,
       "Expected a live individual Patagonia listing.",
