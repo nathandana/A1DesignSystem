@@ -520,6 +520,54 @@ try {
       page.getByRole("button", { name: "Sign in", exact: true }),
     ).toBeVisible();
     await expect(headline).toHaveCount(0);
+    const secondEmail = "vp-cache-" + crypto.randomUUID() + "@example.com";
+    const second = checked(
+      await admin.auth.admin.createUser({
+        email: secondEmail,
+        password,
+        email_confirm: true,
+      }),
+    ).user.id;
+    try {
+      checked(await admin.from("vp_members").insert({ user_id: second }));
+      let allow;
+      const hold = new Promise((resolve) => {
+        allow = resolve;
+      });
+      await page.route(
+        (u) => u.pathname === "/api/workspace",
+        async (route) => {
+          await hold;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      const loadingSecond = page.waitForRequest(
+        (r) => new URL(r.url()).pathname === "/api/workspace",
+      );
+      await page.getByLabel("Email address").fill(secondEmail);
+      await page.getByLabel("Password").fill(password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      try {
+        await loadingSecond;
+        await expect(
+          page.getByRole("heading", {
+            name: "Opening your wardrobe",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(pieces).toHaveCount(0);
+      } finally {
+        allow();
+      }
+      await wardrobe().click();
+      await expect(page.getByText(/0 pieces · 0 available/)).toBeVisible();
+      await expect(
+        page.getByText(garments[2].name, { exact: true }),
+      ).toHaveCount(0);
+    } finally {
+      checked(await admin.auth.admin.deleteUser(second));
+    }
     console.log(
       "Verified desktop and mobile Stylist returns without a document reload, loading message or duplicate workspace request. A stale outfit stayed visible until its updated pieces arrived.",
     );
