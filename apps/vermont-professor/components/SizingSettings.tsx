@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { retailSizeOptions, sizingSystems } from "../lib/retail-sizes";
+import { SizeSelect } from "./SizeSelect";
 import {
   bodyFields,
   sizeGroups,
@@ -13,7 +15,6 @@ import {
   Dialog,
   ErrorNote,
   Grid,
-  Heading,
   Paragraph,
   SelectField,
   Stack,
@@ -114,23 +115,23 @@ function SizingEditor({
           {group in sizeGroups && (
             <>
               {group === "Footwear" ? (
-                <TextField
+                <SizeSelect
+                  key="shoe-system"
                   label="Shoe sizing system"
-                  hint="For example, US women’s, UK, EU or US youth."
+                  options={sizingSystems}
                   value={draft.shoeSystem}
                   maxLength={40}
-                  onChange={(e) =>
-                    setDraft({ ...draft, shoeSystem: e.target.value })
-                  }
+                  onChange={(shoeSystem) => setDraft({ ...draft, shoeSystem })}
                 />
               ) : (
-                <TextField
+                <SizeSelect
+                  key="clothing-system"
                   label="Clothing sizing system"
-                  hint="For example, US men’s, EU or UK kids’."
+                  options={sizingSystems}
                   value={draft.clothingSystem}
                   maxLength={40}
-                  onChange={(e) =>
-                    setDraft({ ...draft, clothingSystem: e.target.value })
+                  onChange={(clothingSystem) =>
+                    setDraft({ ...draft, clothingSystem })
                   }
                 />
               )}
@@ -138,15 +139,20 @@ function SizingEditor({
                 {Object.entries(
                   sizeGroups[group as keyof typeof sizeGroups],
                 ).map(([k, label]) => (
-                  <TextField
+                  <SizeSelect
                     key={k}
                     label={label}
+                    options={retailSizeOptions(
+                      k,
+                      group === "Footwear"
+                        ? draft.shoeSystem
+                        : draft.clothingSystem,
+                    )}
                     value={draft.sizes[k] ?? ""}
-                    maxLength={80}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setDraft({
                         ...draft,
-                        sizes: { ...draft.sizes, [k]: e.target.value },
+                        sizes: { ...draft.sizes, [k]: v },
                       })
                     }
                   />
@@ -306,12 +312,10 @@ export function SizingSettings({ api }: { api: Api }) {
     <Stack
       as="section"
       id="sizing"
-      className="details-section"
       aria-label="Measurements and sizes"
       gap={12}
       align="start"
     >
-      <Heading as="h2">Measurements and sizes</Heading>
       <Paragraph>
         {summary?.length
           ? summary.join(" · ")

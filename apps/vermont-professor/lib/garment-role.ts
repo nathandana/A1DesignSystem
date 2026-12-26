@@ -1,7 +1,9 @@
 import { subcategories } from "./garment-details.ts";
+import { wornCategory } from "./outfit-overlaps.ts";
 import { slots, slotLabels, type Slot } from "./wardrobe.ts";
 export function suggestedRole(name: string): Slot {
   const text = name.toLowerCase();
+  if (wornCategory({ name, category: "accessory" }) === "socks") return "socks";
   if (
     /\b(jackets?|coats?|parkas?|raincoats?|shells?|windbreakers?|capes?)\b/.test(
       text,
@@ -16,8 +18,9 @@ export function suggestedRole(name: string): Slot {
     socks: /\b(socks?|hosiery|tights)\b/,
     underwear: /\b(underwear|boxers?|briefs?|bra|undershirts?)\b/,
     hat: /\b(hats?|caps?|beanies?|berets?|fedoras?)\b/,
-    bottom: /\b(trousers?|pants|jeans|shorts|skirts?|chinos)\b/,
-    one_piece: /\b(dress(?:es)?|jumpsuit|overalls|romper)\b/,
+    bottom:
+      /\b(trousers?|pants|jeans|shorts|skirts?|chinos|leggings|joggers|slacks|culottes)\b/,
+    one_piece: /\b(dress(?:es)?|jumpsuits?|overalls|rompers?|coveralls)\b/,
     layer: /\b(blazers?|cardigans?|vests?|waistcoats?|hoodies?|sport coats?)\b/,
     top: /\b(shirts?|tees?|t-shirts?|sweaters?|jumpers?|blouses?|polos?|tunics?|tops?|knits?)\b/,
     accessory:

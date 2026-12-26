@@ -27,6 +27,7 @@ import {
   usageClient,
 } from "../../../lib/server";
 import {
+  completePlan,
   draftFields,
   planFields,
   studioAdvice,
@@ -45,7 +46,8 @@ import {
 import { getForecast } from "../../../lib/weather";
 
 export function GET(request: Request) {
-  return endpoint(request, async ({ owner }) => {
+  return endpoint(request, async (session) => {
+    const { owner } = session;
     const collection = new URL(request.url).searchParams.get("collection");
     if (collection === "gaps") {
       const day = dateField(new URL(request.url).searchParams.get("day"));
@@ -55,7 +57,20 @@ export function GET(request: Request) {
       check(list.error);
       return (list.data ?? []).map((f) => f.name.replace(/\\.json$/, ""));
     }
-    if (collection === "plans") return recentRecords(owner, "plans", 100);
+    if (collection === "plans") {
+      const plans = await recentRecords<Plan & { id: string }>(
+        owner,
+        "plans",
+        100,
+      );
+      const today = wearerDay(requestTimeZone(request, session));
+      if (!plans.some((p) => p.day >= today && !p.additionCategories))
+        return plans;
+      const catalog = (await getGarments(session)) as Garment[];
+      return plans.map((p) =>
+        p.day >= today && !p.additionCategories ? completePlan(p, catalog) : p,
+      );
+    }
     if (collection === "corrections")
       return recentRecords(owner, "corrections", 30);
     if (collection === "shopping") return readBuying(owner);
@@ -256,10 +271,10 @@ export function POST(request: Request) {
         await saveWishlistSuggestion(
           session,
           name,
-          suggestedRole(name),
+          plan.additionCategories?.[name] ?? suggestedRole(name),
           "planner",
         );
-      return { id };
+      return { id, ...plan };
     }
     if (body.action === "schedule") {
       const plan = await privateRecord<Plan>(owner, "plans/" + id + ".json");
@@ -274,10 +289,11 @@ export function POST(request: Request) {
         .maybeSingle();
       check(existing.error);
       if (!existing.data) {
-        const ids = garmentSelection(
-          plan.ids,
-          (await getGarments(session)) as Garment[],
-        );
+        const catalog = (await getGarments(session)) as Garment[];
+        const planned = plan.additionCategories
+          ? plan
+          : completePlan(plan, catalog);
+        const ids = garmentSelection(planned.ids, catalog);
         const saved = await usageClient().rpc("vp_store_outfit", {
           p_owner: owner,
           p_id: id,

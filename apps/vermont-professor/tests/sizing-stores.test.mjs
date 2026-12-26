@@ -8,6 +8,7 @@ import {
   searchSizing,
 } from "../lib/sizing.ts";
 import { applyShoppingRequest } from "../lib/store-changes.ts";
+import { retailSizeOptions, garmentSizeField } from "../lib/retail-sizes.ts";
 import {
   buyingPreferences,
   selectedStores,
@@ -52,6 +53,38 @@ test("retail sizing is scoped to the search and explicit sizes win", () => {
   assert.equal(fitContext(p).bodyMeasurements["Neck circumference"], "15.5 in");
   assert.equal(fitContext(sizingProfile({})), undefined);
   assert.throws(() => sizingProfile({ measurements: { waist: -1 } }));
+});
+test("retail presets respect sizing systems, normalize equivalent labels and preserve custom measurements and sizes", () => {
+  const p = sizingProfile({
+    clothingSystem: "US women’s",
+    shoeSystem: "eu",
+    sizes: {
+      shirt: "Large",
+      pants: "00",
+      shoe: "38.5",
+      shoeWidth: "ee",
+      jacket: "Brand 2, petite",
+    },
+    measurements: { waist: 76.42 },
+  });
+  assert.equal(p.clothingSystem, "US women's");
+  assert.equal(p.shoeSystem, "EU");
+  assert.deepEqual(p.sizes, {
+    shirt: "L",
+    pants: "00",
+    shoe: "38.5",
+    shoeWidth: "EE",
+    jacket: "Brand 2, petite",
+  });
+  assert.ok(retailSizeOptions("shoe", "EU").includes("38.5"));
+  assert.ok(retailSizeOptions("shoe", "US youth").includes("5Y"));
+  assert.ok(retailSizeOptions("youth", "US youth").includes("2T"));
+  assert.ok(!retailSizeOptions("shoe", "US men's").includes("38.5"));
+  assert.equal(sizingProfile({ ...p, shoeSystem: "UK" }).sizes.shoe, "38.5");
+  assert.equal(fitContext(p).retailSizes["Shirt size"], "L");
+  assert.equal(p.measurements.waist, 76.42);
+  assert.equal(garmentSizeField("hat"), "hat");
+  assert.equal(garmentSizeField("bottom", "Skirt"), "skirt");
 });
 test("natural-language deltas preserve untouched choices and distinguish local shops", () => {
   const prefs = buyingPreferences({

@@ -1,23 +1,11 @@
 import { suggestedItemId, suggestedRole } from "./item-catalog.ts";
-import { slots, missingSlots, type Slot, type Garment } from "./wardrobe.ts";
+import { slots, type Slot, type Garment } from "./wardrobe.ts";
+import { basicPieceNames, outfitEssentials } from "./outfit-essentials.ts";
 export type ProposedPiece = {
   id: string;
   name: string;
   category: Slot;
   color: string;
-};
-const basicNames: Record<Slot, string> = {
-  top: "Everyday shirt",
-  bottom: "Everyday trousers",
-  shoes: "Everyday shoes",
-  outerwear: "Weather-appropriate jacket",
-  hat: "Hat",
-  socks: "Everyday socks",
-  underwear: "Base underwear",
-  layer: "Removable layer",
-  accessory: "Coordinating accessory",
-  one_piece: "One-piece outfit",
-  other: "Additional outfit item",
 };
 export const proposalSchema = {
   type: "array",
@@ -152,7 +140,7 @@ export function resolveOutfitPieces(
         ? token.slice(0, 100)
         : "";
     const name =
-      named || requestedItemName(request) || basicNames[role ?? "other"];
+      named || requestedItemName(request) || basicPieceNames[role ?? "other"];
     const id = offer(name, role ?? suggestedRole(name));
     byRef.set(key, id);
     return id;
@@ -170,7 +158,7 @@ export function resolveOutfitPieces(
     );
     return { ids: [...ids], description };
   }
-  function complete(values: (string | null)[]) {
+  function complete(values: (string | null)[], occasion = request) {
     const ids = [
       ...new Set(
         values.filter(
@@ -179,18 +167,12 @@ export function resolveOutfitPieces(
         ),
       ),
     ];
-    for (const slot of missingSlots(
+    for (const { slot, owned } of outfitEssentials(
       catalog.filter((g) => ids.includes(g.id)),
+      catalog,
+      occasion,
     )) {
-      const actual = catalog
-        .filter(
-          (g) =>
-            g.category === slot &&
-            g.available &&
-            g.catalog_state !== "wishlist",
-        )
-        .sort((a, b) => (b.rating ?? 3) - (a.rating ?? 3))[0];
-      const id = actual?.id ?? offer(basicNames[slot], slot);
+      const id = owned?.id ?? offer(basicPieceNames[slot], slot);
       if (!ids.includes(id)) ids.push(id);
     }
     return ids;

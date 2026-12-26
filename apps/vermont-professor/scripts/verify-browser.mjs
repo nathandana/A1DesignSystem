@@ -118,7 +118,10 @@ export async function verifyBrowser(origin, account) {
     const sizeCode = "0123456789".repeat(6);
     await itemForm.getByLabel("Garment name").fill(itemName);
     await itemForm.getByText("Layer", { exact: true }).click();
-    await itemForm.getByLabel("Size", { exact: true }).fill(sizeCode);
+    await itemForm
+      .getByLabel("Size", { exact: true })
+      .selectOption({ label: "Enter a custom value…" });
+    await itemForm.getByLabel("Custom size", { exact: true }).fill(sizeCode);
     await itemForm.getByRole("button", { name: "Save wishlist item" }).click();
     const itemCard = page
       .getByRole("listitem")
@@ -289,7 +292,10 @@ export async function verifyBrowser(origin, account) {
     await manual.click();
     await page.getByLabel("Garment name").fill("Browser test cardigan");
     await page.getByLabel("Brand", { exact: true }).fill("Green Mill");
-    await page.getByLabel("Size", { exact: true }).fill(sizeCode);
+    await page
+      .getByLabel("Size", { exact: true })
+      .selectOption({ label: "Enter a custom value…" });
+    await page.getByLabel("Custom size", { exact: true }).fill(sizeCode);
     const rating = page.getByRole("slider", { name: "Star rating" });
     assert.equal(await rating.getAttribute("aria-valuetext"), "Unrated");
     await rating.press("End");
@@ -434,6 +440,9 @@ export async function verifyBrowser(origin, account) {
     await settingsMenu.press("Enter");
     await accountMenu
       .getByRole("link", { name: "Settings", exact: true })
+      .click();
+    await page
+      .getByRole("link", { name: "Reference photos", exact: true })
       .click();
     await page
       .getByRole("heading", { name: "Reference photos", exact: true })

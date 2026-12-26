@@ -1,4 +1,5 @@
 import { AppError, slotLabels, type Garment, type Outfit } from "./wardrobe.ts";
+import { resolveOutfitOverlaps } from "./outfit-overlaps.ts";
 
 export type AdjustmentBase = Pick<
   Outfit,
@@ -118,6 +119,19 @@ export function namedOutfitEdit(
   const sameKind = targetKind
     ? worn.filter((g) => kindFor(g, targetKind))
     : worn.filter((g) => g.category === target.category);
+  if (
+    sameKind.length > 1 &&
+    resolveOutfitOverlaps([...sameKind, target], "", [target.id]).pieces
+      .length === 1
+  ) {
+    const prior = new Set(sameKind.map((g) => g.id));
+    return {
+      ids: current.flatMap((id) =>
+        id === sameKind[0].id ? [target.id] : prior.has(id) ? [] : [id],
+      ),
+      explanation: "Selected " + target.name + " for this outfit.",
+    };
+  }
   if (sameKind.length > 1)
     throw new AppError(
       409,

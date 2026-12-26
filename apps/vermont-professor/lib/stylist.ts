@@ -5,6 +5,10 @@ import {
 } from "./proposed-pieces.ts";
 import { styleModel } from "./style-model.ts";
 import {
+  outfitRoleGuidance,
+  resolveOutfitOverlaps,
+} from "./outfit-overlaps.ts";
+import {
   adjustmentMessages,
   explicitOutfitEdit,
   namedOutfitEdit,
@@ -289,6 +293,8 @@ export async function suggest(
             "Use verifiedWearFeedback. Honor direct observations about individual garments. Repeat successful combinations or adapt uncomfortable pairings in similar circumstances. A feeling about a whole outfit is specific to that combination. A skipped outfit alone is not a dislike.",
             "Earlier requests describe past dates. Repeated or explicitly lasting preferences can break ties. A one-day activity belongs to its date.",
           ].join(" ")) +
+      " " +
+      outfitRoleGuidance +
       " For an item outside available inventory, give it its own P1, P2 or subsequent P ref in proposals, with a concrete garment name, outfit category and color. Reference the same P number in edits or ids and in the explanation. For owned garments use only the exact supplied G refs. Return an empty proposals list when every chosen piece is owned. For an explicit request for an unowned item include the proposed item in the outfit and retain unrelated pieces. Do not create entries for an alternative the wearer did not select.",
     input,
     text: { format: adjustment ? adjustmentFormat : outputFormat },
@@ -347,6 +353,14 @@ export async function suggest(
     adjustment?.request ?? "",
     current,
   );
+  function wearable(ids: string[], request: string, preferred?: string[]) {
+    const byId = new Map(pieces.catalog.map((g) => [g.id, g]));
+    return resolveOutfitOverlaps(
+      ids.map((id) => byId.get(id)!),
+      request,
+      preferred,
+    );
+  }
   if (adjustment) {
     let requestedAddition: string | null = null;
     if (!named && !answer.changes?.length && !answer.proposals?.length) {
@@ -468,10 +482,16 @@ export async function suggest(
             ".";
       edit = { ids, explanation };
     }
+    const resolved = wearable(
+      edit.ids,
+      adjustment.request,
+      edit.ids.filter((id) => !current.includes(id)),
+    );
+    const ids = resolved.pieces.map((g) => g.id);
     return {
-      ids: garmentSelection(edit.ids, pieces.catalog),
-      proposals: pieces.selected(edit.ids),
-      explanation: edit.explanation.slice(0, 1200),
+      ids: garmentSelection(ids, pieces.catalog),
+      proposals: pieces.selected(ids),
+      explanation: (resolved.explanation || edit.explanation).slice(0, 1200),
       occasion: revisedOccasion(occasion, adjustment.request),
       learnedStyle: learnedPreference(
         session.learnedStyle,
@@ -494,11 +514,18 @@ export async function suggest(
       )
         return option;
       const linked = pieces.describe(option.explanation);
-      const ids = pieces.complete([
-        ...option.ids.map((id) => pieces.resolve(id)),
-        ...linked.ids,
-      ]);
-      return { ids, explanation: linked.description.slice(0, 1200) };
+      const ids = pieces.complete(
+        [...option.ids.map((id) => pieces.resolve(id)), ...linked.ids],
+        occasion,
+      );
+      const resolved = wearable(ids, occasion);
+      return {
+        ids: resolved.pieces.map((g) => g.id),
+        explanation: (resolved.explanation || linked.description).slice(
+          0,
+          1200,
+        ),
+      };
     },
   );
   const chosen = chooseRecommendation(

@@ -366,7 +366,7 @@ export function OutfitPreview({
       )}
       {!references.length && (
         <Paragraph>
-          <Link as={NextLink} href="/settings#reference-photos">
+          <Link as={NextLink} href="/settings/reference-photos">
             Add a reference photo
           </Link>{" "}
           {wornOn

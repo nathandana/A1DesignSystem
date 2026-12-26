@@ -12,7 +12,7 @@ import {
   Dialog,
   ErrorNote,
   Grid,
-  Heading,
+  Link,
   MessageBadge,
   MessageEmptyState,
   Paragraph,
@@ -23,7 +23,6 @@ import {
   type Actions,
 } from "./ui";
 import { resizePhoto } from "./resize-photo";
-import { ImageInstructions } from "./ImageInstructions";
 
 function PhotoEditor({
   photo,
@@ -230,25 +229,18 @@ export function ReferencePhotos({
     <Stack
       as="section"
       id="reference-photos"
-      aria-labelledby="photo-heading"
-      className="details-section"
+      aria-label="Reference photo library"
       gap={24}
     >
       <Stack direction="row" align="center" justify="between" wrap gap={16}>
         <Stack gap={8}>
-          <Heading as="h2" id="photo-heading">
-            Reference photos
-          </Heading>
           <Paragraph color="muted">
             Today sends your default photo to OpenAI to show each outfit on you.
             You can choose additional views when refreshing a preview.
           </Paragraph>
         </Stack>
         <Stack direction="row" align="center" gap={8} wrap>
-          <ImageInstructions
-            {...actions}
-            instructions={data.previewInstructions}
-          />
+          <Link href="/settings/image-instructions">Image instructions</Link>
           <Button icon="add" onClick={() => setEditing(null)}>
             Add photos
           </Button>

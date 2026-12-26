@@ -264,11 +264,11 @@ export function Planner({ data, api }: { data: Workspace; api: Api }) {
               loading={task.pending}
               onClick={() =>
                 void task.run(async () => {
-                  await api(
+                  const saved = await api<Saved>(
                     "style-studio",
                     jsonPost({ action: "save-plan", id: plan.id, plan }),
                   );
-                  setPlans([plan, ...plans.filter((p) => p.id !== plan.id)]);
+                  setPlans([saved, ...plans.filter((p) => p.id !== saved.id)]);
                   setPlan(null);
                   setNotice("Plan saved.");
                 })

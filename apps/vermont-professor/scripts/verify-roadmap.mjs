@@ -258,11 +258,17 @@ try {
       day: future,
       occasion: "School trip",
       reason: "Light layers for the trip.",
-      ids: idsInPlan,
-      additions: ["Rain poncho"],
+      ids: [idsBySlot.top, idsBySlot.shoes],
+      additions: ["Rain poncho", "Walking shoes"],
     },
     planId = crypto.randomUUID();
-  await ok("style-studio", token, { action: "save-plan", id: planId, plan });
+  const completed = await ok("style-studio", token, {
+    action: "save-plan",
+    id: planId,
+    plan,
+  });
+  assert.deepEqual(new Set(completed.ids), new Set(idsInPlan));
+  assert.deepEqual(completed.additions, ["Rain poncho"]);
   await ok("style-studio", token, { action: "schedule", id: planId });
   await ok("style-studio", token, { action: "schedule", id: planId });
   assert.equal(
@@ -579,11 +585,23 @@ try {
       token,
       form({
         mode: "plan",
-        prompt: "Plan a school trip with a flexible layer.",
+        prompt:
+          "Plan an active family day outdoors, including ice skating, a zip line and a farm visit.",
         day: future,
       }),
     );
-    assert.ok(aiPlan.ids.length);
+    const catalog = new Map(
+      (await ws()).garments.map((g) => [g.id, g.category]),
+    );
+    const roles = [
+      ...aiPlan.ids.map((id) => catalog.get(id)),
+      ...Object.values(aiPlan.additionCategories),
+    ];
+    assert.ok(
+      roles.includes("one_piece") ||
+        (roles.includes("top") && roles.includes("bottom")),
+    );
+    assert.equal(roles.filter((r) => r === "shoes").length, 1);
     const advice = await ok(
       "style-studio",
       token,

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { resolveOutfitOverlaps, wornCategory } from "../lib/outfit-overlaps.ts";
 import {
   referencedDescription,
   explicitOutfitEdit,
@@ -29,6 +30,40 @@ const inventory = [
   rating: 3,
 }));
 const ids = ["socks", "shirt", "green", "pants", "boots", "hat"];
+test("a suggestion chooses one pair of shoes and one belt while keeping compatible layers and accessories", () => {
+  const extras = [
+    ["belt1", "Brown leather belt", "accessory"],
+    ["sock2", "Midweight boot socks", "accessory"],
+    ["loafers", "Penny loafers", "shoes"],
+    ["coat", "Long overcoat", "outerwear"],
+    ["blazer", "Tweed blazer", "layer"],
+    ["belt2", "Burgundy leather belt", "accessory"],
+    ["bag", "Belt bag", "accessory"],
+  ].map(([id, name, category]) => ({ id, name, category }));
+  const look = [
+    ...inventory.filter((g) =>
+      ["shirt", "green", "pants", "boots"].includes(g.id),
+    ),
+    ...extras,
+  ];
+  assert.equal(wornCategory(extras[1]), "socks");
+  const first = resolveOutfitOverlaps(look);
+  assert.deepEqual(first.overlaps.sort(), ["belts", "footwear"]);
+  assert.deepEqual(
+    first.pieces.map((g) => g.id),
+    look.map((g) => g.id).filter((id) => !["belt2", "loafers"].includes(id)),
+  );
+  const changed = resolveOutfitOverlaps(look, "wear the burgundy belt", [
+    "loafers",
+  ]);
+  assert.deepEqual(
+    changed.pieces.map((g) => g.id),
+    first.pieces.map((g) =>
+      g.id === "belt1" ? "belt2" : g.id === "boots" ? "loafers" : g.id,
+    ),
+  );
+  assert.doesNotMatch(changed.explanation, /boots|brown leather belt/i);
+});
 test("the garment list can include every reference from an outfit description", () => {
   const result = referencedDescription(
     "Wear [[G1]] under [[G2]] with [[G6]].",

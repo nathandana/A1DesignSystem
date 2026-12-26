@@ -2,12 +2,24 @@
 import { useEffect, useState } from "react";
 import { type Workspace, maxStyleNotes } from "../lib/wardrobe";
 import { SizingSettings } from "./SizingSettings";
-import { StyleSettings } from "./StyleSettings";
+import {
+  QuizOutfit,
+  ShoppingPreferences,
+  StyleCorrections,
+} from "./StyleSettings";
+import { useRouter } from "next/navigation";
+import {
+  settingsPages,
+  isSettingsPage,
+  type SettingsPage,
+} from "../lib/settings-pages";
+import { ImageInstructions } from "./ImageInstructions";
 import { WeatherLocation } from "./DailyStylist";
 import { ReferencePhotos } from "./ReferencePhotos";
 import {
   Button,
   ButtonContainer,
+  Card,
   Dialog,
   ErrorNote,
   Grid,
@@ -95,32 +107,49 @@ function Preferences({
   );
 }
 
-export function Settings(props: Props) {
-  const { data } = props;
-  const [editing, setEditing] = useState(false);
+function SettingsIndex() {
+  const router = useRouter();
   useEffect(() => {
-    const section = window.location.hash.slice(1);
-    if (
-      section === "reference-photos" ||
-      section === "shopping-preferences" ||
-      section === "sizing"
-    )
-      document.getElementById(section)?.scrollIntoView();
-  }, []);
+    function followBookmark() {
+      const topic = window.location.hash.slice(1);
+      if (isSettingsPage(topic)) router.replace("/settings/" + topic);
+    }
+    followBookmark();
+    window.addEventListener("hashchange", followBookmark);
+    return () => window.removeEventListener("hashchange", followBookmark);
+  }, [router]);
   return (
-    <Stack gap={32}>
+    <Stack gap={24}>
       <Heading as="h1" size={{ xs: "xl", lg: "xxl" }}>
         Settings
       </Heading>
-      <Grid columns={{ xs: 1, md: 2 }} gap={32} alignItems="start">
-        <Stack
-          as="section"
-          className="details-section"
-          aria-label="Your style"
-          gap={12}
-          align="start"
-        >
-          <Heading as="h2">Your style</Heading>
+      <nav aria-label="Settings sections">
+        <Grid columns={{ xs: 1, md: 2 }} gap={12}>
+          {Object.entries(settingsPages).map(([topic, label]) => (
+            <Card variant="navigation" href={"/settings/" + topic} key={topic}>
+              <Paragraph as="span" weight="semibold">
+                {label}
+              </Paragraph>
+            </Card>
+          ))}
+        </Grid>
+      </nav>
+    </Stack>
+  );
+}
+
+export function Settings({ page, ...props }: Props & { page?: SettingsPage }) {
+  const { data } = props;
+  const [editing, setEditing] = useState(false);
+  if (!page) return <SettingsIndex />;
+  return (
+    <Stack gap={24}>
+      <Link href="/settings">All settings</Link>
+      <Heading as="h1" size={{ xs: "xl", lg: "xxl" }}>
+        {settingsPages[page]}
+      </Heading>
+      {page === "style" && (
+        <Stack gap={12} align="start">
           {data.quiz && (
             <Stack gap={4}>
               <Paragraph>{data.quiz.brief}</Paragraph>
@@ -137,7 +166,7 @@ export function Settings(props: Props) {
           <Paragraph className="personal-notes">{data.profile}</Paragraph>
           {data.learnedStyle && (
             <Stack gap={4}>
-              <Heading as="h3" size="sm">
+              <Heading as="h2" size="sm">
                 Learned outfit preferences
               </Heading>
               <Paragraph className="personal-notes">
@@ -148,21 +177,29 @@ export function Settings(props: Props) {
           <Button variant="secondary" onClick={() => setEditing(true)}>
             Edit preferences
           </Button>
+          <QuizOutfit data={data} />
+          {editing && (
+            <Preferences {...props} close={() => setEditing(false)} />
+          )}
         </Stack>
-        <Stack
-          as="section"
-          className="details-section"
-          aria-label="Weather location"
-          gap={12}
-        >
-          <Heading as="h2">Weather location</Heading>
-          <WeatherLocation {...props} />
+      )}
+      {page === "weather-location" && <WeatherLocation {...props} />}
+      {page === "sizing" && <SizingSettings api={props.api} />}
+      {page === "shopping-preferences" && <ShoppingPreferences {...props} />}
+      {page === "style-corrections" && <StyleCorrections {...props} />}
+      {page === "reference-photos" && <ReferencePhotos {...props} />}
+      {page === "image-instructions" && (
+        <Stack gap={12} align="start">
+          <Paragraph className="personal-notes">
+            {data.previewInstructions ||
+              "Save directions for how you and your surroundings should look in outfit previews."}
+          </Paragraph>
+          <ImageInstructions
+            {...props}
+            instructions={data.previewInstructions}
+          />
         </Stack>
-      </Grid>
-      <SizingSettings api={props.api} />
-      <StyleSettings {...props} />
-      <ReferencePhotos {...props} />
-      {editing && <Preferences {...props} close={() => setEditing(false)} />}
+      )}
     </Stack>
   );
 }

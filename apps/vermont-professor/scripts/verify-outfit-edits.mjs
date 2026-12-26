@@ -79,6 +79,12 @@ try {
     ["Canvas shoes", "shoes", "white"],
     ["Base undershirt", "underwear", "white"],
     ["Rain coat", "layer", "tan"],
+    ...(stage === "overlaps"
+      ? [
+          ["Brown leather belt", "accessory", "brown"],
+          ["Woven navy belt", "accessory", "navy"],
+        ]
+      : []),
   ].map(([name, category, color]) => ({
     id: crypto.randomUUID(),
     owner_id: owner,
@@ -92,6 +98,8 @@ try {
     await api("weather-location", "PUT", { id: place.id });
   }
   const ids = [11, 5, 0, 1, 3, 4, 6, 7].map((i) => garments[i].id);
+  if (stage === "overlaps")
+    ids.push(garments[10].id, garments[13].id, garments[14].id);
   const { id: base } = await api("outfits", "POST", {
     action: "manual",
     day,
@@ -143,6 +151,59 @@ try {
     exact: true,
   });
   const dialog = page.getByRole("dialog", { name: "Adjust today’s outfit" });
+  if (stage === "overlaps") {
+    await expect(
+      page.getByRole("button", { name: "Choose which pieces to keep" }),
+    ).toBeVisible();
+    await api("outfits", "POST", {
+      action: "wear",
+      outfit: base,
+      day,
+      feedback: "Verify selected pieces.",
+    });
+    await page.reload();
+    await page
+      .getByRole("link", { name: "Review what you wore in History" })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Verify an outfit" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(new RegExp("/history[?]review=" + base));
+    const original = (await ws()).outfit;
+    await api("outfits", "POST", {
+      action: "adjust",
+      day,
+      outfit: original.id,
+      version: original.adjustment_version ?? null,
+      request_id: crypto.randomUUID(),
+      prompt: "Canvas shoes",
+    });
+    const state = await ws();
+    const result = state.outfit.vp_outfit_pieces.map((p) => p.garment_id);
+    assert.deepEqual(
+      new Set(result),
+      new Set(
+        ids.filter((id) => id !== garments[4].id && id !== garments[14].id),
+      ),
+    );
+    assert.deepEqual(
+      new Set(
+        state.wears.find((w) => w.outfit_id === base).pieces.map((p) => p.id),
+      ),
+      new Set(ids),
+    );
+    await page.goto(origin.origin);
+    const listed = page.getByRole("list", { name: "Outfit pieces" });
+    await expect(
+      listed.getByRole("button", { name: "View Canvas shoes" }),
+    ).toBeVisible();
+    await expect(
+      listed.getByRole("button", { name: "View Leather boots" }),
+    ).toHaveCount(0);
+    console.log(
+      "Verified a logged overlap opens its exact wear review, the AI adjustment keeps one shoe and one belt, and history retains the confirmed pieces.",
+    );
+  }
   if (stage === "controls") {
     const figure = page.locator("figure.outfit-preview-lead");
     const portrait = figure.getByRole("img");

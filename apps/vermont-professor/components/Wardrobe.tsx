@@ -1,6 +1,6 @@
 "use client";
 import { garmentDetailImage } from "../lib/garment-photos";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   sortWardrobe,
@@ -59,6 +59,13 @@ import { Link, DefinitionList } from "./ui";
 import { GarmentWearNotes } from "./OutfitVerification";
 import { resizePhoto } from "./resize-photo";
 import { InventoryImport } from "./WardrobeImages";
+import { SizeSelect } from "./SizeSelect";
+import {
+  garmentSizeField,
+  retailSizeOptions,
+  standardSize,
+} from "../lib/retail-sizes";
+import { emptySizing, type Sizing } from "../lib/sizing";
 const affinityLabels: Record<number, string> = {
   1: "Disposable",
   2: "Placeholder",
@@ -120,6 +127,36 @@ export function GarmentForm({
   const [category, setCategory] = useState(
     garment?.category ?? draft?.category,
   );
+  const [sizing, setSizing] = useState<Sizing>(emptySizing);
+  useEffect(() => {
+    let active = true;
+    api<Sizing>("sizing")
+      .then((p) => {
+        if (active) setSizing(p);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [api]);
+  const sizeKey = garmentSizeField(category, details.subcategory);
+  const system =
+    category === "shoes" || category === "socks"
+      ? sizing.shoeSystem
+      : sizing.clothingSystem;
+  const presets = retailSizeOptions(sizeKey, system);
+  const usual = sizing.sizes[sizeKey];
+  const sizeOptions =
+    usual && !presets.includes(usual) ? [usual, ...presets] : presets;
+  const [size, setSize] = useState(() =>
+    standardSize(
+      garment?.source_details?.size_override ??
+        garment?.source_details?.size ??
+        draft?.size ??
+        "",
+      sizeOptions,
+    ),
+  );
   const [available, setAvailable] = useState(garment?.available ?? true);
   const [categoryError, setCategoryError] = useState(false);
   const [rating, setRating] = useState(garment?.rating ?? 0);
@@ -155,6 +192,7 @@ export function GarmentForm({
       form.set("collection", custom?.id ?? collection);
       if (!garment) form.set("destination", destination);
       form.set("details", JSON.stringify(details));
+      form.set("size_override", standardSize(size, sizeOptions));
       if (category) form.set("category", category);
       form.set("available", String(available));
       form.set("rating", rating ? String(rating) : "");
@@ -369,16 +407,12 @@ export function GarmentForm({
           required
           defaultValue={garment?.date_added || localDay()}
         />
-        <TextField
+        <SizeSelect
           label="Size"
-          name="size_override"
+          value={size}
+          options={sizeOptions}
+          onChange={setSize}
           maxLength={100}
-          defaultValue={
-            garment?.source_details?.size_override ??
-            garment?.source_details?.size ??
-            draft?.size ??
-            ""
-          }
         />
         <TextField
           label="Condition"

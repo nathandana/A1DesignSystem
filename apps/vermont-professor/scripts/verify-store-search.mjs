@@ -144,18 +144,41 @@ try {
     "Patagonia",
   );
   assert.deepEqual((await prefs(other)).stores, first.stores);
+  await expect(page).toHaveURL(/\/settings\/shopping-preferences$/);
+  await page.getByRole("link", { name: "All settings" }).click();
+  const sections = page.getByRole("navigation", { name: "Settings sections" });
+  await expect(sections.getByRole("link")).toHaveCount(7);
+  const destinations = await sections.getByRole("link").allTextContents();
+  for (const title of destinations) {
+    await sections
+      .getByRole("link", { name: title.trim(), exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: title.trim(), level: 1, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 1 }),
+    ).toHaveCount(1);
+    await page.goBack();
+    await expect(sections).toBeVisible();
+  }
+  await sections.getByRole("link", { name: "Measurements and sizes" }).click();
   await page
     .getByRole("button", { name: "Edit measurements and sizes" })
     .click();
   const sizes = page.getByRole("dialog", {
     name: "Edit measurements and sizes",
   });
-  await sizes.getByLabel("Shirt neck size", { exact: true }).fill("16");
-  await sizes.getByLabel("Shirt size", { exact: true }).fill("L");
+  await sizes.getByLabel("Shirt neck size", { exact: true }).selectOption("16");
+  await sizes.getByLabel("Shirt size", { exact: true }).selectOption("L");
+  await sizes
+    .getByLabel("Jacket size", { exact: true })
+    .selectOption({ label: "Enter a custom value…" });
+  await sizes.getByLabel("Custom jacket size").fill("Tailor 4, short");
   await sizes.getByLabel("Sizing section").selectOption("Footwear");
-  await sizes.getByLabel("Shoe size", { exact: true }).fill("10");
-  await sizes.getByLabel("Shoe width", { exact: true }).fill("EE");
-  await sizes.getByLabel("Shoe sizing system").fill("US men's");
+  await sizes.getByLabel("Shoe size", { exact: true }).selectOption("10");
+  await sizes.getByLabel("Shoe width", { exact: true }).selectOption("EE");
+  await sizes.getByLabel("Shoe sizing system").selectOption("US men's");
   await sizes.getByLabel("Sizing section").selectOption("Body measurements");
   await sizes.getByLabel("Neck circumference (in)", { exact: true }).fill("16");
   await sizes.getByLabel("Measurement units").selectOption("cm");
@@ -172,7 +195,34 @@ try {
     (await (await api("sizing", owner.token)).json()).measurements.neck,
     40.64,
   );
+  const storedSizes = (await (await api("sizing", owner.token)).json()).sizes;
+  assert.equal(storedSizes.shirt, "L");
+  assert.equal(storedSizes.jacket, "Tailor 4, short");
   assert.deepEqual((await (await api("sizing", other.token)).json()).sizes, {});
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Edit measurements and sizes" })
+    .click();
+  await expect(sizes.getByLabel("Shirt size", { exact: true })).toHaveValue(
+    "L",
+  );
+  await expect(sizes.getByLabel("Custom jacket size")).toHaveValue(
+    "Tailor 4, short",
+  );
+  await sizes.getByLabel("Custom jacket size").clear();
+  await sizes.getByLabel("Custom jacket size").pressSequentially("M tailored");
+  await expect(sizes.getByLabel("Custom jacket size")).toHaveValue(
+    "M tailored",
+  );
+  const sizeAudit = await new AxeBuilder({ page })
+    .include('dialog[open], [role="dialog"]')
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  assert.deepEqual(
+    sizeAudit.violations.map((v) => v.id),
+    [],
+  );
+  await sizes.getByRole("button", { name: "Cancel" }).click();
   if (process.argv.includes("--live")) {
     const advice = await api("style-studio", owner.token, {
       action: "shopping_chat",
@@ -183,6 +233,7 @@ try {
     const boot = (await advice.json()).items[0];
     assert.match(boot.size, /10/);
     assert.match([boot.size, boot.note].join(" "), /EE/);
+    await page.goto(new URL("/settings/shopping-preferences", target).href);
     await page
       .getByLabel("Shopping request", { exact: true })
       .fill(

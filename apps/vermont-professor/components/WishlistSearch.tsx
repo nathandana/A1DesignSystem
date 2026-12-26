@@ -312,7 +312,7 @@ export function WishlistSearch({
                   listings here.
                 </Paragraph>
               )}
-            <Link href="/settings#shopping-preferences">
+            <Link href="/settings/shopping-preferences">
               Edit shopping preferences
             </Link>
           </>

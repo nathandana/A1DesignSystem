@@ -101,7 +101,7 @@ export function ShoppingEvaluator({
       <Stack gap={8} align="start">
         <Link href="/shopping">Back to shopping</Link>
         <Heading as="h1">Evaluate an item</Heading>
-        <Link href="/settings#sizing">Your measurements and sizes</Link>
+        <Link href="/settings/sizing">Your measurements and sizes</Link>
       </Stack>
       <Grid columns={{ xs: 1, md: 2 }} gap={24} alignItems="start">
         <form onSubmit={evaluate}>

@@ -1,6 +1,7 @@
 "use client";
 import { catalogCategory } from "../lib/categories";
 import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   reviewLabels,
   slotLabels,
@@ -267,7 +268,17 @@ export function History({
   const [older, setOlder] = useState<Wear[]>([]);
   const [next, setNext] = useState(data.nextWear);
   const task = useAction();
-  const [edit, setEdit] = useState<string | null | undefined>(undefined);
+  const router = useRouter();
+  const reviewId = useSearchParams().get("review");
+  const [edit, setEdit] = useState<string | null | undefined>(
+    reviewId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reviewId)
+      ? reviewId
+      : undefined,
+  );
+  function closeReview() {
+    setEdit(undefined);
+    if (reviewId) router.replace("/history", { scroll: false });
+  }
   const [saved, setSaved] = useState(0);
   const [skipped, setSkipped] = useState<
     { id: string; day: string; occasion: string }[]
@@ -296,7 +307,7 @@ export function History({
   async function finishReview() {
     await refresh();
     setSaved((n) => n + 1);
-    setEdit(undefined);
+    closeReview();
   }
   const wears = [...data.wears, ...older];
   function loadMore() {
@@ -323,7 +334,7 @@ export function History({
           outfit={edit}
           garments={data.garments}
           api={api}
-          close={() => setEdit(undefined)}
+          close={closeReview}
           saved={finishReview}
         />
       )}

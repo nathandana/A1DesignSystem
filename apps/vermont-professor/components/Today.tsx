@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { useRef, useState } from "react";
 import { OutfitPiece } from "./OutfitPiece";
 import { WardrobeGaps } from "./Planner";
+import { resolveOutfitOverlaps, wornCategory } from "../lib/outfit-overlaps";
 import { OutfitPicker } from "./OutfitPicker";
 import { OutfitPreview } from "./OutfitPreview";
 import { OutfitVersions } from "./OutfitVersions";
@@ -153,6 +154,7 @@ export function Today(props: Props) {
     })) ??
     [];
   const missing = missingSlots(data.garments);
+  const { overlaps } = resolveOutfitOverlaps(selected);
   const invalid = selected.some(({ id, category }) => {
     const garment = catalog.get(id);
     return (
@@ -248,7 +250,7 @@ export function Today(props: Props) {
                     )}
                     <Stack gap={0} className="outfit-piece-label">
                       <Paragraph as="span" size="sm" color="muted">
-                        {slotLabels[g?.category ?? piece.category]}
+                        {slotLabels[wornCategory(g ?? piece)]}
                       </Paragraph>
                       <Paragraph as="strong" weight="semibold">
                         {piece.name ?? "Garment details unavailable"}
@@ -265,6 +267,25 @@ export function Today(props: Props) {
                 );
               })}
             </Grid>
+            {overlaps.length > 0 && (
+              <Paragraph size="sm">
+                This outfit lists multiple options for{" "}
+                {new Intl.ListFormat("en").format(overlaps)}.{" "}
+                {logged ? (
+                  <Link href={"/history?review=" + outfit.id}>
+                    Review what you wore in History
+                  </Link>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => setDialog("swap")}
+                  >
+                    Choose which pieces to keep
+                  </Button>
+                )}
+              </Paragraph>
+            )}
             {outfit.explanation && (
               <Blockquote className="outfit-reason">
                 <Paragraph size="sm" color="muted">

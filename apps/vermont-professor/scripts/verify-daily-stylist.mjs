@@ -253,8 +253,11 @@ try {
     409,
   );
   await page.goto(new URL("/reference-photos", origin).href);
-  await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
-  assert.equal(new URL(page.url()).pathname, "/settings");
+  await page
+    .getByRole("heading", { name: "Reference photos", level: 1 })
+    .waitFor();
+  assert.equal(new URL(page.url()).pathname, "/settings/reference-photos");
+  await page.getByRole("link", { name: "Image instructions" }).click();
   await page
     .getByRole("button", { name: "Image instructions", exact: true })
     .click();
@@ -268,6 +271,9 @@ try {
   );
   await instructions.getByRole("button", { name: "Cancel" }).click();
   await page.goto(new URL("/settings", origin).href);
+  await page
+    .getByRole("link", { name: "Weather location", exact: true })
+    .click();
   await page.getByRole("button", { name: "Change weather location" }).click();
   const location = page.getByRole("dialog", { name: "Weather location" });
   await location.getByLabel("City or ZIP code").fill("05401");
@@ -287,11 +293,16 @@ try {
     .getByRole("dialog", { name: "Settings menu" })
     .getByRole("link", { name: "Settings", exact: true })
     .click();
+  await page
+    .getByRole("link", { name: "Weather location", exact: true })
+    .click();
   await page.getByRole("button", { name: "Change weather location" }).click();
   await location.getByLabel("City or ZIP code").fill("29715");
   await location.getByRole("button", { name: "Search locations" }).click();
   await location.getByRole("button", { name: "Save location" }).click();
   await location.waitFor({ state: "hidden" });
+  await page.getByRole("link", { name: "All settings" }).click();
+  await page.getByRole("link", { name: "Your style" }).click();
   await page.getByRole("button", { name: "Edit preferences" }).click();
   assert.equal(
     await page.getByLabel("Learned outfit preferences").inputValue(),

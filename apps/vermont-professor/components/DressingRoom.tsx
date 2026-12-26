@@ -28,6 +28,7 @@ import { History } from "./History";
 import { Settings } from "./Settings";
 import { Shopping, Wishlist } from "./Shopping";
 import { ShoppingEvaluator } from "./ShoppingEvaluator";
+import type { SettingsPage } from "../lib/settings-pages";
 
 type Props = {
   section:
@@ -43,6 +44,7 @@ type Props = {
     | "reports"
     | "settings";
   garmentId?: string;
+  settingsPage?: SettingsPage;
   editGarment?: boolean;
   config: { url: string; key: string };
 };
@@ -51,6 +53,7 @@ export function DressingRoom({
   config,
   garmentId,
   editGarment,
+  settingsPage,
 }: Props) {
   const [client] = useState(() =>
     config.url && config.key ? createClient(config.url, config.key) : null,
@@ -220,7 +223,11 @@ export function DressingRoom({
       <Section
         as="main"
         id="main"
-        contentWidth="2xl"
+        contentWidth={
+          section === "settings" && settingsPage !== "reference-photos"
+            ? "md"
+            : "2xl"
+        }
         className={leadImage ? "today-with-lead" : undefined}
         padding={{ xs: leadImage ? "none" : "xs", md: "md" }}
       >
@@ -233,7 +240,7 @@ export function DressingRoom({
               client={client}
               signedIn={Boolean(session)}
               initial={readQuiz(session?.user.user_metadata?.vp_style_quiz)}
-              onSaved={() => window.location.assign("/settings")}
+              onSaved={() => window.location.assign("/settings/style")}
             />
           )
         ) : !session ? (
@@ -361,7 +368,13 @@ export function DressingRoom({
             ) : section === "evaluate" ? (
               <ShoppingEvaluator api={api} refresh={refresh} data={data} />
             ) : section === "settings" ? (
-              <Settings data={data} api={api} refresh={refresh} />
+              <Settings
+                key={settingsPage ?? "index"}
+                page={settingsPage}
+                data={data}
+                api={api}
+                refresh={refresh}
+              />
             ) : (
               <Wardrobe
                 data={data}

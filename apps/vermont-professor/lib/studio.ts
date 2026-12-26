@@ -16,6 +16,12 @@ import {
 import { styleModel } from "./style-model.ts";
 import { type Session } from "./server.ts";
 import { photoFormat } from "./photo-format.ts";
+import { suggestedRole } from "./garment-role.ts";
+import { basicPieceNames, outfitEssentials } from "./outfit-essentials.ts";
+import {
+  outfitRoleGuidance,
+  resolveOutfitOverlaps,
+} from "./outfit-overlaps.ts";
 
 export type GarmentDraft = GarmentDetails & {
   name: string;
@@ -41,6 +47,7 @@ export type Plan = {
   occasion: string;
   ids: string[];
   additions: string[];
+  additionCategories?: Record<string, Slot>;
   wishlistInterest?: string[];
   reason: string;
 };
@@ -117,7 +124,16 @@ const schemas = {
         ? { type: "integer", minimum: 1, maximum: availableCount }
         : { type: "integer" },
     },
-    additions: strings,
+    additions: {
+      type: "array",
+      maxItems: 16,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "category"],
+        properties: { name: str, category: { type: "string", enum: slots } },
+      },
+    },
     reason: str,
   }),
   shopping_preferences: {
@@ -169,7 +185,7 @@ const directions = {
     "Set shouldBuy to true if you recommend buying the item as offered, or false if you recommend skipping it. If a missing detail prevents you from recommending the purchase, suggest skipping it for now and say what to check. In advice, briefly explain the deciding factor behind the recommendation and its score.",
   ].join(" "),
   fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. For a swap, use the exact name of an available wardrobe piece in the adjustment and put its number only in swapId. Use 0 for no swap. Keep all advice free of item IDs and URLs. Use saved corrections.",
-  plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. Choose owned pieces by their numbered IDs in the supplied wardrobe. List each chosen number once in wearing order, including relevant basics and layers. Use an empty list if no owned pieces fit. Put missing or optional pieces in additions by name. Return a concise occasion and reason, using garment names in the explanation.",
+  plan: "Plan a complete wearable outfit for the event. Include footwear and either a top and bottom or a one-piece. Layers, socks and accessories are additional pieces. For an active outdoor day choose bottoms and footwear suitable for movement and the forecast. Prefer suitable available wardrobe pieces. Use the wardrobe numbers once each in wearing order. If an essential is missing or unsuitable, name a specific suggested addition and give its outfit category. Include useful optional pieces. Check that all essentials and each piece mentioned in the reason appear in the lists. Give the wearer a concise occasion and explanation using garment names without IDs. Interpret the date relative to today in the wearer’s time zone. For an ambiguous date choose the next occurrence. An explicit selected date takes priority. Use the supplied forecast only for its date.",
   shopping_preferences:
     "Apply only the changes the shopper asks for to their current shopping preferences. changedFields lists only explicitly changed non-store fields. Amounts are USD or empty, condition is Used, New, Prefer used or Either. Return ordered storeActions for named additions, removals or edits. A list of preferred stores adds those stores; remove others only when explicitly requested. Use clear only for an explicit clear or complete replacement. Match existing names and distinguish a local physical Goodwill from ShopGoodwill online. Infer physical, online or both when clear. Keep kind and channel empty for unchanged details. Only use a domain or location supplied by the user; official online lookup happens when saving.",
 };
@@ -245,6 +261,7 @@ export async function studioAdvice(
       max_output_tokens: 1400,
       instructions:
         directions[mode] +
+        (mode === "plan" ? " " + outfitRoleGuidance : "") +
         " " +
         audienceGuidance +
         (["fit", "evaluate", "wardrobe_review"].includes(mode)
@@ -289,6 +306,11 @@ export async function studioAdvice(
           (n: number) => Number.isInteger(n) && n >= 1 && n <= wardrobe.length,
         )
         .map((n: number) => wardrobe[n - 1].id);
+      const additions = row.additions as { name: string; category: Slot }[];
+      row.additionCategories = Object.fromEntries(
+        additions.map((a) => [a.name.trim(), a.category]),
+      );
+      row.additions = additions.map((a) => a.name);
     }
     return row;
   } catch {
@@ -339,6 +361,61 @@ function evaluationFields(row: ItemEvaluation): ItemEvaluation {
     ),
   };
 }
+export function completePlan<T extends Plan>(plan: T, garments: Garment[]): T {
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const owned = plan.ids.map(
+    (id) =>
+      byId.get(id) ?? {
+        id,
+        name: "",
+        category: "other" as Slot,
+        available: false,
+      },
+  );
+  const proposals = plan.additions.map((name) => {
+    const category = plan.additionCategories?.[name];
+    return {
+      id: "addition:" + name,
+      name,
+      category:
+        category && slots.includes(category) ? category : suggestedRole(name),
+      available: true,
+    };
+  });
+  const resolved = resolveOutfitOverlaps(
+    [...owned, ...proposals],
+    plan.occasion,
+  );
+  const kept = new Set(resolved.pieces.map((p) => p.id));
+  const ids = plan.ids.filter((id) => kept.has(id));
+  const additions = proposals.filter((p) => kept.has(p.id)).map((p) => p.name);
+  const categories = Object.fromEntries(
+    proposals.filter((p) => kept.has(p.id)).map((p) => [p.name, p.category]),
+  );
+  for (const { slot, owned: garment } of outfitEssentials(
+    resolved.pieces,
+    garments,
+    plan.occasion,
+  )) {
+    if (garment) ids.push(garment.id);
+    else {
+      const name = basicPieceNames[slot];
+      if (!additions.includes(name)) additions.push(name);
+      categories[name] = slot;
+    }
+  }
+  return {
+    ...plan,
+    ids,
+    additions,
+    additionCategories: categories,
+    wishlistInterest: plan.wishlistInterest?.filter((name) =>
+      additions.includes(name),
+    ),
+    reason: resolved.explanation || plan.reason,
+  };
+}
+
 export function planFields(
   row: Plan,
   garments: Garment[],
@@ -355,14 +432,18 @@ export function planFields(
       409,
       "The planner selected a garment outside your available wardrobe. Generate the plan again.",
     );
-  return {
-    day,
-    occasion: field(row.occasion, "the occasion", 600, true),
-    reason: field(row.reason, "the outfit description", 1200),
-    ids: [...new Set(row.ids)],
-    additions: uniqueTerms(row.additions),
-    wishlistInterest: uniqueTerms(row.wishlistInterest ?? []).filter((v) =>
-      row.additions.includes(v),
-    ),
-  };
+  return completePlan(
+    {
+      day,
+      occasion: field(row.occasion, "the occasion", 600, true),
+      reason: field(row.reason, "the outfit description", 1200),
+      ids: [...new Set(row.ids)],
+      additions: uniqueTerms(row.additions),
+      additionCategories: row.additionCategories,
+      wishlistInterest: uniqueTerms(row.wishlistInterest ?? []).filter((v) =>
+        row.additions.includes(v),
+      ),
+    },
+    garments,
+  );
 }

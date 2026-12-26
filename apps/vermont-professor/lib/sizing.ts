@@ -1,4 +1,9 @@
 import { suggestedRole } from "./garment-role.ts";
+import {
+  retailSizeOptions,
+  sizingSystems,
+  standardSize,
+} from "./retail-sizes.ts";
 import { AppError, field, type Slot } from "./wardrobe.ts";
 
 export const sizeGroups = {
@@ -80,9 +85,24 @@ export function sizingProfile(value: unknown): Sizing {
     throw new AppError(400, "Choose inches or centimeters.");
   const sizes: Record<string, string> = {},
     measurements: Record<string, number> = {};
+  const clothingSystem = standardSize(
+    field(raw.clothingSystem ?? "", "the clothing size system", 40),
+    sizingSystems,
+  );
+  const shoeSystem = standardSize(
+    field(raw.shoeSystem ?? "", "the shoe size system", 40),
+    sizingSystems,
+  );
   for (const k of Object.keys(sizeLabels)) {
     const v = field(raw.sizes?.[k] ?? "", sizeLabels[k], 80);
-    if (v) sizes[k] = v;
+    if (v)
+      sizes[k] = standardSize(
+        v,
+        retailSizeOptions(
+          k,
+          k in sizeGroups.Footwear ? shoeSystem : clothingSystem,
+        ),
+      );
   }
   for (const k of Object.keys(bodyFields)) {
     const n = raw.measurements?.[k];
@@ -102,12 +122,8 @@ export function sizingProfile(value: unknown): Sizing {
   }));
   return {
     unit,
-    clothingSystem: field(
-      raw.clothingSystem ?? "",
-      "the clothing size system",
-      40,
-    ),
-    shoeSystem: field(raw.shoeSystem ?? "", "the shoe size system", 40),
+    clothingSystem,
+    shoeSystem,
     sizes,
     measurements,
     other,

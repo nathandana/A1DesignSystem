@@ -11,7 +11,7 @@ export default async function Page({
   const { view = [] } = await params;
   const [section] = view;
   if (view.length === 1 && section === "reference-photos")
-    redirect("/settings#reference-photos");
+    redirect("/settings/reference-photos");
   if (
     (view.length > 1 &&
       !(
