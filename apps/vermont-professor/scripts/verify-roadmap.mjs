@@ -454,7 +454,7 @@ try {
   await signedPage
     .getByRole("button", { name: "View Blue cotton tee", exact: true })
     .click();
-  await signedPage.getByLabel("Replace this piece").selectOption(alternative);
+  await signedPage.getByLabel("Choose a specific replacement").selectOption(alternative);
   await signedPage
     .getByRole("button", { name: "Replace this piece", exact: true })
     .click();

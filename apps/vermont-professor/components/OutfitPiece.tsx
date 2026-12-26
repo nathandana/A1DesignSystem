@@ -9,6 +9,8 @@ import {
   type Workspace,
 } from "../lib/wardrobe";
 import { wornCategory } from "../lib/outfit-overlaps";
+import { replacementChoices } from "../lib/outfit-alternates";
+import { AlternateChoices } from "./AlternateChoices";
 import { ItemActions } from "./ItemActions";
 import { GarmentRecord } from "./Wardrobe";
 import {
@@ -80,12 +82,23 @@ export function OutfitPiece({
     task = useAction();
   const selected = base.vp_outfit_pieces.map((p) => p.garment_id);
   const category = wornCategory(garment ?? piece);
-  const options = data.garments
-    .filter(
-      (g) =>
-        g.available && !selected.includes(g.id) && wornCategory(g) === category,
-    )
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const ranked = replacementChoices(garment ?? piece, data.garments, selected);
+  const options = [...ranked].sort((a, b) => a.name.localeCompare(b.name));
+  const alternates = ranked.slice(0, 3).map((g) => {
+    const url = g.photo_url || g.generated_url;
+    return {
+      value: g.id,
+      label: g.name,
+      subtext: [g.brand, g.color, g.rating && g.rating + " / 5"]
+        .filter(Boolean)
+        .join(" · "),
+      photos: url ? [{ id: g.id, name: g.name, url }] : [],
+    };
+  });
+  function selectReplacement(value: string) {
+    setReplacement(value);
+    requestId.current = crypto.randomUUID();
+  }
   function replace() {
     void task.run(async () => {
       const chooseForMe = replacement === "stylist";
@@ -195,18 +208,23 @@ export function OutfitPiece({
         {!replaceOnly && !garment && (
           <Paragraph>This piece is no longer in your wardrobe.</Paragraph>
         )}
+        <AlternateChoices
+          label="Suggested replacements"
+          choices={alternates}
+          value={replacement}
+          choose={selectReplacement}
+          disabled={task.pending}
+        />
         <SelectField
-          label="Replace this piece"
+          label="Choose a specific replacement"
           hint={
             options.length
               ? "Available pieces in " + slotLabels[category] + "."
               : "No other available pieces in " + slotLabels[category] + "."
           }
           value={replacement}
-          onChange={(e) => {
-            setReplacement(e.target.value);
-            requestId.current = crypto.randomUUID();
-          }}
+          disabled={task.pending}
+          onChange={(e) => selectReplacement(e.target.value)}
         >
           <option value="">Choose a replacement</option>
           {data.aiEnabled && (

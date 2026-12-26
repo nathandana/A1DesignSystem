@@ -7,6 +7,7 @@ import { resolveOutfitOverlaps, wornCategory } from "../lib/outfit-overlaps";
 import { OutfitPicker } from "./OutfitPicker";
 import { OutfitPreview } from "./OutfitPreview";
 import { OutfitVersions } from "./OutfitVersions";
+import { OutfitAlternates } from "./OutfitAlternates";
 import { AdjustOutfit, DailySuggestion, ForecastSummary } from "./DailyStylist";
 import {
   missingSlots,
@@ -112,7 +113,7 @@ function ConfirmWear({
 export function Today(props: Props) {
   const { data, api, refresh } = props;
   const [dialog, setDialog] = useState<
-    "picker" | "swap" | "adjust" | "wear" | "versions" | null
+    "picker" | "swap" | "adjust" | "wear" | "versions" | "alternates" | null
   >(null);
   const [pieceId, setPieceId] = useState<string | null>(null);
   const [replaceOnly, setReplaceOnly] = useState(false);
@@ -416,6 +417,14 @@ export function Today(props: Props) {
               >
                 {data.aiEnabled ? "Adjust outfit" : "Swap pieces"}
               </Button>
+              <Button
+                variant="secondary"
+                aria-haspopup="dialog"
+                disabled={fresh.pending}
+                onClick={() => setDialog("alternates")}
+              >
+                Alternates
+              </Button>
               {data.aiEnabled && (
                 <Button
                   variant="secondary"
@@ -518,6 +527,15 @@ export function Today(props: Props) {
           outfit={outfit}
           close={() => setDialog(null)}
           data={data}
+        />
+      )}
+      {outfit && (
+        <OutfitAlternates
+          key={outfit.id + (outfit.adjustment_version ?? "")}
+          {...props}
+          outfit={outfit}
+          open={dialog === "alternates"}
+          close={() => setDialog(null)}
         />
       )}
     </Stack>

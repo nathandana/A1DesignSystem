@@ -52,7 +52,7 @@ export function Stylist({
       <Tabs
         className="stylist-tabs"
         value={active}
-        size="compact"
+        variant="segment"
         onChange={(next) => {
           if (next !== tab) window.history.pushState(null, "", "/?tab=" + next);
         }}

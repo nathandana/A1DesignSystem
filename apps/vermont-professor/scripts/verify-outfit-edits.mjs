@@ -198,6 +198,37 @@ try {
       "Future",
       "Fit check",
     ]);
+    for (const width of [320, 390, 1365]) {
+      await page.setViewportSize({ width, height: 900 });
+      const sizes = await tabs.getByRole("tab").evaluateAll((buttons) =>
+        buttons.map((b) => {
+          const rect = b.getBoundingClientRect();
+          return {
+            left: rect.left,
+            right: rect.right,
+            height: rect.height,
+            scroll: b.scrollWidth,
+            width: b.clientWidth,
+            background: getComputedStyle(b).backgroundColor,
+          };
+        }),
+      );
+      assert.ok(
+        sizes.every(
+          (b) =>
+            b.height >= 44 &&
+            b.left >= 0 &&
+            b.right <= width + 1 &&
+            b.scroll <= b.width + 1,
+        ),
+        "All four large tabs fit at " + width + ": " + JSON.stringify(sizes),
+      );
+      assert.notEqual(
+        sizes[0].background,
+        sizes[1].background,
+        "The active day has a distinct filled background",
+      );
+    }
     await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
     await tab("Tomorrow").click();
     await expect(page.locator("#outfit-heading time")).toHaveAttribute(
@@ -281,6 +312,159 @@ try {
     }
     console.log(
       "Verified all four Stylist tabs, both local noon defaults, manual day selection, legacy links, browser history and matching Wardrobe card heights.",
+    );
+  }
+  if (stage === "alternates") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const action = page.getByRole("button", {
+      name: "Alternates",
+      exact: true,
+    });
+    const compare = page.getByRole("dialog", { name: "Alternate outfits" });
+    const before = (await ws()).outfit;
+    const versions = async () =>
+      (await api("outfit-versions?day=" + day)).versions;
+    const beforeVersions = await versions();
+    const wishlist = async () =>
+      (await api("catalog-items?list=wishlist")).items;
+    const beforeWishlist = await wishlist();
+    let comparisons = 0;
+    page.on("request", (r) => {
+      if (
+        r.url().endsWith("/api/outfits") &&
+        r.method() === "POST" &&
+        r.postDataJSON()?.action === "alternates"
+      )
+        comparisons++;
+    });
+    const responseFor = (action) =>
+      page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/outfits") &&
+          r.request().method() === "POST" &&
+          r.request().postDataJSON()?.action === action,
+        { timeout: 120000 },
+      );
+    const [result] = await Promise.all([
+      responseFor("alternates"),
+      action.click(),
+    ]);
+    assert.equal(result.status(), 200);
+    const { alternatives } = await result.json();
+    assert.ok(alternatives.length >= 2 && alternatives.length <= 3);
+    const sortKey = (values) => [...values].sort().join(",");
+    assert.equal(
+      new Set([ids, ...alternatives.map((o) => o.ids)].map(sortKey)).size,
+      alternatives.length + 1,
+    );
+    const choices = compare.getByRole("radio");
+    await expect(choices).toHaveCount(alternatives.length);
+    await expect(
+      compare.getByRole("button", { name: "Use this outfit" }),
+    ).toBeDisabled();
+    await compare.getByRole("button", { name: "Cancel" }).click();
+    assert.deepEqual(
+      (await ws()).outfit.vp_outfit_pieces,
+      before.vp_outfit_pieces,
+    );
+    assert.equal((await versions()).length, beforeVersions.length);
+    assert.deepEqual(
+      (await wishlist()).map((g) => g.id),
+      beforeWishlist.map((g) => g.id),
+    );
+    await action.click();
+    await expect(choices).toHaveCount(alternatives.length);
+    await choices.nth(1).press("Space");
+    await expect(choices.nth(1)).toBeChecked();
+    const accessibility = await new AxeBuilder({ page })
+      .include("dialog[open]")
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    assert.deepEqual(
+      accessibility.violations.map((v) => v.id),
+      [],
+    );
+    const [saved] = await Promise.all([
+      responseFor("select_alternate"),
+      compare.getByRole("button", { name: "Use this outfit" }).click(),
+    ]);
+    assert.equal(saved.status(), 200);
+    await expect(compare).toHaveCount(0);
+    await expect(page.locator("#outfit-heading")).toBeFocused();
+    const actual = (await ws()).outfit;
+    assert.deepEqual(
+      actual.vp_outfit_pieces.map((p) => p.garment_id),
+      alternatives[1].ids,
+    );
+    assert.equal(actual.explanation, alternatives[1].explanation);
+    assert.equal((await versions()).length, beforeVersions.length + 1);
+    assert.deepEqual(
+      (await wishlist()).map((g) => g.id).sort(),
+      [
+        ...new Set([
+          ...beforeWishlist.map((g) => g.id),
+          ...alternatives[1].proposals.map((p) => p.id),
+        ]),
+      ].sort(),
+    );
+    assert.equal(comparisons, 1);
+    const stale = await req("outfits", "POST", {
+      ...saved.request().postDataJSON(),
+      request_id: crypto.randomUUID(),
+    });
+    assert.equal(stale.status, 409);
+    await api("outfits", "POST", saved.request().postDataJSON());
+    assert.equal((await versions()).length, beforeVersions.length + 1);
+    console.log(
+      "Verified distinct alternate outfits, cancellation, cached comparison, exact selection, version history, wishlist changes, stale saves and safe retries.",
+    );
+  }
+  if (stage === "replacements") {
+    const target = garments[3],
+      other = garments[9];
+    await page
+      .getByRole("button", { name: "More actions for " + target.name })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Replace", exact: true })
+      .click();
+    const replacement = page.getByRole("dialog", {
+      name: "Replace " + target.name,
+    });
+    const suggestions = replacement.getByRole("group", {
+      name: "Suggested replacements",
+    });
+    const selector = replacement.getByLabel("Choose a specific replacement");
+    await expect(suggestions.getByRole("radio")).toHaveCount(1);
+    const radio = suggestions.getByRole("radio", {
+      name: new RegExp(other.name),
+    });
+    assert.ok(
+      (await suggestions.boundingBox()).y < (await selector.boundingBox()).y,
+    );
+    assert.deepEqual(
+      await selector
+        .locator("option")
+        .evaluateAll((rows) => rows.map((r) => r.value)),
+      ["", "stylist", other.id],
+    );
+    await radio.press("Space");
+    await expect(selector).toHaveValue(other.id);
+    await selector.selectOption("stylist");
+    await expect(radio).not.toBeChecked();
+    await selector.selectOption(other.id);
+    await expect(radio).toBeChecked();
+    await replacement
+      .getByRole("button", { name: "Replace this piece" })
+      .click();
+    await expect(replacement).toHaveCount(0);
+    assert.deepEqual(
+      (await ws()).outfit.vp_outfit_pieces.map((p) => p.garment_id),
+      ids.map((id) => (id === target.id ? other.id : id)),
+    );
+    console.log(
+      "Verified suggested replacements appear first, stay within the garment category, sync with the full selector and replace only that piece.",
     );
   }
   if (stage === "conversation" || stage === "all") {
@@ -421,7 +605,7 @@ try {
       exact: true,
     });
     const optionNames = await trousers
-      .getByLabel("Replace this piece")
+      .getByLabel("Choose a specific replacement")
       .locator("option")
       .allTextContents();
     assert.deepEqual(optionNames, [
@@ -529,7 +713,7 @@ try {
       replace.getByRole("option", { name: "Brown corduroy trousers" }),
     ).toHaveCount(0);
     await replace
-      .getByLabel("Replace this piece")
+      .getByLabel("Choose a specific replacement")
       .selectOption(garments[10].id);
     await replace.getByRole("button", { name: "Replace this piece" }).click();
     await expect(replace).toHaveCount(0);
@@ -586,7 +770,7 @@ try {
       name: "Replace " + candidate.name,
     });
     await proposalDialog
-      .getByLabel("Replace this piece")
+      .getByLabel("Choose a specific replacement")
       .selectOption("stylist");
     await proposalDialog
       .getByLabel("Instructions for the stylist (optional)")
@@ -656,7 +840,9 @@ try {
     await page.reload();
     await page.getByRole("button", { name: "View Leather boots" }).click();
     const piece = page.getByRole("dialog", { name: "Leather boots" });
-    await piece.getByLabel("Replace this piece").selectOption(garments[10].id);
+    await piece
+      .getByLabel("Choose a specific replacement")
+      .selectOption(garments[10].id);
     await piece.getByRole("button", { name: "Replace this piece" }).click();
     await expect(piece).toHaveCount(0);
     const manual = await ws();
