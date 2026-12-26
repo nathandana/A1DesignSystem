@@ -7,7 +7,14 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Button, Dialog, IconButton, Paragraph, Stack } from "./ui";
+import {
+  Button,
+  ButtonContainer,
+  Dialog,
+  IconButton,
+  Paragraph,
+  Stack,
+} from "./ui";
 
 const caption = "AI-generated outfit preview";
 export function OutfitPreviewImage({
@@ -142,12 +149,17 @@ export function OutfitPreviewImage({
         initialFocusId={viewportId}
         onClose={() => setView(null)}
         footer={
-          <Button
-            variant="secondary"
-            onClick={() => setView(view === "actual" ? "fit" : "actual")}
-          >
-            {view === "actual" ? "Fit image" : "Zoom in"}
-          </Button>
+          <ButtonContainer align="end">
+            <Button
+              variant="secondary"
+              onClick={() => setView(view === "actual" ? "fit" : "actual")}
+            >
+              {view === "actual" ? "Fit image" : "Zoom in"}
+            </Button>
+            <Button variant="secondary" onClick={() => setView(null)}>
+              Close preview
+            </Button>
+          </ButtonContainer>
         }
       >
         {view && (

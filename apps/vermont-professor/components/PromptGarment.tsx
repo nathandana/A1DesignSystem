@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { GarmentDraft } from "../lib/studio";
 import {
   Button,
@@ -24,6 +24,7 @@ export function PromptGarment({
   review: (d: GarmentDraft, photo?: File) => void;
   close: () => void;
 }) {
+  const formId = useId();
   const task = useAction(),
     [prompt, setPrompt] = useState("");
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -48,8 +49,23 @@ export function PromptGarment({
       title="Add garment"
       aria-label="Add garment"
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button type="submit" form={formId} loading={task.pending}>
+            Draft garment details
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={task.pending}
+            onClick={close}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
-      <form onSubmit={submit}>
+      <form id={formId} onSubmit={submit}>
         <Stack gap={16}>
           <TextareaField
             name="prompt"
@@ -68,19 +84,14 @@ export function PromptGarment({
             accept="image/*"
           />
           <ErrorNote message={task.error} />
-          <ButtonContainer>
-            <Button type="submit" loading={task.pending}>
-              Draft garment details
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={task.pending}
-              onClick={manual}
-            >
-              Enter manually
-            </Button>
-          </ButtonContainer>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={task.pending}
+            onClick={manual}
+          >
+            Enter manually
+          </Button>
         </Stack>
       </form>
     </Dialog>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { OutfitPreviewImage } from "./OutfitPreviewImage";
 import { ImageInstructions } from "./ImageInstructions";
@@ -43,6 +43,7 @@ export function OutfitPreview({
   wornOn?: string;
   previewPending?: boolean;
 }) {
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [angle, setAngle] = useState("front"),
     [shown, setShown] = useState("front"),
@@ -403,8 +404,32 @@ export function OutfitPreview({
           title="Preview this outfit on you"
           aria-label="Preview this outfit on you"
           onClose={task.pending ? undefined : () => setOpen(false)}
+          footer={
+            <ButtonContainer align="end">
+              <Button
+                type="submit"
+                form={formId}
+                loading={task.pending}
+                disabled={
+                  !chosen ||
+                  active ||
+                  (angle === "comparison" && !extras.length)
+                }
+              >
+                Generate preview
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={task.pending}
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+            </ButtonContainer>
+          }
         >
-          <form onSubmit={generate}>
+          <form id={formId} onSubmit={generate}>
             <Stack gap={16}>
               {hasPreview && !wornOn && (
                 <SelectField
@@ -465,27 +490,6 @@ export function OutfitPreview({
                 OpenAI and uses your monthly AI budget.
               </Paragraph>
               <ErrorNote message={task.error} />
-              <ButtonContainer align="end">
-                <Button
-                  type="submit"
-                  loading={task.pending}
-                  disabled={
-                    !chosen ||
-                    active ||
-                    (angle === "comparison" && !extras.length)
-                  }
-                >
-                  Generate preview
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={task.pending}
-                  onClick={() => setOpen(false)}
-                >
-                  Cancel
-                </Button>
-              </ButtonContainer>
             </Stack>
           </form>
         </Dialog>

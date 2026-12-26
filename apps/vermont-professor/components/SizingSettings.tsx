@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useId, useEffect, useState } from "react";
 import { retailSizeOptions, sizingSystems } from "../lib/retail-sizes";
 import { SizeSelect } from "./SizeSelect";
 import {
@@ -43,6 +43,7 @@ function SizingEditor({
   onSave: (p: Sizing) => void;
   close: () => void;
 }) {
+  const formId = useId();
   const [draft, setDraft] = useState(profile),
     [body, setBody] = useState(() => displayBody(profile));
   const [group, setGroup] = useState<string>("Shirts and outerwear");
@@ -79,8 +80,24 @@ function SizingEditor({
       title="Edit measurements and sizes"
       aria-label="Edit measurements and sizes"
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button type="submit" form={formId} loading={task.pending}>
+            Save measurements and sizes
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={close}
+            disabled={task.pending}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
       <form
+        id={formId}
         onSubmit={(e) => {
           e.preventDefault();
           void task.run(async () => {
@@ -254,19 +271,6 @@ function SizingEditor({
             </>
           )}
           <ErrorNote message={task.error} />
-          <ButtonContainer>
-            <Button type="submit" loading={task.pending}>
-              Save measurements and sizes
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={close}
-              disabled={task.pending}
-            >
-              Cancel
-            </Button>
-          </ButtonContainer>
         </Stack>
       </form>
     </Dialog>

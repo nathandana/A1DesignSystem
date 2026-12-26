@@ -249,7 +249,14 @@ export function resolveOutfitPieces(
       !excluded.has(g.id) &&
       !current.includes(g.id) &&
       g.available &&
+      wornCategory(g) === wornCategory(removed) &&
       role(g) === role(removed);
+    if (removed.replace) {
+      const offered = ids
+        .map((id) => catalog.find((g) => g.id === id))
+        .find((g) => !!g && isAlternative(g));
+      ids.splice(0, ids.length, ...current, ...(offered ? [offered.id] : []));
+    }
     if (
       removed.replace &&
       !catalog.some((g) => ids.includes(g.id) && isAlternative(g))
@@ -269,11 +276,74 @@ export function resolveOutfitPieces(
               : name,
             wornCategory(removed),
             "",
-            excluded,
+            new Set([
+              ...excluded,
+              ...catalog
+                .filter((g) => wornCategory(g) !== wornCategory(removed))
+                .map((g) => g.id),
+            ]),
           ),
       );
     }
     return complete(ids, occasion, excluded);
+  }
+  function swapSelected(replacements: Map<string, unknown>, occasion: string) {
+    // Reserve every existing position, including the pieces being replaced.
+    const used = new Set(current);
+    const names = new Set(
+      catalog.filter((g) => used.has(g.id)).map((g) => normalize(g.name)),
+    );
+    const role = (g: Garment) => exclusiveRole(g) ?? wornCategory(g);
+    const changes: string[] = [];
+    const ids = current.map((id) => {
+      if (!replacements.has(id)) return id;
+      const old = catalog.find((g) => g.id === id)!;
+      const ref = resolve(replacements.get(id), false);
+      const eligible = catalog.filter(
+        (g) =>
+          g.available &&
+          !used.has(g.id) &&
+          !names.has(normalize(g.name)) &&
+          wornCategory(g) === wornCategory(old) &&
+          role(g) === role(old),
+      );
+      const replacement =
+        eligible.find((g) => g.id === ref) ??
+        eligible
+          .filter((g) => g.catalog_state !== "wishlist")
+          .sort((a, b) => (b.rating ?? 3) - (a.rating ?? 3))[0];
+      let next = replacement?.id;
+      if (!next) {
+        const basic =
+          exclusiveRole(old) === "belts"
+            ? "Coordinating belt"
+            : basicPieceNames[wornCategory(old)];
+        const name = names.has(normalize(basic))
+          ? "Alternative to " + old.name
+          : basic;
+        const excluded = new Set([
+          ...used,
+          ...catalog
+            .filter((g) => wornCategory(g) !== wornCategory(old))
+            .map((g) => g.id),
+        ]);
+        next = offer(name.slice(0, 100), wornCategory(old), "", excluded);
+      }
+      const nextName = catalog.find((g) => g.id === next)!.name;
+      used.add(next);
+      names.add(normalize(nextName));
+      changes.push(old.name + " for " + nextName);
+      return next;
+    });
+    const dropped = new Set(
+      catalog
+        .filter((g) => used.has(g.id) && !ids.includes(g.id))
+        .map((g) => g.id),
+    );
+    return {
+      ids: complete(ids, occasion, dropped),
+      explanation: "Swapped " + new Intl.ListFormat("en").format(changes) + ".",
+    };
   }
   return {
     catalog,
@@ -281,6 +351,7 @@ export function resolveOutfitPieces(
     describe,
     complete,
     completeSelection,
+    swapSelected,
     selected: (ids: string[]) =>
       ids.flatMap((id) => (proposed.has(id) ? [proposed.get(id)!] : [])),
   };

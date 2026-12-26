@@ -163,7 +163,10 @@ try {
         " for my everyday outfits.",
     );
   await dialog.getByRole("button", { name: "Update outfit" }).click();
-  await dialog.waitFor({ state: "hidden", timeout: 75000 });
+  await dialog
+    .getByRole("button", { name: "Done", exact: true })
+    .click({ timeout: 75000 });
+  await dialog.waitFor({ state: "hidden" });
   const updated = await workspace();
   assert.notEqual(updated.outfit.id, first.outfit.id);
   assert.match(updated.learnedStyle, /breathab/i);
@@ -613,7 +616,10 @@ try {
           ", the Test overcoat over the Test vest, and the Test belt alongside the Test watch. Also include the Test boxer shorts and Test umbrella.",
       );
     await editor.getByRole("button", { name: "Update outfit" }).click();
-    await editor.waitFor({ state: "hidden", timeout: 75000 });
+    await editor
+      .getByRole("button", { name: "Done", exact: true })
+      .click({ timeout: 75000 });
+    await editor.waitFor({ state: "hidden" });
     const updated = await workspace();
     const expected = [
       ...initial,

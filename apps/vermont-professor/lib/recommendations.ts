@@ -3,10 +3,12 @@ import {
   field,
   garmentSelection,
   slots,
+  slotLabels,
   type Garment,
   type Slot,
   type Forecast,
 } from "./wardrobe.ts";
+import { wornCategory } from "./outfit-overlaps.ts";
 
 type RatedGarment = Pick<Garment, "id" | "category" | "available" | "rating">;
 type OutfitOption = { ids: string[]; explanation: string };
@@ -86,6 +88,18 @@ export function applyOutfitChanges(
             label(id) +
             " for an available replacement. Name both pieces or use Choose pieces.",
           "invalid_replacement",
+        );
+      const original = byId.get(id);
+      const replacement = byId.get(change.replacement_id)!;
+      if (original && wornCategory(original) !== wornCategory(replacement))
+        throw new AppError(
+          409,
+          "Choose a replacement from " +
+            slotLabels[wornCategory(original)] +
+            " for " +
+            label(id) +
+            ".",
+          "replacement_category",
         );
       ids[index] = change.replacement_id;
       continue;

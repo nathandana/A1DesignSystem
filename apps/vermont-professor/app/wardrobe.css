@@ -592,27 +592,52 @@ main {
   block-size: 100%;
   object-fit: contain;
 }
-.outfit-piece:has(.piece-hit) {
+.outfit-piece-card {
+  --component-card-padding: var(--base-spacing-8);
+}
+.outfit-piece-card .a1-card__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--base-spacing-8);
+}
+.outfit-piece-card .a1-card__actions {
+  grid-area: 1 / 2;
+  margin: 0;
+}
+.outfit-piece-summary {
   position: relative;
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+.outfit-piece-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .piece-hit {
-  position: absolute;
-  inset: 0;
   border: 0;
   background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
   cursor: pointer;
 }
-.piece-hit:focus-visible {
+.piece-hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.outfit-piece-summary > .swatch {
+  flex: none;
+  inline-size: var(--base-spacing-48);
+  aspect-ratio: var(--vp-portrait-ratio);
+}
+.piece-hit:focus-visible::after {
   outline: var(--base-spacing-2) solid var(--component-button-focus-ring);
   outline-offset: var(--base-spacing-2);
 }
-.outfit-piece-actions {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--base-spacing-4);
-}
-.outfit-piece:has(.piece-hit:hover) .outfit-piece-label strong {
+.piece-hit:hover strong {
   text-decoration: underline;
 }
 html.vp-theme {

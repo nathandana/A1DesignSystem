@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import {
   Button,
   ButtonContainer,
@@ -46,6 +46,7 @@ export function ReportForm({
   close: () => void;
   onSaved: () => void;
 }) {
+  const formId = useId();
   const [kind, setKind] = useState<"bug" | "feature">("bug"),
     [saved, setSaved] = useState(false);
   const id = useRef(crypto.randomUUID()),
@@ -58,6 +59,27 @@ export function ReportForm({
         saved ? "Report submitted" : "Report a bug or request a feature"
       }
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          {saved ? (
+            <Button onClick={close}>Done</Button>
+          ) : (
+            <>
+              <Button type="submit" form={formId} loading={task.pending}>
+                Submit report
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={task.pending}
+                onClick={close}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </ButtonContainer>
+      }
     >
       {saved ? (
         <Stack gap={16} align="start">
@@ -65,10 +87,10 @@ export function ReportForm({
             Your report is saved. You can follow its progress in Reports.
           </Paragraph>
           <Link href="/reports">View my reports</Link>
-          <Button onClick={close}>Done</Button>
         </Stack>
       ) : (
         <form
+          id={formId}
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -112,12 +134,7 @@ export function ReportForm({
               required
             />
             <ErrorNote message={task.error} />
-            <ButtonContainer>
-              <Button type="submit" loading={task.pending}>
-                Submit report
-              </Button>
-              <Link href="/reports">View my reports</Link>
-            </ButtonContainer>
+            <Link href="/reports">View my reports</Link>
           </Stack>
         </form>
       )}

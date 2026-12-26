@@ -26,6 +26,7 @@ function Editor({
   refresh,
   close,
 }: Props & { close: (message?: string) => void }) {
+  const formId = useId();
   const task = useAction();
   const [value, setValue] = useState(instructions);
   const [previous, setPrevious] = useState(instructions);
@@ -70,8 +71,33 @@ function Editor({
       title="Image instructions"
       aria-label="Image instructions"
       onClose={task.pending ? undefined : () => close()}
+      footer={
+        <ButtonContainer align="end">
+          <Button type="submit" form={formId} loading={task.pending}>
+            Save instructions
+          </Button>
+          {regenerate && (
+            <Button
+              type="submit"
+              form={formId}
+              value="regenerate"
+              variant="secondary"
+              disabled={task.pending}
+            >
+              Save and refresh preview
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            disabled={task.pending}
+            onClick={() => close()}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
-      <form onSubmit={save}>
+      <form id={formId} onSubmit={save}>
         <Stack gap={16}>
           <TextareaField
             label="What should future outfit previews show?"
@@ -92,28 +118,6 @@ function Editor({
             </Paragraph>
           )}
           <ErrorNote message={task.error} />
-          <ButtonContainer align="end">
-            <Button type="submit" loading={task.pending}>
-              Save instructions
-            </Button>
-            {regenerate && (
-              <Button
-                type="submit"
-                value="regenerate"
-                variant="secondary"
-                disabled={task.pending}
-              >
-                Save and refresh preview
-              </Button>
-            )}
-            <Button
-              variant="tertiary"
-              disabled={task.pending}
-              onClick={() => close()}
-            >
-              Cancel
-            </Button>
-          </ButtonContainer>
         </Stack>
       </form>
     </Dialog>

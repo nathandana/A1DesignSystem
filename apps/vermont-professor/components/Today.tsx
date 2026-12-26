@@ -1,6 +1,6 @@
 "use client";
 import NextLink from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { changeOutfitPiece, OutfitPiece } from "./OutfitPiece";
 import { WardrobeGaps } from "./Planner";
 import { resolveOutfitOverlaps, wornCategory } from "../lib/outfit-overlaps";
@@ -18,6 +18,8 @@ import {
   Blockquote,
   Button,
   ButtonContainer,
+  Card,
+  OverflowMenu,
   Dialog,
   ErrorNote,
   Grid,
@@ -48,6 +50,7 @@ function ConfirmWear({
   refresh,
   close,
 }: Actions & { outfit: Outfit; close: () => void }) {
+  const formId = useId();
   const task = useAction();
   const [feedback, setFeedback] = useState("");
   function submit(e: React.FormEvent) {
@@ -71,8 +74,23 @@ function ConfirmWear({
       open
       title="Log what you wore"
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button type="submit" form={formId} loading={task.pending}>
+            Confirm wear
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={close}
+            disabled={task.pending}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
-      <form onSubmit={submit}>
+      <form id={formId} onSubmit={submit}>
         <Stack gap={16}>
           <Paragraph>
             Save these pieces to your wear history for {dayName(outfit.day)}.
@@ -86,19 +104,6 @@ function ConfirmWear({
             rows={3}
           />
           <ErrorNote message={task.error} />
-          <ButtonContainer align="end">
-            <Button type="submit" loading={task.pending}>
-              Confirm wear
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={close}
-              disabled={task.pending}
-            >
-              Cancel
-            </Button>
-          </ButtonContainer>
         </Stack>
       </form>
     </Dialog>
@@ -251,77 +256,106 @@ export function Today(props: Props) {
               role="list"
               aria-label="Outfit pieces"
               columns={{ xs: 1, sm: 2 }}
-              gap={16}
+              gap={8}
             >
               {selected.map((piece) => {
                 const g = catalog.get(piece.id);
                 const name =
                   piece.name ?? g?.name ?? slotLabels[piece.category];
                 const photo = g?.photo_url || g?.generated_url;
+                const categoryId = "outfit-category-" + piece.id;
+                const status =
+                  !logged && !g?.available
+                    ? g?.catalog_state === "wishlist"
+                      ? "Proposed · On your wishlist"
+                      : "Unavailable"
+                    : "";
                 return (
-                  <Stack
+                  <Card
                     key={piece.id}
                     role="listitem"
-                    direction="row"
-                    align="center"
-                    gap={12}
-                    className="outfit-piece"
-                  >
-                    <button
-                      className="piece-hit"
-                      aria-label={"View " + name}
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setReplaceOnly(false);
-                        setPieceId(piece.id);
-                      }}
-                    />
-                    {photo ? (
-                      <img className="piece-photo" src={photo} alt="" />
-                    ) : (
-                      <Swatch color={g?.color ?? ""} />
-                    )}
-                    <Stack gap={0} className="outfit-piece-label">
-                      <Paragraph as="span" size="sm" color="muted">
-                        {slotLabels[wornCategory(g ?? piece)]}
-                      </Paragraph>
-                      <Paragraph as="strong" weight="semibold">
-                        {piece.name ?? "Garment details unavailable"}
-                      </Paragraph>
-                      {!logged && !g?.available && (
-                        <Paragraph size="sm">
-                          {g?.catalog_state === "wishlist"
-                            ? "Proposed · On your wishlist"
-                            : "Unavailable"}
-                        </Paragraph>
-                      )}
-                      {!logged && (
-                        <div className="outfit-piece-actions">
-                          <Button
-                            size="sm"
-                            variant="tertiary"
-                            aria-label={"Replace " + name}
-                            disabled={removing.pending}
-                            onClick={() => {
+                    className="outfit-piece-card"
+                    actionsLabel={"Actions for " + name}
+                    actions={
+                      !logged && (
+                        <OverflowMenu
+                          label={"More actions for " + name}
+                          size="sm"
+                          disabled={removing.pending || fresh.pending}
+                          actions={[
+                            {
+                              id: "replace",
+                              label: "Replace",
+                              icon: "swap_horiz",
+                            },
+                            {
+                              id: "remove",
+                              label: "Remove",
+                              icon: "remove_circle_outline",
+                            },
+                          ]}
+                          onAction={({ id }) => {
+                            if (id === "remove") removePiece(piece.id, name);
+                            else {
                               setReplaceOnly(true);
                               setPieceId(piece.id);
-                            }}
-                          >
-                            Replace
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="tertiary"
-                            aria-label={"Remove " + name}
-                            disabled={removing.pending}
-                            onClick={() => removePiece(piece.id, name)}
-                          >
-                            Remove
-                          </Button>
-                        </div>
+                            }
+                          }}
+                        />
+                      )
+                    }
+                  >
+                    <Stack
+                      className="outfit-piece-summary"
+                      direction="row"
+                      align="center"
+                      gap={8}
+                    >
+                      {photo ? (
+                        <img className="piece-photo" src={photo} alt="" />
+                      ) : (
+                        <Swatch color={g?.color ?? ""} />
                       )}
+                      <Stack gap={0} className="outfit-piece-label">
+                        <Paragraph
+                          as="span"
+                          id={categoryId}
+                          size="sm"
+                          color="muted"
+                        >
+                          {slotLabels[wornCategory(g ?? piece)]}
+                        </Paragraph>
+                        <button
+                          type="button"
+                          className="piece-hit"
+                          aria-label={"View " + name}
+                          aria-describedby={
+                            status
+                              ? categoryId + " outfit-status-" + piece.id
+                              : categoryId
+                          }
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            setReplaceOnly(false);
+                            setPieceId(piece.id);
+                          }}
+                        >
+                          <Paragraph as="strong" weight="semibold">
+                            {name}
+                          </Paragraph>
+                        </button>
+                        {status && (
+                          <Paragraph
+                            as="span"
+                            id={"outfit-status-" + piece.id}
+                            size="sm"
+                          >
+                            {status}
+                          </Paragraph>
+                        )}
+                      </Stack>
                     </Stack>
-                  </Stack>
+                  </Card>
                 );
               })}
             </Grid>

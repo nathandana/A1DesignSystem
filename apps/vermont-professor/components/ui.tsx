@@ -9,6 +9,10 @@ export { StepTracker } from "@gtivr4/a1-design-system-react/components/step-trac
 export { StickyActions } from "@gtivr4/a1-design-system-react/components/sticky-actions/StickyActions.jsx";
 export { Card } from "@gtivr4/a1-design-system-react/components/card/Card.jsx";
 export { CheckboxGroup } from "@gtivr4/a1-design-system-react/components/checkbox-group/CheckboxGroup.jsx";
+export {
+  Chip,
+  ChipGroup,
+} from "@gtivr4/a1-design-system-react/components/chip/Chip.jsx";
 export { ChoiceGroup } from "@gtivr4/a1-design-system-react/components/choice-group/ChoiceGroup.jsx";
 export { Dialog } from "@gtivr4/a1-design-system-react/components/dialog/Dialog.jsx";
 export { DefinitionList } from "@gtivr4/a1-design-system-react/components/definition-list/DefinitionList.jsx";
@@ -31,6 +35,7 @@ export {
   GridItem,
 } from "@gtivr4/a1-design-system-react/components/grid/Grid.jsx";
 export { Heading } from "@gtivr4/a1-design-system-react/components/heading/Heading.jsx";
+export { OverflowMenu } from "@gtivr4/a1-design-system-react/patterns/overflow-menu/OverflowMenu.jsx";
 export { IconButton } from "@gtivr4/a1-design-system-react/components/icon-button/IconButton.jsx";
 export { Link } from "@gtivr4/a1-design-system-react/components/link/Link.jsx";
 export {
@@ -40,7 +45,11 @@ export {
 export { Paragraph } from "@gtivr4/a1-design-system-react/components/paragraph/Paragraph.jsx";
 export { Section } from "@gtivr4/a1-design-system-react/components/section/Section.jsx";
 export { BottomDrawer } from "@gtivr4/a1-design-system-react/components/bottom-drawer/BottomDrawer.jsx";
-export { Menu, MenuItem, MenuSection } from "@gtivr4/a1-design-system-react/components/menu/Menu.jsx";
+export {
+  Menu,
+  MenuItem,
+  MenuSection,
+} from "@gtivr4/a1-design-system-react/components/menu/Menu.jsx";
 export { TopHeader } from "@gtivr4/a1-design-system-react/components/top-header/TopHeader.jsx";
 
 export type Api = <T>(path: string, options?: RequestInit) => Promise<T>;

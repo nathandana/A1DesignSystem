@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   slots,
   slotLabels,
@@ -34,7 +34,13 @@ export function OutfitPiecesForm({
   occasion,
   close,
   task,
-}: Props & { task: ReturnType<typeof useAction> }) {
+  formId,
+  onCanSave,
+}: Props & {
+  task: ReturnType<typeof useAction>;
+  formId: string;
+  onCanSave: (ready: boolean) => void;
+}) {
   const [base] = useState(initial);
   const choices = [
     ...data.garments,
@@ -54,8 +60,12 @@ export function OutfitPiecesForm({
     ),
   );
 
+  const canSave = !!selected.length || !!instructions.trim();
+  useEffect(() => onCanSave(canSave), [canSave, onCanSave]);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!canSave) return;
     void task.run(async () => {
       if (
         base &&
@@ -92,7 +102,7 @@ export function OutfitPiecesForm({
     });
   }
   return (
-    <form onSubmit={submit}>
+    <form id={formId} onSubmit={submit}>
       <Stack gap={16}>
         <Paragraph size="sm">
           Choose the pieces you want to wear. The stylist keeps your selections
@@ -206,23 +216,6 @@ export function OutfitPiecesForm({
           </details>
         )}
         <ErrorNote message={task.error} />
-        <ButtonContainer align="end">
-          <Button
-            type="submit"
-            loading={task.pending}
-            disabled={!selected.length && !instructions.trim()}
-          >
-            Save outfit
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={close}
-            disabled={task.pending}
-          >
-            Cancel
-          </Button>
-        </ButtonContainer>
       </Stack>
     </form>
   );
@@ -230,13 +223,39 @@ export function OutfitPiecesForm({
 
 export function OutfitPicker(props: Props) {
   const task = useAction();
+  const formId = useId();
+  const [canSave, setCanSave] = useState(false);
   return (
     <Dialog
       open
       title={props.initial ? "Swap pieces" : "Choose an outfit"}
       onClose={task.pending ? undefined : props.close}
+      footer={
+        <ButtonContainer align="end">
+          <Button
+            type="submit"
+            form={formId}
+            loading={task.pending}
+            disabled={!canSave}
+          >
+            Save outfit
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={task.pending}
+            onClick={props.close}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
-      <OutfitPiecesForm {...props} task={task} />
+      <OutfitPiecesForm
+        {...props}
+        task={task}
+        formId={formId}
+        onCanSave={setCanSave}
+      />
     </Dialog>
   );
 }

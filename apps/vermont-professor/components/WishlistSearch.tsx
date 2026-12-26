@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useId, useEffect, useState } from "react";
 import {
   defaultBuying,
   initialStoreKind,
@@ -17,6 +17,7 @@ import type { Listing } from "../lib/store-search";
 import type { Garment } from "../lib/wardrobe";
 import {
   Button,
+  ButtonContainer,
   Dialog,
   ErrorNote,
   Heading,
@@ -47,6 +48,7 @@ export function WishlistSearch({
   aiEnabled: boolean;
   close: () => void;
 }) {
+  const formId = useId();
   const [prefs, setPrefs] = useState<BuyingPreferences | null>(null);
   const [sizing, setSizing] = useState<Sizing>(emptySizing),
     [useSizes, setUseSizes] = useState(true);
@@ -107,6 +109,24 @@ export function WishlistSearch({
       title="Search stores"
       aria-label="Search stores"
       onClose={close}
+      footer={
+        <ButtonContainer align="end">
+          {" "}
+          {prefs && aiEnabled && activeStores.some((s) => s.domain) && (
+            <Button
+              type="submit"
+              form={formId}
+              loading={task.pending}
+              disabled={!canFind || task.pending}
+            >
+              Find listings
+            </Button>
+          )}
+          <Button type="button" variant="secondary" onClick={close}>
+            Close
+          </Button>
+        </ButtonContainer>
+      }
     >
       <Stack gap={16}>
         {!prefs && !error && (
@@ -116,6 +136,7 @@ export function WishlistSearch({
         {prefs && (
           <>
             <form
+              id={formId}
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!canFind || task.pending) return;
@@ -203,15 +224,6 @@ export function WishlistSearch({
                         ? "up to " + usd.format(Number(prefs.maxPrice))
                         : "from " + usd.format(Number(prefs.minPrice))}
                   </Paragraph>
-                )}
-                {aiEnabled && activeStores.some((s) => s.domain) && (
-                  <Button
-                    type="submit"
-                    loading={task.pending}
-                    disabled={!canFind || task.pending}
-                  >
-                    Find listings
-                  </Button>
                 )}
               </Stack>
             </form>

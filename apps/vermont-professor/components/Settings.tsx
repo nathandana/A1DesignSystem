@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useId, useEffect, useState } from "react";
 import { type Workspace, maxStyleNotes } from "../lib/wardrobe";
 import { SizingSettings } from "./SizingSettings";
 import {
@@ -40,6 +40,7 @@ function Preferences({
   refresh,
   close,
 }: Props & { close: () => void }) {
+  const formId = useId();
   const task = useAction();
   const [value, setValue] = useState(data.profile);
   const [learned, setLearned] = useState(data.learnedStyle);
@@ -67,8 +68,23 @@ function Preferences({
       open
       title="Your style preferences"
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button type="submit" form={formId} loading={task.pending}>
+            Save preferences
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={close}
+            disabled={task.pending}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
-      <form onSubmit={submit}>
+      <form id={formId} onSubmit={submit}>
         <Stack gap={16}>
           <TextareaField
             label="What do you enjoy wearing?"
@@ -88,19 +104,6 @@ function Preferences({
             maxLength={maxStyleNotes}
           />
           <ErrorNote message={task.error} />
-          <ButtonContainer align="end">
-            <Button type="submit" loading={task.pending}>
-              Save preferences
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={close}
-              disabled={task.pending}
-            >
-              Cancel
-            </Button>
-          </ButtonContainer>
         </Stack>
       </form>
     </Dialog>

@@ -156,6 +156,7 @@ export async function suggest(
     adjustment?: {
       request: string;
       outfit: AdjustmentBase;
+      swapIds?: string[];
     };
   },
 ) {
@@ -251,32 +252,38 @@ export async function suggest(
   const eligible = garments.filter(
     (g) => g.available && g.catalog_state !== "deleted",
   );
-  const named = adjustment
-    ? (namedOutfitEdit(adjustment.request, adjustment.outfit, eligible) ??
-      explicitOutfitEdit(adjustment.request, adjustment.outfit, eligible))
-    : null;
+  const targeted = !!adjustment?.swapIds?.length;
+  const named =
+    adjustment && !targeted
+      ? (namedOutfitEdit(adjustment.request, adjustment.outfit, eligible) ??
+        explicitOutfitEdit(adjustment.request, adjustment.outfit, eligible))
+      : null;
   const request = adjustment
     ? adjustmentRequest(
         adjustment.outfit,
         garments,
         background,
         adjustment.request,
+        adjustment.swapIds,
       )
     : { input: JSON.stringify(background), text: { format: outputFormat } };
   const maxOutput = 2500;
   const payload = {
     model,
     instructions:
-      (adjustment
-        ? adjustmentInstructions + " " + audienceGuidance
-        : [
-            instructions,
-            audienceGuidance,
-            "Return a short wardrobe ref such as G4 or a proposed-piece ref such as P1 for each selected garment in its ids array.",
-            "Apply saved preferences and recurring routines when relevant to this weekday and activity. Use the available forecast for comfort and layers. Avoid weather claims if the forecast is missing. Never assume a workday or event from the weekday alone.",
-            "Use verifiedWearFeedback. Honor direct observations about individual garments. Repeat successful combinations or adapt uncomfortable pairings in similar circumstances. A feeling about a whole outfit is specific to that combination. A skipped outfit alone is not a dislike.",
-            "Earlier requests describe past dates. Repeated or explicitly lasting preferences can break ties. A one-day activity belongs to its date.",
-          ].join(" ")) +
+      (targeted
+        ? "You are the wearer's personal stylist. Read currentOutfit and the wearer's instructions. In replacements, give one different garment ref for each pieceToReplace, in the same clothing role. Read the color, fabric, fit and styling request in context of the whole outfit. Leave every unchecked piece exactly as worn. Each replacement must be distinct and outside the current outfit. Prefer appropriate owned pieces. When needed, propose a specific new garment and reference its P ref in replacements. A lasting preference explicitly stated by the wearer belongs in preferenceQuotes verbatim. For supersededNotes return only exact existing notes explicitly replaced, otherwise an empty list. " +
+          audienceGuidance
+        : adjustment
+          ? adjustmentInstructions + " " + audienceGuidance
+          : [
+              instructions,
+              audienceGuidance,
+              "Return a short wardrobe ref such as G4 or a proposed-piece ref such as P1 for each selected garment in its ids array.",
+              "Apply saved preferences and recurring routines when relevant to this weekday and activity. Use the available forecast for comfort and layers. Avoid weather claims if the forecast is missing. Never assume a workday or event from the weekday alone.",
+              "Use verifiedWearFeedback. Honor direct observations about individual garments. Repeat successful combinations or adapt uncomfortable pairings in similar circumstances. A feeling about a whole outfit is specific to that combination. A skipped outfit alone is not a dislike.",
+              "Earlier requests describe past dates. Repeated or explicitly lasting preferences can break ties. A one-day activity belongs to its date.",
+            ].join(" ")) +
       " " +
       outfitRoleGuidance +
       (context.selection
@@ -350,6 +357,29 @@ export async function suggest(
     );
   }
   if (adjustment) {
+    if (adjustment.swapIds?.length) {
+      const replacements = new Map(
+        adjustment.swapIds.map((id) => [
+          id,
+          answer.replacements?.[
+            "G" + (garments.findIndex((g) => g.id === id) + 1)
+          ],
+        ]),
+      );
+      const swapped = pieces.swapSelected(replacements, occasion);
+      return {
+        ...swapped,
+        ids: garmentSelection(swapped.ids, pieces.catalog),
+        proposals: pieces.selected(swapped.ids),
+        occasion: revisedOccasion(occasion, adjustment.request),
+        learnedStyle: learnedPreference(
+          session.learnedStyle,
+          adjustment.request,
+          answer.preferenceQuotes ?? [],
+          answer.supersededNotes ?? [],
+        ),
+      };
+    }
     let requestedAddition: string | null = null;
     if (!named && !answer.changes?.length && !answer.proposals?.length) {
       const label = requestedItemName(adjustment.request);

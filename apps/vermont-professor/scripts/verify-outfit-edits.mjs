@@ -152,6 +152,150 @@ try {
     exact: true,
   });
   const dialog = page.getByRole("dialog", { name: "Adjust today’s outfit" });
+  if (stage === "conversation" || stage === "all") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await adjust.click();
+    const input = dialog.getByLabel("What would you like to change?");
+    const footer = dialog
+      .locator(".a1-dialog__footer .a1-button-container--end")
+      .first();
+    const update = footer.getByRole("button", { name: "Update outfit" });
+    const checkbox = (name) =>
+      dialog.getByRole("checkbox", { name: new RegExp(name) });
+    await expect(update).toBeDisabled();
+    await input.fill("Use my Burgundy cable-knit sweater and my Canvas shoes.");
+    await dialog
+      .getByRole("button", { name: "More casual", exact: true })
+      .click();
+    await expect(input).toHaveValue(
+      "Use my Burgundy cable-knit sweater and my Canvas shoes. Make it more casual.",
+    );
+    await checkbox("Pine green sweater").check();
+    await checkbox("Leather boots").check();
+    await checkbox("Tan hat").check();
+    await checkbox("Tan hat").uncheck();
+    await dialog.getByRole("tab", { name: "Choose pieces" }).click();
+    await dialog.getByRole("tab", { name: "Describe a change" }).click();
+    await expect(checkbox("Pine green sweater")).toBeChecked();
+    const violations = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      violations.violations.map((v) => v.id),
+      [],
+    );
+    assert.ok(
+      await update.evaluate((button) => {
+        const r = button.getBoundingClientRect();
+        return (
+          button.form?.contains(document.querySelector("textarea")) &&
+          r.bottom <= window.innerHeight &&
+          r.left >= 0
+        );
+      }),
+    );
+    const response = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/outfits" &&
+        r.request().method() === "POST",
+      { timeout: 85000 },
+    );
+    await update.click();
+    const sent = await response;
+    assert.deepEqual(
+      sent.request().postDataJSON().swap_ids.sort(),
+      [garments[1].id, garments[4].id].sort(),
+    );
+    assert.equal(sent.status(), 200, await sent.text());
+    const log = dialog.getByRole("log", { name: "Outfit conversation" });
+    await expect(log).toContainText("Canvas shoes", { timeout: 65000 });
+    const revised = (await ws()).outfit;
+    const expected = ids.map((id) =>
+      id === garments[1].id
+        ? garments[2].id
+        : id === garments[4].id
+          ? garments[10].id
+          : id,
+    );
+    assert.deepEqual(
+      revised.vp_outfit_pieces.map((p) => p.garment_id),
+      expected,
+    );
+    await expect(input).toHaveValue("");
+    await expect(update).toBeDisabled();
+    await expect(checkbox("Pine green sweater")).toHaveCount(0);
+    await checkbox("Tan hat").check();
+    await update.click();
+    await expect(log).toContainText("Wool hat", { timeout: 85000 });
+    const next = (await ws()).outfit;
+    assert.deepEqual(
+      next.vp_outfit_pieces.map((p) => p.garment_id),
+      expected.map((id) => (id === garments[7].id ? garments[8].id : id)),
+    );
+    await footer.getByRole("button", { name: "Done" }).click();
+    await expect(dialog).toHaveCount(0);
+    await adjust.click();
+    await input.fill("An unsent change");
+    await footer.getByRole("button", { name: "Cancel" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    assert.equal((await ws()).outfit.id, next.id);
+    await page
+      .getByRole("button", { name: "More actions for Brown corduroy trousers" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "More actions for Brown corduroy trousers" })
+      .getByRole("button", { name: "Replace", exact: true })
+      .click();
+    const trousers = page.getByRole("dialog", {
+      name: "Replace Brown corduroy trousers",
+      exact: true,
+    });
+    const optionNames = await trousers
+      .getByLabel("Replace this piece")
+      .locator("option")
+      .allTextContents();
+    assert.deepEqual(optionNames, [
+      "Choose a replacement",
+      "Let the stylist choose",
+      "Chinos",
+    ]);
+    await trousers
+      .locator(".a1-dialog__footer")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    const beforeWrongSwap = next.vp_outfit_pieces.map((p) => p.garment_id);
+    const wrongCategory = await req("outfits", "POST", {
+      action: "manual",
+      day,
+      outfit: next.id,
+      version: next.adjustment_version,
+      request_id: crypto.randomUUID(),
+      exclude_piece: garments[3].id,
+      ids: beforeWrongSwap.map((id) =>
+        id === garments[3].id ? garments[1].id : id,
+      ),
+    });
+    assert.equal(wrongCategory.status, 400);
+    assert.equal((await wrongCategory.json()).code, "replacement_category");
+    assert.deepEqual(
+      (await ws()).outfit.vp_outfit_pieces.map((p) => p.garment_id),
+      beforeWrongSwap,
+    );
+    const invalid = await req("outfits", "POST", {
+      action: "adjust",
+      day,
+      outfit: next.id,
+      version: next.adjustment_version,
+      request_id: crypto.randomUUID(),
+      swap_ids: [garments[9].id],
+    });
+    assert.equal(invalid.status, 409);
+    assert.equal((await invalid.json()).code, "stale_swap_selection");
+    console.log(
+      "Verified mobile quick changes, editable wording, two scoped swaps, checkbox-only follow-up, keyboard Cancel, sticky dialog actions and saved outfit order.",
+    );
+  }
   if (stage === "selections") {
     await page.setViewportSize({ width: 390, height: 844 });
     await adjust.click();
@@ -173,7 +317,10 @@ try {
     await panel
       .getByLabel("Instructions for the stylist (optional)")
       .fill(note);
-    await panel.getByRole("button", { name: "Save outfit" }).click();
+    await dialog
+      .locator(".a1-dialog__footer")
+      .getByRole("button", { name: "Save outfit" })
+      .click();
     await expect(dialog).toHaveCount(0, { timeout: 85000 });
     const first = (await ws()).outfit;
     const idsOf = (o) => o.vp_outfit_pieces.map((p) => p.garment_id);
@@ -184,14 +331,21 @@ try {
     assert.doesNotMatch(first.explanation, /AI stylist was unavailable/);
     const list = page.getByRole("list", { name: "Outfit pieces" });
     for (const row of await list.getByRole("listitem").all()) {
-      await expect(row.getByRole("button", { name: /^Remove / })).toBeVisible();
+      await expect(row).toHaveClass(/a1-card/);
       await expect(
-        row.getByRole("button", { name: /^Replace / }),
+        row.getByRole("button", { name: /^More actions for / }),
       ).toBeVisible();
     }
-    await list
-      .getByRole("button", { name: "Remove Wool hat", exact: true })
-      .click();
+    async function pieceAction(name, action) {
+      const label = "More actions for " + name;
+      const trigger = list.getByRole("button", { name: label, exact: true });
+      await trigger.focus();
+      await trigger.press("ArrowDown");
+      const menu = page.getByRole("dialog", { name: label, exact: true });
+      await expect(menu).toBeVisible();
+      await menu.getByRole("button", { name: action, exact: true }).click();
+    }
+    await pieceAction("Wool hat", "Remove");
     await expect(
       list.getByRole("button", { name: "View Wool hat" }),
     ).toHaveCount(0);
@@ -200,10 +354,11 @@ try {
       idsOf(removed),
       idsOf(first).filter((id) => id !== garments[8].id),
     );
-    await list
-      .getByRole("button", { name: "Replace Leather boots", exact: true })
-      .click();
+    await pieceAction("Leather boots", "Replace");
     const replace = page.getByRole("dialog", { name: "Replace Leather boots" });
+    await expect(
+      replace.getByRole("option", { name: "Brown corduroy trousers" }),
+    ).toHaveCount(0);
     await replace
       .getByLabel("Replace this piece")
       .selectOption(garments[10].id);
@@ -216,9 +371,7 @@ try {
         id === garments[4].id ? garments[10].id : id,
       ),
     );
-    await list
-      .getByRole("button", { name: "Remove Canvas shoes", exact: true })
-      .click();
+    await pieceAction("Canvas shoes", "Remove");
     await expect(
       list.getByRole("button", { name: "View Canvas shoes" }),
     ).toHaveCount(0, { timeout: 85000 });
@@ -249,12 +402,17 @@ try {
     assert.equal((await api("outfits", "POST", start)).id, started.id);
     const sparse = await ws();
     assert.ok(start.ids.every((id) => idsOf(sparse.outfit).includes(id)));
-    const candidate = sparse.proposedItems.find((g) => g.category === "bottom");
-    assert.ok(candidate, "A wardrobe without bottoms gets a proposed one");
+    const candidate = sparse.proposedItems.find(
+      (g) =>
+        ["bottom", "one_piece"].includes(g.category) &&
+        idsOf(sparse.outfit).includes(g.id),
+    );
+    assert.ok(
+      candidate,
+      "A sparse wardrobe gets a proposed bottom or one-piece",
+    );
     await page.reload();
-    await list
-      .getByRole("button", { name: "Replace " + candidate.name, exact: true })
-      .click();
+    await pieceAction(candidate.name, "Replace");
     const proposalDialog = page.getByRole("dialog", {
       name: "Replace " + candidate.name,
     });
@@ -272,7 +430,7 @@ try {
     assert.ok(!idsOf(alt.outfit).includes(candidate.id));
     assert.ok(
       alt.proposedItems.some(
-        (p) => p.category === "bottom" && p.name !== candidate.name,
+        (p) => p.category === candidate.category && p.name !== candidate.name,
       ),
     );
     assert.ok(start.ids.every((id) => idsOf(alt.outfit).includes(id)));
@@ -446,12 +604,22 @@ try {
     for (const width of [320, 345, 360, 361, 390, 480, 481, 640, 641, 1365]) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(() => window.scrollTo(0, 0));
-      const rect = await portrait.boundingBox();
-      assert.ok(rect);
-      const overlay = await group.boundingBox();
-      const inset = await group.evaluate((el) =>
-        parseFloat(getComputedStyle(el).marginRight),
-      );
+      // Resizing also changes navigation height. Read all viewport-relative boxes in the same frame.
+      const { rect, overlay, inset, buttons } = await figure.evaluate((el) => {
+        const group = el.querySelector('[aria-label="Image controls"]');
+        const box = (node) => node.getBoundingClientRect().toJSON();
+        return {
+          rect: box(el.querySelector("img")),
+          overlay: box(group),
+          inset: parseFloat(getComputedStyle(group).marginRight),
+          buttons: Object.fromEntries(
+            Array.from(group.querySelectorAll("button"), (b) => [
+              b.getAttribute("aria-label"),
+              box(b),
+            ]),
+          ),
+        };
+      });
       assert.ok(
         overlay &&
           Math.abs(rect.x + rect.width - overlay.x - overlay.width - inset) <
@@ -461,7 +629,7 @@ try {
         "Image controls sit at the bottom right of the portrait",
       );
       for (const b of [zoom, edit, refreshPreview]) {
-        const box = await b.boundingBox();
+        const box = buttons[await b.getAttribute("aria-label")];
         assert.ok(
           box &&
             box.x >= rect.x - 1 &&
@@ -653,7 +821,10 @@ try {
       .getByLabel("What would you like to change?")
       .fill("Burgundy Sweater");
     await dialog.getByRole("button", { name: "Update outfit" }).click();
-    await dialog.waitFor({ state: "hidden", timeout: 75000 });
+    await dialog
+      .getByRole("button", { name: "Done", exact: true })
+      .click({ timeout: 75000 });
+    await dialog.waitFor({ state: "hidden" });
     work = await ws();
     assert.equal(work.outfit.id, revised.id);
     assert.deepEqual(
@@ -796,7 +967,10 @@ try {
       ).violations.map((v) => v.id),
       [],
     );
-    await panel.getByRole("button", { name: "Save outfit" }).click();
+    await dialog
+      .locator(".a1-dialog__footer")
+      .getByRole("button", { name: "Save outfit" })
+      .click();
     await dialog.waitFor({ state: "hidden" });
     const after = (await ws()).outfit;
     assert.equal(after.source, "manual");

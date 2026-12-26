@@ -364,3 +364,62 @@ test("removing an absent piece preserves the selected one and allows the remaini
     { code: "piece_not_selected" },
   );
 });
+
+test("checkbox targets constrain the model and preserve every other piece and layer position", () => {
+  const base = {
+    occasion: "Lunch",
+    explanation: "",
+    vp_outfit_pieces: ids.map((garment_id) => ({
+      garment_id,
+      category: inventory.find((g) => g.id === garment_id).category,
+    })),
+  };
+  const request = adjustmentRequest(base, inventory, {}, "Make it warmer.", [
+    "green",
+    "boots",
+  ]);
+  assert.deepEqual(JSON.parse(request.input.at(-1).content).piecesToReplace, [
+    "G2",
+    "G5",
+  ]);
+  assert.deepEqual(
+    request.text.format.schema.properties.replacements.required,
+    ["G2", "G5"],
+  );
+  const pieces = resolveOutfitPieces(
+    "test",
+    inventory,
+    [{ ref: "P1", name: "Leather loafers", category: "shoes", color: "black" }],
+    "",
+    ids,
+  );
+  const swapped = pieces.swapSelected(
+    new Map([
+      ["green", "G3"],
+      ["boots", "P1"],
+    ]),
+    "Lunch",
+  );
+  const loafers = pieces.selected(swapped.ids)[0];
+  assert.equal(loafers.name, "Leather loafers");
+  assert.deepEqual(swapped.ids, [
+    "socks",
+    "shirt",
+    "red",
+    "pants",
+    loafers.id,
+    "hat",
+  ]);
+  assert.match(swapped.explanation, /Leather loafers/);
+  const wrong = pieces.swapSelected(
+    new Map([
+      ["green", "G2"],
+      ["boots", "G1"],
+    ]),
+    "Lunch",
+  );
+  assert.deepEqual(wrong.ids.slice(0, 4), ["socks", "shirt", "red", "pants"]);
+  assert.ok(!wrong.ids.includes("boots"));
+  assert.equal(new Set(wrong.ids).size, ids.length);
+  assert.equal(wrong.ids.at(-1), "hat");
+});

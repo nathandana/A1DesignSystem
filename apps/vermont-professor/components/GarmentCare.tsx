@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useId, useEffect, useState } from "react";
 import {
   garmentCare,
   type CareRecord,
@@ -30,6 +30,7 @@ export function GarmentCare({
   refresh,
   aiEnabled,
 }: Actions & { garment: Garment; aiEnabled: boolean }) {
+  const formId = useId();
   const [data, setData] = useState<GarmentCareData>(),
     [loadError, setLoadError] = useState(""),
     [reload, setReload] = useState(0);
@@ -206,6 +207,21 @@ export function GarmentCare({
               title="Edit care instructions"
               aria-label="Edit care instructions"
               onClose={task.pending ? undefined : () => setEdit(undefined)}
+              footer={
+                <ButtonContainer align="end">
+                  <Button type="submit" form={formId} loading={task.pending}>
+                    Save care instructions
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={task.pending}
+                    onClick={() => setEdit(undefined)}
+                  >
+                    Cancel
+                  </Button>
+                </ButtonContainer>
+              }
             >
               <Stack gap={16}>
                 <TextField
@@ -329,6 +345,7 @@ export function GarmentCare({
                 ))}
                 {reading && <Paragraph role="status">{reading}</Paragraph>}
                 <form
+                  id={formId}
                   onSubmit={(e) => {
                     e.preventDefault();
                     void task.run(async () => {
@@ -402,19 +419,6 @@ export function GarmentCare({
                       }
                     />
                     <ErrorNote message={task.error} />
-                    <ButtonContainer>
-                      <Button type="submit" loading={task.pending}>
-                        Save care instructions
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={task.pending}
-                        onClick={() => setEdit(undefined)}
-                      >
-                        Cancel
-                      </Button>
-                    </ButtonContainer>
                   </Stack>
                 </form>
               </Stack>

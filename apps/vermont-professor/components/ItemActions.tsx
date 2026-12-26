@@ -155,20 +155,26 @@ export function ItemActions({
           title="Delete this item?"
           aria-label="Delete this item?"
           onClose={task.pending ? undefined : () => setConfirm(false)}
+          footer={
+            <ButtonContainer align="end">
+              <Button onClick={() => change("delete")} loading={task.pending}>
+                Delete item
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={task.pending}
+                onClick={() => setConfirm(false)}
+              >
+                Keep item
+              </Button>
+            </ButtonContainer>
+          }
         >
           <Stack gap={16}>
             <Paragraph>
               Remove {item.name} from your lists? Past outfit records will keep
               their piece names.
             </Paragraph>
-            <ButtonContainer>
-              <Button onClick={() => change("delete")} loading={task.pending}>
-                Delete item
-              </Button>
-              <Button variant="secondary" onClick={() => setConfirm(false)}>
-                Keep item
-              </Button>
-            </ButtonContainer>
           </Stack>
         </Dialog>
       )}

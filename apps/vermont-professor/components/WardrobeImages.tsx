@@ -224,6 +224,7 @@ export function InventoryImport({
   close,
   imported,
 }: Actions & { close: () => void; imported: (note: string) => void }) {
+  const formId = useId();
   const task = useAction();
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -250,8 +251,23 @@ export function InventoryImport({
       open
       title="Import wardrobe"
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button type="submit" form={formId} loading={task.pending}>
+            Import items
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={close}
+            disabled={task.pending}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
-      <form onSubmit={submit}>
+      <form id={formId} onSubmit={submit}>
         <Stack gap={16}>
           <Paragraph>
             Choose a CSV export of your Inventory tab. Rows marked Owned are
@@ -265,19 +281,6 @@ export function InventoryImport({
             required
           />
           <ErrorNote message={task.error} />
-          <ButtonContainer align="end">
-            <Button type="submit" loading={task.pending}>
-              Import items
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={close}
-              disabled={task.pending}
-            >
-              Cancel
-            </Button>
-          </ButtonContainer>
         </Stack>
       </form>
     </Dialog>

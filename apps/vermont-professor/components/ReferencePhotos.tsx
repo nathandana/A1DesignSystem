@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   referenceViews,
   type ReferencePhoto,
@@ -30,6 +30,7 @@ function PhotoEditor({
   api,
   refresh,
 }: Actions & { photo: ReferencePhoto | null; close: () => void }) {
+  const formId = useId();
   const task = useAction();
   const [removing, setRemoving] = useState(false);
   const [files, setFiles] = useState<{ id: string; file: File }[]>([]);
@@ -104,6 +105,38 @@ function PhotoEditor({
             : "Add reference photos"
       }
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          {removing && photo ? (
+            <>
+              <Button loading={task.pending} onClick={() => finish("remove")}>
+                Remove photo
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={task.pending}
+                onClick={() => setRemoving(false)}
+              >
+                Keep photo
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="submit" form={formId} loading={task.pending}>
+                {photo ? "Save photo" : "Save photos"}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={task.pending}
+                onClick={close}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </ButtonContainer>
+      }
     >
       {removing && photo ? (
         <Stack gap={16}>
@@ -111,21 +144,9 @@ function PhotoEditor({
             Remove “{photo.label}” from your private library?
           </Paragraph>
           <ErrorNote message={task.error} />
-          <ButtonContainer>
-            <Button loading={task.pending} onClick={() => finish("remove")}>
-              Remove photo
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={task.pending}
-              onClick={() => setRemoving(false)}
-            >
-              Keep photo
-            </Button>
-          </ButtonContainer>
         </Stack>
       ) : (
-        <form onSubmit={save}>
+        <form id={formId} onSubmit={save}>
           <Stack gap={16}>
             {photo?.photo_url && (
               <figure className="catalog-figure">
@@ -200,19 +221,6 @@ function PhotoEditor({
             )}
             {status && <Paragraph role="status">{status}</Paragraph>}
             <ErrorNote message={task.error} />
-            <ButtonContainer align="end">
-              <Button type="submit" loading={task.pending}>
-                {photo ? "Save photo" : "Save photos"}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={task.pending}
-                onClick={close}
-              >
-                Cancel
-              </Button>
-            </ButtonContainer>
           </Stack>
         </form>
       )}

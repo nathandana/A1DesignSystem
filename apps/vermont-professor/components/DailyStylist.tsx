@@ -1,9 +1,9 @@
 "use client";
 import { OutfitPiecesForm } from "./OutfitPicker";
-import { Tabs, TabList, Tab, TabPanel } from "./ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   maxOutfitBrief,
+  slotLabels,
   type ForecastPlace,
   type Outfit,
   type Workspace,
@@ -11,6 +11,13 @@ import {
 import {
   Button,
   ButtonContainer,
+  Chip,
+  ChipGroup,
+  CheckboxGroup,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
   Dialog,
   ErrorNote,
   Link,
@@ -91,6 +98,14 @@ export function DailySuggestion({
   );
 }
 
+const adjustmentIdeas = [
+  { label: "Warmer", prompt: "Make it warmer." },
+  { label: "Cooler", prompt: "Make it cooler." },
+  { label: "More casual", prompt: "Make it more casual." },
+  { label: "Dressier", prompt: "Dress it up." },
+  { label: "More color", prompt: "Add a little more color." },
+];
+
 export function AdjustOutfit({
   outfit,
   api,
@@ -98,55 +113,140 @@ export function AdjustOutfit({
   close,
   data,
 }: Actions & { outfit: Outfit; close: () => void; data: Workspace }) {
-  const [mode, setMode] = useState("prompt"),
-    manualTask = useAction();
-  const [draft, setDraft] = useState(""),
-    task = useAction(),
-    requestId = useRef<string | null>(null);
-  const [base] = useState(outfit.id);
-  const [version] = useState(outfit.adjustment_version ?? null);
+  const formId = useId();
+  const piecesFormId = useId();
+  const [mode, setMode] = useState("prompt");
+  const [canSavePieces, setCanSavePieces] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [swapIds, setSwapIds] = useState<string[]>([]);
+  const [turns, setTurns] = useState<
+    { id: string; request: string; answer: string }[]
+  >([]);
+  const [base, setBase] = useState({
+    id: outfit.id,
+    version: outfit.adjustment_version ?? null,
+  });
+  const requestId = useRef<string | null>(null);
+  const promptField = useRef<HTMLTextAreaElement>(null);
+  const task = useAction();
+  const manualTask = useAction();
+  const busy = task.pending || manualTask.pending;
+  const catalog = new Map(
+    [...data.garments, ...(data.proposedItems ?? [])].map((g) => [g.id, g]),
+  );
+  const options = outfit.vp_outfit_pieces.map((piece) => {
+    const item = catalog.get(piece.garment_id);
+    return {
+      value: piece.garment_id,
+      label:
+        item?.name ??
+        outfit.saved_pieces?.find((p) => p.id === piece.garment_id)?.name ??
+        slotLabels[piece.category],
+      hint:
+        item?.catalog_state === "wishlist"
+          ? slotLabels[piece.category] + " · Proposed"
+          : slotLabels[piece.category],
+      disabled: !item || (!item.available && item.catalog_state !== "wishlist"),
+    };
+  });
+  const stale =
+    base.id !== outfit.id ||
+    base.version !== (outfit.adjustment_version ?? null);
+  const canSend = Boolean(draft.trim() || swapIds.length) && !stale;
   const title =
     data.day === data.today
       ? "Adjust today’s outfit"
       : "Adjust tomorrow’s outfit";
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!canSend || busy) return;
     void task.run(async () => {
       requestId.current ??= crypto.randomUUID();
+      const version = requestId.current;
+      const names = options
+        .filter((o) => swapIds.includes(o.value))
+        .map((o) => o.label);
+      const request = [
+        names.length
+          ? "Swap " + new Intl.ListFormat("en").format(names) + "."
+          : "",
+        draft.trim(),
+      ]
+        .filter(Boolean)
+        .join(" ");
+      let saved;
       try {
-        await api(
+        saved = await api<{ id: string; explanation: string }>(
           "outfits",
           jsonPost({
             action: "adjust",
             day: outfit.day,
-            outfit: base,
-            version,
-            request_id: requestId.current,
-            prompt: draft,
+            outfit: base.id,
+            version: base.version,
+            request_id: version,
+            prompt: draft.trim(),
+            swap_ids: swapIds,
           }),
         );
-      } catch (e) {
+      } catch (error) {
         await refresh();
-        throw e;
+        throw error;
       }
       await refresh();
-      close();
-      requestAnimationFrame(() =>
-        document.getElementById("outfit-heading")?.focus(),
-      );
+      setBase({ id: saved.id, version });
+      setTurns((previous) => [
+        ...previous,
+        {
+          id: version,
+          request,
+          answer: saved.explanation || "Your outfit has been updated.",
+        },
+      ]);
+      setSwapIds([]);
+      setDraft("");
+      requestId.current = null;
+      requestAnimationFrame(() => promptField.current?.focus());
     });
   }
+
   return (
     <Dialog
       open
       title={title}
       aria-label={title}
-      onClose={task.pending || manualTask.pending ? undefined : close}
+      onClose={busy ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          {mode === "prompt" ? (
+            <Button
+              type="submit"
+              form={formId}
+              loading={task.pending}
+              disabled={!canSend}
+            >
+              Update outfit
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              form={piecesFormId}
+              loading={manualTask.pending}
+              disabled={!canSavePieces}
+            >
+              Save outfit
+            </Button>
+          )}
+          <Button variant="secondary" onClick={close} disabled={busy}>
+            {turns.length ? "Done" : "Cancel"}
+          </Button>
+        </ButtonContainer>
+      }
     >
       <Tabs
         value={mode}
         onChange={(next) => {
-          if (!task.pending && !manualTask.pending) setMode(next);
+          if (!busy) setMode(next);
         }}
         equalHeight
       >
@@ -155,61 +255,116 @@ export function AdjustOutfit({
           <Tab value="pieces">Choose pieces</Tab>
         </TabList>
         <TabPanel value="prompt">
-          <form onSubmit={submit}>
+          <form id={formId} onSubmit={submit}>
             <Stack gap={16}>
-              <Paragraph size="sm">
-                Current outfit ·{" "}
-                {outfit.vp_outfit_pieces
-                  .map(
-                    (p) =>
-                      data.garments.find((g) => g.id === p.garment_id)?.name,
-                  )
-                  .filter(Boolean)
-                  .join(", ")}
-              </Paragraph>
+              {turns.length > 0 && (
+                <Stack role="log" aria-label="Outfit conversation" gap={12}>
+                  {turns.map((turn) => (
+                    <Stack key={turn.id} gap={4}>
+                      <Paragraph>
+                        <strong>You</strong> · {turn.request}
+                      </Paragraph>
+                      <Paragraph>
+                        <strong>Stylist</strong> · {turn.answer}
+                      </Paragraph>
+                    </Stack>
+                  ))}
+                </Stack>
+              )}
               <TextareaField
+                ref={promptField}
                 label="What would you like to change?"
-                required
-                rows={4}
+                hint={
+                  turns.length
+                    ? "What else would you like to try?"
+                    : "For example, “Keep the sweater, but dress this up for dinner.”"
+                }
+                rows={3}
                 maxLength={maxOutfitBrief}
                 value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
+                disabled={busy}
+                onChange={(event) => {
+                  setDraft(event.target.value);
                   requestId.current = null;
                 }}
-                hint="Try “Keep the trousers, but swap the shoes for a long walk.” Say “I usually prefer…” to teach the stylist a lasting preference."
               />
-              <ErrorNote message={task.error} />
-              <ButtonContainer>
-                <Button
-                  type="submit"
-                  loading={task.pending}
-                  disabled={!draft.trim()}
-                >
-                  Update outfit
-                </Button>
-                {task.error && (
+              <ChipGroup label="Quick changes" size="sm">
+                {adjustmentIdeas.map(({ label, prompt }) => (
+                  <Chip
+                    key={label}
+                    title={label}
+                    disabled={
+                      busy ||
+                      draft.includes(prompt) ||
+                      (draft.trim() + " " + prompt).trim().length >
+                        maxOutfitBrief
+                    }
+                    onClick={() => {
+                      setDraft((current) =>
+                        [current.trim(), prompt].filter(Boolean).join(" "),
+                      );
+                      requestId.current = null;
+                      promptField.current?.focus();
+                    }}
+                  />
+                ))}
+              </ChipGroup>
+              {!!options.length && (
+                <CheckboxGroup
+                  label="Pieces to swap (optional)"
+                  size="compact"
+                  disabled={busy}
+                  hint="Check the pieces you want replaced. The stylist will keep the rest of your outfit."
+                  options={options}
+                  value={swapIds}
+                  onChange={(ids) => {
+                    setSwapIds(ids);
+                    requestId.current = null;
+                  }}
+                />
+              )}
+              {stale && (
+                <Stack gap={8} align="start">
+                  <Paragraph role="status">
+                    A newer version of your outfit is ready.
+                  </Paragraph>
                   <Button
                     type="button"
+                    size="sm"
                     variant="secondary"
-                    onClick={() => setMode("pieces")}
+                    onClick={() => {
+                      setSwapIds((ids) =>
+                        ids.filter((id) =>
+                          options.some((o) => o.value === id && !o.disabled),
+                        ),
+                      );
+                      setBase({
+                        id: outfit.id,
+                        version: outfit.adjustment_version ?? null,
+                      });
+                      requestId.current = null;
+                    }}
                   >
-                    Choose pieces
+                    Use latest outfit
                   </Button>
-                )}
+                </Stack>
+              )}
+              <ErrorNote message={task.error} />
+              {task.error && (
                 <Button
-                  variant="tertiary"
-                  disabled={task.pending}
-                  onClick={close}
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setMode("pieces")}
                 >
-                  Cancel
+                  Choose pieces
                 </Button>
-              </ButtonContainer>
+              )}
             </Stack>
           </form>
         </TabPanel>
         <TabPanel value="pieces">
           <OutfitPiecesForm
+            key={outfit.id + (outfit.adjustment_version ?? "")}
             initial={outfit}
             occasion={outfit.occasion}
             data={data}
@@ -217,6 +372,8 @@ export function AdjustOutfit({
             refresh={refresh}
             close={close}
             task={manualTask}
+            formId={piecesFormId}
+            onCanSave={setCanSavePieces}
           />
         </TabPanel>
       </Tabs>
@@ -260,6 +417,16 @@ function LocationEditor({
       title="Weather location"
       aria-label="Weather location"
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button disabled={!id || task.pending} onClick={save}>
+            Save location
+          </Button>
+          <Button variant="secondary" disabled={task.pending} onClick={close}>
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
       <Stack gap={16}>
         <form onSubmit={search}>
@@ -304,14 +471,6 @@ function LocationEditor({
           </Paragraph>
         )}
         <ErrorNote message={task.error} />
-        <ButtonContainer>
-          <Button disabled={!id || task.pending} onClick={save}>
-            Save location
-          </Button>
-          <Button variant="tertiary" disabled={task.pending} onClick={close}>
-            Cancel
-          </Button>
-        </ButtonContainer>
       </Stack>
     </Dialog>
   );

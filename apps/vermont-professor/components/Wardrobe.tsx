@@ -1,6 +1,6 @@
 "use client";
 import { garmentDetailImage } from "../lib/garment-photos";
-import { useEffect, useMemo, useState } from "react";
+import { useId, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   sortWardrobe,
@@ -110,6 +110,7 @@ export function GarmentForm({
   live?: Garment;
   close: () => void;
 }) {
+  const formId = useId();
   const [garment] = useState(initialGarment);
   const initialDetails = garment
     ? garmentDetails(garment)
@@ -236,8 +237,23 @@ export function GarmentForm({
   const itemLabel =
     destination === "wardrobe" ? "garment" : destination + " item";
   const title = (garment ? "Edit " : "Add ") + itemLabel;
+  const actions = (
+    <ButtonContainer align="end">
+      <Button type="submit" form={formId} loading={task.pending}>
+        {"Save " + itemLabel}
+      </Button>
+      <Button
+        variant="secondary"
+        type="button"
+        disabled={task.pending}
+        onClick={close}
+      >
+        Cancel
+      </Button>
+    </ButtonContainer>
+  );
   const formContent = (
-    <form onSubmit={submit}>
+    <form id={formId} onSubmit={submit}>
       <Stack gap={16}>
         {live?.code && (
           <Paragraph size="sm" color="muted">
@@ -468,19 +484,7 @@ export function GarmentForm({
           }
         />
         <ErrorNote message={task.error} />
-        <ButtonContainer align="end">
-          <Button type="submit" loading={task.pending}>
-            {"Save " + itemLabel}
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={task.pending}
-            onClick={close}
-          >
-            Cancel
-          </Button>
-        </ButtonContainer>
+        {garment && actions}
       </Stack>
     </form>
   );
@@ -501,6 +505,7 @@ export function GarmentForm({
       title={title}
       aria-label={title}
       onClose={task.pending ? undefined : close}
+      footer={actions}
     >
       {formContent}
     </Dialog>
@@ -513,6 +518,7 @@ export function Wardrobe(
     editGarment?: boolean;
   },
 ) {
+  const categoryFormId = useId();
   const { data } = props;
   const search = useSearchParams();
   const sort = wardrobeOrder(search.get("sort"));
@@ -806,9 +812,31 @@ export function Wardrobe(
           open
           title="Create category"
           aria-label="Create category"
-          onClose={() => setNewCategory(false)}
+          onClose={
+            categoryTask.pending ? undefined : () => setNewCategory(false)
+          }
+          footer={
+            <ButtonContainer align="end">
+              <Button
+                loading={categoryTask.pending}
+                type="submit"
+                form={categoryFormId}
+              >
+                Save category
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={categoryTask.pending}
+                onClick={() => setNewCategory(false)}
+              >
+                Cancel
+              </Button>
+            </ButtonContainer>
+          }
         >
           <form
+            id={categoryFormId}
             onSubmit={(e) => {
               e.preventDefault();
               void categoryTask.run(async () => {
@@ -834,9 +862,6 @@ export function Wardrobe(
                 maxLength={80}
                 required
               />
-              <Button loading={categoryTask.pending} type="submit">
-                Save category
-              </Button>
               <ErrorNote message={categoryTask.error} />
             </Stack>
           </form>
@@ -864,6 +889,25 @@ export function Wardrobe(
           title={quick.name}
           aria-label={quick.name}
           onClose={() => setPreview(null)}
+          footer={
+            <ButtonContainer align="end">
+              <Button as="a" href={"/wardrobe/" + quick.id}>
+                Open full details
+              </Button>
+              <Button
+                as="a"
+                variant="secondary"
+                href={
+                  "/wardrobe/" +
+                  quick.id +
+                  "/edit?" +
+                  new URLSearchParams([...listParams, ["from", "wardrobe"]])
+                }
+              >
+                Edit garment
+              </Button>
+            </ButtonContainer>
+          }
         >
           <Stack gap={16}>
             <GarmentRecord
@@ -881,19 +925,6 @@ export function Wardrobe(
                 );
               }}
             />
-            <Link href={"/wardrobe/" + quick.id}>Open full details</Link>
-            <Button
-              as="a"
-              variant="secondary"
-              href={
-                "/wardrobe/" +
-                quick.id +
-                "/edit?" +
-                new URLSearchParams([...listParams, ["from", "wardrobe"]])
-              }
-            >
-              Edit garment
-            </Button>
           </Stack>
         </Dialog>
       )}

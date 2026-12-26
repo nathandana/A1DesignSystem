@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   localDay,
   reviewLabels,
@@ -44,13 +44,17 @@ function ReviewForm({
   garments,
   api,
   saved,
-  close,
+  task,
+  formId,
+  onCanSave,
 }: {
   suggestion: ReviewSuggestion;
   garments: Workspace["garments"];
   api: Api;
   saved: () => Promise<void>;
-  close: () => void;
+  task: ReturnType<typeof useAction>;
+  formId: string;
+  onCanSave: (ready: boolean) => void;
 }) {
   const review = suggestion.review;
   const [outcome, setOutcome] = useState<ReviewOutcome | "">(
@@ -70,7 +74,8 @@ function ReviewForm({
   );
   const [noteId, setNoteId] = useState("");
   const request = useRef<string | null>(null);
-  const task = useAction();
+  const canSave = !!outcome && (outcome !== "changed" || ids.length > 0);
+  useEffect(() => onCanSave(canSave), [canSave, onCanSave]);
   const actualIds =
     outcome === "skipped"
       ? []
@@ -84,11 +89,13 @@ function ReviewForm({
   }
   return (
     <form
+      id={formId}
       onChange={() => {
         request.current = null;
       }}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!canSave) return;
         void task.run(async () => {
           request.current ??= crypto.randomUUID();
           await api("outfit-reviews", {
@@ -202,23 +209,6 @@ function ReviewForm({
           </Stack>
         )}
         <ErrorNote message={task.error} />
-        <ButtonContainer>
-          <Button
-            type="submit"
-            loading={task.pending}
-            disabled={!outcome || (outcome === "changed" && !ids.length)}
-          >
-            Save verification
-          </Button>
-          <Button
-            variant="tertiary"
-            type="button"
-            disabled={task.pending}
-            onClick={close}
-          >
-            Cancel
-          </Button>
-        </ButtonContainer>
       </Stack>
     </form>
   );
@@ -237,6 +227,9 @@ export function OutfitVerification({
   close: () => void;
   saved: () => Promise<void>;
 }) {
+  const task = useAction();
+  const formId = useId();
+  const [canSave, setCanSave] = useState(false);
   const [day, setDay] = useState(localDay());
   const [suggestions, setSuggestions] = useState<ReviewSuggestion[] | null>(
     null,
@@ -270,7 +263,24 @@ export function OutfitVerification({
       open
       title="Verify an outfit"
       aria-label="Verify an outfit"
-      onClose={close}
+      onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          {current && (
+            <Button
+              type="submit"
+              form={formId}
+              loading={task.pending}
+              disabled={!canSave}
+            >
+              Save verification
+            </Button>
+          )}
+          <Button disabled={task.pending} variant="secondary" onClick={close}>
+            {current ? "Cancel" : "Close"}
+          </Button>
+        </ButtonContainer>
+      }
     >
       <Stack gap={16}>
         {outfit ? (
@@ -279,6 +289,7 @@ export function OutfitVerification({
           <TextField
             type="date"
             label="Outfit date"
+            disabled={task.pending}
             max={localDay()}
             value={day}
             onChange={(e) => {
@@ -290,6 +301,7 @@ export function OutfitVerification({
         {suggestions && suggestions.length > 1 && (
           <SelectField
             label="Saved outfit"
+            disabled={task.pending}
             value={id}
             onChange={(e) => setId(e.target.value)}
           >
@@ -310,7 +322,9 @@ export function OutfitVerification({
             garments={garments}
             api={api}
             saved={saved}
-            close={close}
+            task={task}
+            formId={formId}
+            onCanSave={setCanSave}
           />
         ) : (
           <Paragraph role="status">

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Outfit, type OutfitVersion } from "../lib/wardrobe";
 import {
   Button,
+  ButtonContainer,
   Dialog,
   ErrorNote,
   Heading,
@@ -81,6 +82,18 @@ export function OutfitVersions({
       title="Outfit version history"
       aria-label="Outfit version history"
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={task.pending}
+            onClick={close}
+          >
+            Close
+          </Button>
+        </ButtonContainer>
+      }
     >
       <Stack gap={16}>
         <ErrorNote message={loadError || task.error} />

@@ -8,6 +8,7 @@ import {
 import { getForecast } from "../../../lib/weather";
 import { styleSelectedPieces, suggest, weekdayFor } from "../../../lib/stylist";
 import { prepareOutfitEdit } from "../../../lib/outfit-adjustment";
+import { wornCategory } from "../../../lib/outfit-overlaps";
 import { startPreviewAfterSave } from "../../../lib/daily-preview";
 import {
   AppError,
@@ -63,13 +64,29 @@ export function POST(request: Request) {
       const base = uuidField(body.outfit),
         id = uuidField(body.request_id),
         version = body.version == null ? null : uuidField(body.version);
+      const rawSwaps = body.action === "adjust" ? (body.swap_ids ?? []) : [];
+      if (
+        !Array.isArray(rawSwaps) ||
+        new Set(rawSwaps).size !== rawSwaps.length
+      )
+        throw new AppError(
+          400,
+          "Select each piece to swap once.",
+          "invalid_swap_selection",
+        );
+      const swapIds = rawSwaps.map(uuidField);
       const prompt =
         body.action === "adjust"
-          ? field(body.prompt, "your adjustment", maxOutfitBrief, true)
+          ? field(
+              body.prompt ?? "",
+              "your adjustment",
+              maxOutfitBrief,
+              !swapIds.length,
+            ) || "Choose a replacement for each checked piece."
           : null;
       const existing = await session.db
         .from("vp_outfits")
-        .select("id")
+        .select("id,explanation")
         .eq("owner_id", session.owner)
         .eq("day", day)
         .or("id.eq." + id + ",adjustment_version.eq." + id)
@@ -77,7 +94,7 @@ export function POST(request: Request) {
       check(existing.error);
       if (existing.data) {
         await startPreviewAfterSave(request, session, existing.data.id);
-        return { id: existing.data.id };
+        return { id: existing.data.id, explanation: existing.data.explanation };
       }
       const current = await session.db
         .from("vp_outfits")
@@ -112,6 +129,17 @@ export function POST(request: Request) {
         );
       const forecast = await getForecast(session.forecastLocation, day);
       const editable = prepareOutfitEdit(current.data, garments);
+      if (
+        swapIds.some(
+          (id) =>
+            !editable.outfit.vp_outfit_pieces.some((p) => p.garment_id === id),
+        )
+      )
+        throw new AppError(
+          409,
+          "A checked piece is no longer available in this outfit. Reopen the editor and select its current pieces.",
+          "stale_swap_selection",
+        );
       const exclude =
         body.action === "manual" && body.exclude_piece
           ? uuidField(body.exclude_piece)
@@ -128,6 +156,35 @@ export function POST(request: Request) {
           "This piece is no longer selected. Reopen the current outfit to edit it.",
           "stale_outfit",
         );
+      const removedGarment = editable.catalog.find((g) => g.id === exclude);
+      if (removed) {
+        const previousIds = new Set(
+          current.data.vp_outfit_pieces.map((p) => p.garment_id),
+        );
+        const additions: string[] = body.ids.filter(
+          (id: string) => !previousIds.has(id),
+        );
+        if (additions.length > 1)
+          throw new AppError(
+            400,
+            "Choose one replacement for this piece.",
+            "invalid_replacement",
+          );
+        const replacement = editable.catalog.find((g) => g.id === additions[0]);
+        const category = wornCategory(
+          removedGarment ?? { category: removed.category },
+        );
+        if (replacement && wornCategory(replacement) !== category)
+          throw new AppError(
+            400,
+            "Choose a replacement from " +
+              slotLabels[category] +
+              " for " +
+              (removedGarment?.name ?? "this piece") +
+              ".",
+            "replacement_category",
+          );
+      }
       const revised =
         body.action === "manual"
           ? await styleSelectedPieces(
@@ -148,10 +205,11 @@ export function POST(request: Request) {
                 omitted: editable.omitted,
                 removed: removed && {
                   id: removed.garment_id,
-                  category: removed.category,
+                  category: wornCategory(
+                    removedGarment ?? { category: removed.category },
+                  ),
                   name:
-                    editable.catalog.find((g) => g.id === removed.garment_id)
-                      ?.name ??
+                    removedGarment?.name ??
                     slotLabels[removed.category as Garment["category"]],
                   replace: body.choose_replacement === true,
                 },
@@ -164,6 +222,7 @@ export function POST(request: Request) {
                 adjustment: {
                   request: prompt,
                   outfit: editable.outfit,
+                  swapIds,
                 },
               })
             : await suggest(
@@ -209,7 +268,7 @@ export function POST(request: Request) {
           "stale_outfit",
         );
       await startPreviewAfterSave(request, session, result.data);
-      return { id: result.data };
+      return { id: result.data, explanation: revised.explanation };
     }
     const generated = body.action === "suggest";
     const id = body.request_id

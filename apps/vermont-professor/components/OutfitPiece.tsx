@@ -2,15 +2,18 @@
 import { useRef, useState } from "react";
 import {
   maxOutfitBrief,
+  slotLabels,
   type Garment,
   type Outfit,
   type Slot,
   type Workspace,
 } from "../lib/wardrobe";
+import { wornCategory } from "../lib/outfit-overlaps";
 import { ItemActions } from "./ItemActions";
 import { GarmentRecord } from "./Wardrobe";
 import {
   Button,
+  ButtonContainer,
   Dialog,
   ErrorNote,
   Link,
@@ -76,13 +79,13 @@ export function OutfitPiece({
     requestId = useRef(crypto.randomUUID()),
     task = useAction();
   const selected = base.vp_outfit_pieces.map((p) => p.garment_id);
+  const category = wornCategory(garment ?? piece);
   const options = data.garments
-    .filter((g) => g.available && !selected.includes(g.id))
-    .sort(
-      (a, b) =>
-        Number(b.category === piece.category) -
-          Number(a.category === piece.category) || a.name.localeCompare(b.name),
-    );
+    .filter(
+      (g) =>
+        g.available && !selected.includes(g.id) && wornCategory(g) === category,
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
   function replace() {
     void task.run(async () => {
       const chooseForMe = replacement === "stylist";
@@ -105,6 +108,46 @@ export function OutfitPiece({
       title={replaceOnly ? "Replace " + piece.name : piece.name}
       aria-label={replaceOnly ? "Replace " + piece.name : piece.name}
       onClose={task.pending ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          <Button
+            disabled={!replacement}
+            loading={task.pending}
+            onClick={replace}
+          >
+            Replace this piece
+          </Button>
+          {!replaceOnly && (
+            <Button
+              size="sm"
+              variant="tertiary"
+              disabled={task.pending}
+              onClick={() =>
+                void task.run(async () => {
+                  await changeOutfitPiece(
+                    api,
+                    base,
+                    piece.id,
+                    crypto.randomUUID(),
+                  );
+                  await refresh();
+                  close();
+                })
+              }
+            >
+              Remove from this outfit
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={task.pending}
+            onClick={close}
+          >
+            Cancel
+          </Button>
+        </ButtonContainer>
+      }
     >
       <Stack gap={16}>
         {!replaceOnly && garment && (
@@ -152,6 +195,11 @@ export function OutfitPiece({
         )}
         <SelectField
           label="Replace this piece"
+          hint={
+            options.length
+              ? "Available pieces in " + slotLabels[category] + "."
+              : "No other available pieces in " + slotLabels[category] + "."
+          }
           value={replacement}
           onChange={(e) => {
             setReplacement(e.target.value);
@@ -178,34 +226,6 @@ export function OutfitPiece({
             requestId.current = crypto.randomUUID();
           }}
         />
-        <Button
-          disabled={!replacement}
-          loading={task.pending}
-          onClick={replace}
-        >
-          Replace this piece
-        </Button>
-        {!replaceOnly && (
-          <Button
-            size="sm"
-            variant="tertiary"
-            disabled={task.pending}
-            onClick={() =>
-              void task.run(async () => {
-                await changeOutfitPiece(
-                  api,
-                  base,
-                  piece.id,
-                  crypto.randomUUID(),
-                );
-                await refresh();
-                close();
-              })
-            }
-          >
-            Remove from this outfit
-          </Button>
-        )}
         <ErrorNote message={task.error} />
       </Stack>
     </Dialog>

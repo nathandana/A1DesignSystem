@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ShoppingAdvice, ShoppingMode } from "../lib/shopping";
 import {
   Button,
@@ -26,6 +26,7 @@ export function ShoppingAssistant({
   close: () => void;
   saved: (count: number, selected: number) => Promise<void>;
 }) {
+  const formId = useId();
   const chat = mode === "shopping_chat";
   const title = chat ? "Shopping chat" : "Evaluate wardrobe";
   const [prompt, setPrompt] = useState("");
@@ -81,6 +82,37 @@ export function ShoppingAssistant({
       title={title}
       aria-label={title}
       onClose={busy ? undefined : close}
+      footer={
+        <ButtonContainer align="end">
+          {(!latest || chat) && (
+            <Button
+              type="submit"
+              form={formId}
+              loading={busy && !saving}
+              disabled={busy || (chat && !prompt.trim())}
+            >
+              {chat ? "Send" : "Suggest additions"}
+            </Button>
+          )}
+          {!!latest?.items.length && (
+            <Button
+              onClick={addSelected}
+              disabled={busy || !selected.length}
+              loading={busy && saving}
+            >
+              Add to shopping list
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={close}
+          >
+            Close
+          </Button>
+        </ButtonContainer>
+      }
     >
       <Stack gap={16}>
         {turns.length > 0 && (
@@ -104,37 +136,28 @@ export function ShoppingAssistant({
           </Stack>
         )}
         {!!latest?.items.length && (
-          <>
-            <CheckboxGroup
-              label="Items to add to Shopping"
-              options={latest.items.map((item) => ({
-                value: item.id,
-                label: item.name,
-                hint: [
-                  item.brand,
-                  item.color,
-                  item.size && "Size " + item.size,
-                  item.targetPrice,
-                  item.note,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-              }))}
-              value={selected}
-              disabled={busy}
-              onChange={setSelected}
-            />
-            <Button
-              onClick={addSelected}
-              disabled={busy || !selected.length}
-              loading={busy && saving}
-            >
-              Add to shopping list
-            </Button>
-          </>
+          <CheckboxGroup
+            label="Items to add to Shopping"
+            options={latest.items.map((item) => ({
+              value: item.id,
+              label: item.name,
+              hint: [
+                item.brand,
+                item.color,
+                item.size && "Size " + item.size,
+                item.targetPrice,
+                item.note,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            }))}
+            value={selected}
+            disabled={busy}
+            onChange={setSelected}
+          />
         )}
         {(!latest || chat) && (
-          <form onSubmit={submit}>
+          <form id={formId} onSubmit={submit}>
             <Stack gap={12}>
               <TextareaField
                 label={
@@ -158,15 +181,6 @@ export function ShoppingAssistant({
                 required={chat}
                 disabled={busy}
               />
-              <ButtonContainer>
-                <Button
-                  type="submit"
-                  loading={busy && !saving}
-                  disabled={busy || (chat && !prompt.trim())}
-                >
-                  {chat ? "Send" : "Suggest additions"}
-                </Button>
-              </ButtonContainer>
             </Stack>
           </form>
         )}

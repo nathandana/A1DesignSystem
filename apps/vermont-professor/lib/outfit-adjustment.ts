@@ -255,6 +255,7 @@ export function adjustmentRequest(
   wardrobe: Garment[],
   background: object,
   request: string,
+  swapIds: string[] = [],
 ) {
   const byId = new Map(
     wardrobe.map((g, i) => [g.id, { ...g, ref: "G" + (i + 1) }]),
@@ -283,13 +284,47 @@ export function adjustmentRequest(
     explanation: base.explanation,
     pieces,
   };
+  const swapRefs = swapIds.map((id) => byId.get(id)!.ref);
+  const format = adjustmentFormat(pieces.map((p) => p.ref));
+  const properties = {
+    replacements: {
+      type: "object",
+      properties: Object.fromEntries(
+        swapRefs.map((ref) => [ref, { type: "string" }]),
+      ),
+      required: swapRefs,
+      additionalProperties: false,
+    },
+    proposals: proposalSchema,
+    preferenceQuotes: { type: "array", items: { type: "string" } },
+    supersededNotes: { type: "array", items: { type: "string" } },
+  };
   return {
     input: [
       { role: "user", content: JSON.stringify(background) },
       { role: "assistant", content: JSON.stringify({ currentOutfit }) },
-      { role: "user", content: request },
+      {
+        role: "user",
+        content: swapRefs.length
+          ? JSON.stringify({ piecesToReplace: swapRefs, instructions: request })
+          : request,
+      },
     ],
-    text: { format: adjustmentFormat(pieces.map((p) => p.ref)) },
+    text: {
+      format: swapRefs.length
+        ? {
+            type: "json_schema",
+            name: "selected_outfit_swaps",
+            strict: true,
+            schema: {
+              type: "object",
+              properties,
+              required: Object.keys(properties),
+              additionalProperties: false,
+            },
+          }
+        : format,
+    },
   };
 }
 
