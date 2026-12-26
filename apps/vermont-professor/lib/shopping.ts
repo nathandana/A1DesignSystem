@@ -24,6 +24,8 @@ type ShoppingItem = {
 };
 export type ShoppingAdvice = {
   message: string;
+  wardrobeCount?: number;
+  changes?: { pieces: { id: string; name: string }[]; suggestion: string }[];
   items: (ShoppingItem & { id: string })[];
 };
 
@@ -82,10 +84,10 @@ export async function shoppingAdvice(
     1200,
     !review,
   );
-  if (
-    review &&
-    !catalog.some((g) => (g.catalog_state ?? "wardrobe") === "wardrobe")
-  )
+  const owned = catalog.filter(
+    (g) => (g.catalog_state ?? "wardrobe") === "wardrobe",
+  );
+  if (review && !owned.length)
     return {
       message:
         "Add a garment to Wardrobe so the stylist can suggest pieces to wear with it.",
@@ -104,7 +106,7 @@ export async function shoppingAdvice(
     session,
     mode,
     prompt,
-    review ? catalog : [],
+    review ? owned : [],
     {
       previous,
       buyingPreferences,
@@ -135,11 +137,26 @@ export async function shoppingAdvice(
       existing?.id ?? suggestedItemId(session.owner, item.name, occupied);
     items.push({ ...item, id });
   }
-  const message =
-    review && suggestions.length && !items.length
-      ? "Your wardrobe and wishlist already cover the suggested pieces."
-      : field(row.message, "the stylist’s reply", 1200, true);
-  return { message, items };
+  const message = field(row.message, "the stylist’s reply", 1200, true);
+  if (!review) return { message, items };
+  const changes: NonNullable<ShoppingAdvice["changes"]> = [];
+  for (const change of (Array.isArray(row.changes) ? row.changes : []).slice(
+    0,
+    5,
+  )) {
+    if (!Array.isArray(change?.pieces)) continue;
+    const pieces = [...new Set<number>(change.pieces)].flatMap((index) => {
+      const garment = Number.isInteger(index) ? owned[index - 1] : undefined;
+      return garment ? [{ id: garment.id, name: garment.name }] : [];
+    });
+    if (pieces.length === 0 || pieces.length !== new Set(change.pieces).size)
+      continue;
+    changes.push({
+      pieces,
+      suggestion: field(change.suggestion, "the style suggestion", 700, true),
+    });
+  }
+  return { message, items, wardrobeCount: owned.length, changes };
 }
 
 export async function saveShoppingSelection(
@@ -148,6 +165,7 @@ export async function saveShoppingSelection(
   selection: unknown,
   writer = usageClient(),
   onInsert?: (ids: string[]) => Promise<void>,
+  destination: "wishlist" | "shopping" = "shopping",
 ) {
   if (mode !== "shopping_chat" && mode !== "wardrobe_review")
     throw new AppError(
@@ -162,7 +180,8 @@ export async function saveShoppingSelection(
   if (!ids.length || new Set(ids).size !== ids.length)
     throw new AppError(400, "Select one or more distinct items for Shopping.");
 
-  const shoppingAt = new Date().toISOString();
+  const shoppingAt =
+    destination === "wishlist" ? null : new Date().toISOString();
   const inserted = await writer
     .from("vp_garments")
     .upsert(
@@ -192,6 +211,16 @@ export async function saveShoppingSelection(
   await onInsert?.([...added]);
   const existing = ids.filter((id) => !added.has(id));
   if (!existing.length) return { count: added.size };
+  if (destination === "wishlist") {
+    const current = await session.db
+      .from("vp_garments")
+      .select("id")
+      .eq("owner_id", session.owner)
+      .eq("catalog_state", "wishlist")
+      .in("id", existing);
+    check(current.error);
+    return { count: added.size + (current.data?.length ?? 0) };
+  }
 
   const promoted = await writer
     .from("vp_garments")

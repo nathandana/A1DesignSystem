@@ -1,6 +1,7 @@
 "use client";
 import { garmentDetailImage } from "../lib/garment-photos";
 import { useId, useEffect, useMemo, useState } from "react";
+import { ShoppingAssistant } from "./ShoppingAssistant";
 import { useMobile } from "./useMobile";
 import { useSearchParams } from "next/navigation";
 import {
@@ -537,6 +538,10 @@ export function Wardrobe(
   }
   const [query, setQuery] = useState(search.get("q") ?? "");
   const [category, setCategory] = useState(search.get("category") ?? "");
+  const [analyzing, setAnalyzing] = useState(
+    search.get("analyze") === "1" && data.aiEnabled && !!data.garments.length,
+  );
+  const [analysisNotice, setAnalysisNotice] = useState("");
   const [adding, setAdding] = useState(false);
   const [newCategory, setNewCategory] = useState(false),
     [categoryName, setCategoryName] = useState("");
@@ -729,6 +734,49 @@ export function Wardrobe(
           </Stack>
         </Stack>
         {mobile && summary}
+        {!!data.garments.length && (
+          <Stack align="start">
+            <Button
+              variant="secondary"
+              icon="auto_awesome"
+              aria-haspopup="dialog"
+              disabled={!data.aiEnabled}
+              onClick={() => {
+                setAnalysisNotice("");
+                setAnalyzing(true);
+              }}
+            >
+              Analyze wardrobe
+            </Button>
+          </Stack>
+        )}
+        {analyzing && (
+          <ShoppingAssistant
+            api={props.api}
+            mode="wardrobe_review"
+            wishlist
+            close={() => setAnalyzing(false)}
+            saved={async (count, selected) => {
+              await props.refresh();
+              setAnalyzing(false);
+              setAnalysisNotice(
+                count === selected
+                  ? count === 1
+                    ? "One piece saved to Wishlist."
+                    : count + " pieces saved to Wishlist."
+                  : count +
+                      " of " +
+                      selected +
+                      " pieces saved. Review your wishlist for changes.",
+              );
+            }}
+          />
+        )}
+        {analysisNotice && (
+          <Paragraph role="status">
+            {analysisNotice} <Link href="/wishlist">View wishlist</Link>
+          </Paragraph>
+        )}
       </Stack>
       {importResult && <Paragraph role="status">{importResult}</Paragraph>}
       <FieldRow className="catalog-filters">

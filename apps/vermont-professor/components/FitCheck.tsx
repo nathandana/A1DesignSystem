@@ -1,4 +1,5 @@
 "use client";
+import { OutfitPreviewImage } from "./OutfitPreviewImage";
 import { StylistSplit } from "./StylistSplit";
 import { LoadingState } from "./LoadingState";
 import { useEffect, useRef, useState } from "react";
@@ -21,6 +22,18 @@ import {
   type Api,
 } from "./ui";
 import { resizePhoto } from "./resize-photo";
+
+function FitPhoto({ file }: { file: File }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return src ? (
+    <OutfitPreviewImage src={src} photoLabel="Fit check photo" />
+  ) : null;
+}
 
 function FitAdjustment({
   advice,
@@ -57,6 +70,7 @@ export function FitCheck({
   garment?: Garment;
 }) {
   const [advice, setAdvice] = useState<FitAdvice | null>(null),
+    [photo, setPhoto] = useState<File | null>(null),
     [context, setContext] = useState(""),
     [original, setOriginal] = useState(""),
     [feedback, setFeedback] = useState(""),
@@ -84,11 +98,14 @@ export function FitCheck({
       form.set("mode", "fit");
       if (garment) form.set("garment", garment.id);
       const f = form.get("photo");
-      if (f instanceof File && f.size) form.set("photo", await resizePhoto(f));
+      const submitted =
+        f instanceof File && f.size ? await resizePhoto(f) : null;
+      if (submitted) form.set("photo", submitted);
       const response = await api<FitAdvice>("style-studio", {
         method: "POST",
         body: form,
       });
+      setPhoto(submitted);
       setAdvice(response);
       setOriginal(
         context || "Fit check" + (garment ? " for " + garment.name : ""),
@@ -140,7 +157,12 @@ export function FitCheck({
     />
   ) : advice ? (
     <Stack gap={12}>
-      <Heading as="h2" size="md">
+      <Heading as={garment ? "h3" : "h2"} size="lg">
+        {advice.rating === null
+          ? "Fit rating unavailable"
+          : "Fit rating · " + advice.rating + " out of 10"}
+      </Heading>
+      <Heading as="h3" size="sm">
         What works
       </Heading>
       <Paragraph>{advice.works}</Paragraph>
@@ -191,6 +213,8 @@ export function FitCheck({
                     id,
                     prompt: original,
                     answer: [
+                      advice.rating !== null &&
+                        "Fit rating: " + advice.rating + " out of 10",
                       advice.works,
                       advice.adjustment,
                       advice.uncertainty,
@@ -218,6 +242,7 @@ export function FitCheck({
           variant="secondary"
           onClick={() => {
             returning.current = true;
+            setPhoto(null);
             setAdvice(null);
           }}
         >
@@ -226,6 +251,15 @@ export function FitCheck({
       )}
     </Stack>
   ) : null;
+  const assessmentView =
+    advice && photo && !assessment.pending ? (
+      <StylistSplit>
+        <FitPhoto file={photo} />
+        {result}
+      </StylistSplit>
+    ) : (
+      result
+    );
   return (
     <Stack gap={16}>
       <Heading as={garment ? "h2" : "h1"}>
@@ -234,7 +268,7 @@ export function FitCheck({
       {garment ? (
         <>
           {form}
-          {result}
+          {assessmentView}
         </>
       ) : (
         <>
@@ -257,7 +291,7 @@ export function FitCheck({
               tabIndex={-1}
               aria-label="Fit assessment"
             >
-              {result}
+              {assessmentView}
             </section>
           )}
         </>

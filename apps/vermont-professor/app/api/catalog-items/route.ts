@@ -55,9 +55,14 @@ export function POST(request: Request) {
       await startWishlistPreviews(request, owner, [saved.data]);
       return { id: saved.data };
     }
-    if (b.action === "add-shopping-items")
-      return saveShoppingSelection(session, b.mode, b.items, writer, (ids) =>
-        startWishlistPreviews(request, owner, ids),
+    if (b.action === "add-shopping-items" || b.action === "add-wishlist-items")
+      return saveShoppingSelection(
+        session,
+        b.mode,
+        b.items,
+        writer,
+        (ids) => startWishlistPreviews(request, owner, ids),
+        b.action === "add-wishlist-items" ? "wishlist" : "shopping",
       );
     if (b.action === "propose") {
       const name = field(b.name, "the item name", 100, true);

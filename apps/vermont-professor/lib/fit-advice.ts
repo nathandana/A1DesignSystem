@@ -1,6 +1,7 @@
 import { field, type Garment } from "./wardrobe.ts";
 
 export type FitAdvice = {
+  rating: number | null;
   works: string;
   adjustment: string;
   swapId: string;
@@ -41,6 +42,11 @@ export function readFitAdvice(
   row: Omit<FitAdvice, "swapId"> & { swapId: unknown },
   available: Garment[],
 ): FitAdvice {
+  if (
+    row.rating !== null &&
+    (!Number.isInteger(row.rating) || row.rating < 1 || row.rating > 10)
+  )
+    throw new Error("The fit rating must be an integer from 1 to 10.");
   const byReference = new Map<string, Garment>();
   available.forEach((garment, index) => {
     byReference.set(String(index + 1), garment);
@@ -70,6 +76,7 @@ export function readFitAdvice(
     true,
   );
   return {
+    rating: row.rating,
     works: prose(field(row.works, "what works", 1000, true)),
     adjustment,
     uncertainty: prose(field(row.uncertainty, "the photo limitations", 800)),

@@ -47,11 +47,7 @@ export function Stylist({
     <Stack as="section" aria-label="Stylist" gap={0}>
       <SegmentedControl
         aria-label="Stylist view"
-        options={
-          mobile
-            ? [...tabs]
-            : tabs.map(({ value, label }) => ({ value, label }))
-        }
+        options={[...tabs]}
         labelMode={mobile ? "none" : "all"}
         value={active}
         size={mobile ? "sm" : "lg"}

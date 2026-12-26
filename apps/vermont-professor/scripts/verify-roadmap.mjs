@@ -615,6 +615,12 @@ try {
       }),
     );
     assert.ok(advice.uncertainty || advice.adjustment);
+    assert.ok(
+      advice.rating === null ||
+        (Number.isInteger(advice.rating) &&
+          advice.rating >= 1 &&
+          advice.rating <= 10),
+    );
     console.log(
       "Live model returned a reviewable garment draft, dated plan and photo-based fit advice.",
     );

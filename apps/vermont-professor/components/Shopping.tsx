@@ -188,7 +188,7 @@ function Lists({
                   disabled={!data.aiEnabled}
                   onClick={() => setAssistant("wardrobe_review")}
                 >
-                  Evaluate wardrobe
+                  Analyze wardrobe
                 </Button>
                 <Button as="a" variant="secondary" href="/shopping/evaluate">
                   Evaluate an item
@@ -431,8 +431,8 @@ export function Wishlist(props: Props) {
         fullWidth
         size={mobile ? "sm" : "lg"}
         options={[
-          { value: "wishlist", label: "Wishlist" },
-          { value: "shopping", label: "Shopping" },
+          { value: "wishlist", label: "Wishlist", icon: "favorite" },
+          { value: "shopping", label: "Shopping", icon: "shopping_bag" },
         ]}
         value={list}
         onChange={(next) => {

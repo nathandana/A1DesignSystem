@@ -8,6 +8,9 @@ import {
   Dialog,
   ErrorNote,
   Paragraph,
+  Heading,
+  Link,
+  Card,
   Stack,
   TextareaField,
   jsonPost,
@@ -20,7 +23,9 @@ export function ShoppingAssistant({
   mode,
   close,
   saved,
+  wishlist = false,
 }: {
+  wishlist?: boolean;
   api: Api;
   mode: ShoppingMode;
   close: () => void;
@@ -28,7 +33,7 @@ export function ShoppingAssistant({
 }) {
   const formId = useId();
   const chat = mode === "shopping_chat";
-  const title = chat ? "Shopping chat" : "Evaluate wardrobe";
+  const title = chat ? "Shopping chat" : "Analyze wardrobe";
   const [prompt, setPrompt] = useState("");
   const [turns, setTurns] = useState<(ShoppingAdvice & { prompt: string })[]>(
     [],
@@ -71,7 +76,11 @@ export function ShoppingAssistant({
       setSaving(true);
       const { count } = await api<{ count: number }>(
         "catalog-items",
-        jsonPost({ action: "add-shopping-items", mode, items }),
+        jsonPost({
+          action: wishlist ? "add-wishlist-items" : "add-shopping-items",
+          mode,
+          items,
+        }),
       );
       await saved(count, items.length);
     });
@@ -91,7 +100,7 @@ export function ShoppingAssistant({
               loading={busy && !saving}
               disabled={busy || (chat && !prompt.trim())}
             >
-              {chat ? "Send" : "Suggest additions"}
+              {chat ? "Send" : "Analyze wardrobe"}
             </Button>
           )}
           {!!latest?.items.length && (
@@ -100,7 +109,7 @@ export function ShoppingAssistant({
               disabled={busy || !selected.length}
               loading={busy && saving}
             >
-              Add to shopping list
+              {wishlist ? "Add to wishlist" : "Add to shopping list"}
             </Button>
           )}
           <Button
@@ -115,6 +124,19 @@ export function ShoppingAssistant({
       }
     >
       <Stack gap={16}>
+        {!chat && !latest && (
+          <Paragraph>
+            The stylist reviews your full wardrobe and style preferences, then
+            suggests ways to wear your clothes and pieces worth adding.
+          </Paragraph>
+        )}
+        {!chat && !!latest?.wardrobeCount && (
+          <Paragraph size="sm" color="muted" role="status">
+            {latest.wardrobeCount === 1
+              ? "1 garment reviewed"
+              : latest.wardrobeCount + " garments reviewed"}
+          </Paragraph>
+        )}
         {turns.length > 0 && (
           <Stack
             role="log"
@@ -135,9 +157,38 @@ export function ShoppingAssistant({
             ))}
           </Stack>
         )}
+        {latest?.changes?.length ? (
+          <Stack gap={12}>
+            <Heading as="h2" size="md">
+              Style changes to try
+            </Heading>
+            {latest.changes.map((change, i) => (
+              <Card key={i}>
+                <Stack gap={8}>
+                  <Paragraph>{change.suggestion}</Paragraph>
+                  <Stack direction="row" wrap gap={12}>
+                    {change.pieces.map((piece) => (
+                      <Link
+                        size="sm"
+                        href={"/wardrobe/" + piece.id}
+                        key={piece.id}
+                      >
+                        {piece.name}
+                      </Link>
+                    ))}
+                  </Stack>
+                </Stack>
+              </Card>
+            ))}
+          </Stack>
+        ) : null}
         {!!latest?.items.length && (
           <CheckboxGroup
-            label="Items to add to Shopping"
+            label={
+              wishlist
+                ? "Suggested additions for Wishlist"
+                : "Items to add to Shopping"
+            }
             options={latest.items.map((item) => ({
               value: item.id,
               label: item.name,
@@ -165,14 +216,14 @@ export function ShoppingAssistant({
                     ? latest
                       ? "Reply to the stylist"
                       : "What would you like to add?"
-                    : "Shopping priorities (optional)"
+                    : "What would you like to update? (optional)"
                 }
                 hint={
                   chat
                     ? latest
                       ? undefined
                       : "Describe the piece and any preferences for size, color or price."
-                    : "The stylist will look for gaps and pieces that work with clothes you own."
+                    : "For example, make my work outfits more relaxed while keeping my favorite jackets."
                 }
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}

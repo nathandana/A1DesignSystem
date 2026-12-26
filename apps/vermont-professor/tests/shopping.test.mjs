@@ -53,12 +53,27 @@ const catalog = [
 function modelReply(items, inspect = () => {}) {
   return async (_session, payload) => {
     assert.equal(payload.store, false);
+    const properties = payload.text.format.schema.properties;
+    if (properties.changes) {
+      assert.equal(properties.items.minItems, 1);
+      assert.equal(properties.changes.minItems, 1);
+    }
     inspect(JSON.parse(payload.input[0].content[0].text));
     const text = JSON.stringify({
       message: items.length
         ? "Review the pieces below."
         : "What kind of piece would you like?",
       items,
+      ...(payload.text.format.schema.properties.changes && {
+        changes: [
+          {
+            pieces: [1, 1],
+            suggestion:
+              "Roll the sleeves of the cotton pullover to expose the cuffs.",
+          },
+          { pieces: [2, 37], suggestion: "Invalid reference." },
+        ],
+      }),
     });
     return {
       output: [{ type: "message", content: [{ type: "output_text", text }] }],
@@ -139,6 +154,14 @@ test("wardrobe review uses all owned pieces and shopping preferences and offers 
       },
     ),
   );
+  assert.equal(answer.wardrobeCount, 2);
+  assert.deepEqual(answer.changes, [
+    {
+      pieces: [{ id: catalog[0].id, name: catalog[0].name }],
+      suggestion:
+        "Roll the sleeves of the cotton pullover to expose the cuffs.",
+    },
+  ]);
   assert.deepEqual(
     answer.items.map((i) => i.name),
     [jacket.name, bag.name],
@@ -224,4 +247,26 @@ test("saving selected suggestions creates only checked pieces and retries preser
     assert.equal(call.query.get("shopping_at"), "is.null");
   }
   assert.equal(replies.length, 0);
+});
+
+test("wardrobe analysis reaches the last piece of a large catalog and respects the optional focus", async () => {
+  const all = Array.from({ length: 1005 }, (_, index) => ({
+    ...catalog[0],
+    id: crypto.randomUUID(),
+    name: "Shirt " + index,
+  }));
+  const result = await shoppingAdvice(
+    session,
+    "wardrobe_review",
+    all,
+    { prompt: "Refresh my office style" },
+    undefined,
+    modelReply([jacket], (input) => {
+      assert.equal(input.wardrobe.length, all.length);
+      assert.equal(input.wardrobe.at(-1).id, 1005);
+      assert.equal(input.wardrobe.at(-1).name, all.at(-1).name);
+      assert.equal(input.brief, "Refresh my office style");
+    }),
+  );
+  assert.equal(result.wardrobeCount, 1005);
 });

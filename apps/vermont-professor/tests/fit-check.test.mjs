@@ -20,6 +20,7 @@ const stored = { ...belt, id: randomUUID(), available: false };
 const wishlist = { ...shoes, id: randomUUID(), catalog_state: "wishlist" };
 const wardrobe = [shoes, stored, wishlist, belt];
 const advice = {
+  rating: 8,
   works: "The colors work together.",
   adjustment: "Try the woven belt for a closer fit.",
   uncertainty: "A side view would help.",
@@ -54,6 +55,11 @@ test("fit check maps a numbered swap to the selected available wardrobe item", a
         [2, belt.name],
       ],
     );
+    assert.deepEqual(schema.properties.rating, {
+      type: ["integer", "null"],
+      minimum: 1,
+      maximum: 10,
+    });
     assert.deepEqual(schema.properties.swapId, {
       type: "integer",
       minimum: 0,
@@ -65,12 +71,14 @@ test("fit check maps a numbered swap to the selected available wardrobe item", a
 
 test("an inline item ID identifies the swap and stays out of every advice field", async () => {
   const result = await evaluate({
+    rating: 7,
     works: `The shape of ${shoes.id} works here.`,
     adjustment: `Try the woven belt (ID: ${belt.id.toUpperCase()}) at your waist.`,
     uncertainty: `Another view would help (ID: ${randomUUID()}).`,
     swapId: 0,
   });
   assert.deepEqual(result, {
+    rating: 7,
     works: "The shape of Canvas sneakers works here.",
     adjustment: "Try the woven belt at your waist.",
     uncertainty: "Another view would help.",
@@ -84,7 +92,10 @@ test("an inline item ID identifies the swap and stays out of every advice field"
 });
 
 test("a paraphrased recommendation still links by the garment's saved name", async () => {
-  const result = await evaluate({ ...advice, adjustment: "Try a tighter weave." });
+  const result = await evaluate({
+    ...advice,
+    adjustment: "Try a tighter weave.",
+  });
   assert.deepEqual(fitSwapLink(result, wardrobe), {
     href: "/wardrobe/" + belt.id,
     label: belt.name,
@@ -113,4 +124,14 @@ test("unavailable and unknown references produce readable advice without a wardr
     swapId: 0,
   };
   assert.deepEqual(await evaluate(plain, []), { ...plain, swapId: "" });
+});
+
+test("ratings cover the whole scale, allow an obscured view and reject invalid values", async () => {
+  for (const rating of [1, 10, null])
+    assert.equal((await evaluate({ ...advice, rating })).rating, rating);
+  for (const rating of [0, 11, -1, 4.5, "8", undefined])
+    await assert.rejects(
+      evaluate({ ...advice, rating }),
+      (e) => e.code === "invalid_advice",
+    );
 });

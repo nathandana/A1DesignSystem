@@ -46,6 +46,13 @@ const destinations: Result[] = [
     href: "/wardrobe",
     terms: "garments clothes closet",
   },
+  {
+    title: "Analyze wardrobe",
+    area: "Wardrobe",
+    href: "/wardrobe?analyze=1",
+    terms:
+      "stylist review outfit updates style changes suggestions missing pieces",
+  },
   { title: "Wishlist", area: "Page", href: "/wishlist", terms: "wish list" },
   {
     title: "Shopping evaluator",

@@ -234,6 +234,142 @@ try {
       "Verified a new Wishlist suggestion receives one illustration and displays it without a reload, including after a repeat request.",
     );
   }
+  if (stage === "icons") {
+    async function verifySegments(name, symbols) {
+      const group = page.getByRole("radiogroup", { name });
+      for (const width of [320, 390, 820, 1365]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(group).toHaveClass(
+          new RegExp("a1-segmented--" + (width <= 640 ? "sm" : "lg")),
+        );
+        for (const [label, code] of Object.entries(symbols)) {
+          const radio = group.getByRole("radio", { name: label, exact: true });
+          await expect(radio.locator(".a1-icon")).toBeVisible();
+          await verifyMenuIcon(radio, code);
+          const box = await radio.boundingBox();
+          assert.ok(
+            box.x >= 0 && box.x + box.width <= width + 1,
+            label + " outside " + width,
+          );
+        }
+      }
+    }
+    await verifySegments("Stylist view", {
+      History: 0xe8b3,
+      Today: 0xe8df,
+      Tomorrow: 0xe878,
+      Future: 0xe916,
+      "Fit check": 0xf19e,
+    });
+    await page.goto(origin.origin + "/wishlist");
+    await verifySegments("Wishlist view", {
+      Wishlist: 0xe87e,
+      Shopping: 0xf1cc,
+    });
+    await page.goto(origin.origin + "/wardrobe");
+    await verifyMenuIcon(
+      page.getByRole("button", { name: "Analyze wardrobe", exact: true }),
+      0xe65f,
+    );
+    console.log(
+      "Verified rendered Stylist, Wishlist, Shopping and analysis icons on mobile, tablet and desktop.",
+    );
+  }
+  if (stage === "fit-live") {
+    await page.getByRole("radio", { name: "Fit check" }).click();
+    await page.getByLabel("Garment or outfit photo").setInputFiles({
+      name: "example.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(await (await sample("front")).arrayBuffer()),
+    });
+    const reply = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/style-studio") &&
+        r.request().method() === "POST",
+      { timeout: 65000 },
+    );
+    await page.getByRole("button", { name: "Evaluate fit and style" }).click();
+    const res = await reply;
+    const result = await res.json();
+    assert.ok(res.ok(), result.error);
+    assert.ok(
+      result.rating === null ||
+        (Number.isInteger(result.rating) &&
+          result.rating >= 1 &&
+          result.rating <= 10),
+    );
+    await expect(
+      page.getByRole("heading", {
+        name:
+          result.rating === null
+            ? "Fit rating unavailable"
+            : new RegExp("Fit rating.*" + result.rating + " out of 10"),
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Fit check photo", exact: true }),
+    ).toBeVisible();
+    console.log(
+      "Verified live Fit check with a synthetic image. Rating:",
+      result.rating,
+    );
+  }
+  if (stage === "analyzer") {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(origin.origin + "/wardrobe");
+    await page.getByLabel("Search wardrobe").fill(garments[0].name);
+    await page
+      .getByRole("button", { name: "Analyze wardrobe", exact: true })
+      .click();
+    const review = page.getByRole("dialog", { name: "Analyze wardrobe" });
+    await review
+      .getByRole("textbox")
+      .fill(
+        "Suggest ways to update my business casual outfits. I need a navy blazer. Include it in the items to add, with a pairing from my wardrobe.",
+      );
+    const reply = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/style-studio") &&
+        r.request().method() === "POST",
+      { timeout: 65000 },
+    );
+    await review
+      .getByRole("button", { name: "Analyze wardrobe", exact: true })
+      .click();
+    const res = await reply;
+    const advice = await res.json();
+    assert.ok(res.ok(), advice.error);
+    assert.equal(advice.wardrobeCount, garments.length);
+    await expect(
+      review.getByText(garments.length + " garments reviewed"),
+    ).toBeVisible();
+    await expect(
+      review.getByRole("heading", { name: "Style changes to try" }),
+    ).toBeVisible();
+    assert.ok(advice.changes.length);
+    for (const change of advice.changes)
+      for (const piece of change.pieces) {
+        assert.ok(
+          garments.some((g) => g.id === piece.id && g.name === piece.name),
+        );
+        await expect(
+          review.locator('a[href="/wardrobe/' + piece.id + '"]').first(),
+        ).toHaveText(piece.name);
+      }
+    assert.ok(advice.items.length, JSON.stringify(advice));
+    const add = review.getByRole("button", { name: "Add to wishlist" });
+    await expect(add).toBeDisabled();
+    await review.getByRole("checkbox").first().check();
+    await expect(add).toBeEnabled();
+    await review
+      .getByRole("button", { name: "Close", exact: true })
+      .last()
+      .click();
+    await expect(review).toHaveCount(0);
+    console.log(
+      "Verified live analysis of all owned items while filtered, links to owned pieces and opt-in wishlist suggestions.",
+    );
+  }
   if (stage === "discovery") {
     const records = Array.from({ length: 5 }, (_, i) => ({
       id: crypto.randomUUID(),
@@ -587,7 +723,7 @@ try {
       checked(await store.remove(records));
     }
   }
-  if (stage === "studio") {
+  if (stage === "studio" || stage === "fit") {
     async function checkSplit() {
       for (const width of [320, 390, 820, 1365]) {
         await page.setViewportSize({ width, height: 900 });
@@ -597,14 +733,14 @@ try {
           new RegExp("a1-segmented--" + (width <= 640 ? "sm" : "lg")),
         );
         const boxes = await page
-          .locator(".stylist-split-layout:visible > *")
+          .locator(".stylist-split-layout:visible > :visible")
           .evaluateAll((els) =>
             els.map((el) => {
               const r = el.getBoundingClientRect();
               return { x: r.x, y: r.y, w: r.width, b: r.bottom };
             }),
           );
-        assert.equal(boxes.length, 2);
+        assert.equal(boxes.length, 2, JSON.stringify(boxes));
         const [left, right] = boxes;
         if (width <= 390) {
           assert.ok(left.b <= right.y + 1);
@@ -658,6 +794,7 @@ try {
         await fitWait;
         await route.fulfill({
           json: {
+            rating: 8,
             works: "The shoulder seams sit evenly.",
             adjustment: "Try the Pine green sweater.",
             swapId: garments[1].id,
@@ -705,107 +842,148 @@ try {
     await expect(
       assessment.getByRole("link", { name: "Pine green sweater" }),
     ).toHaveAttribute("href", "/wardrobe/" + garments[1].id);
-    await expect(assessment.getByRole("button")).toHaveCount(1);
+    await expect(
+      assessment.getByRole("heading", { name: /Fit rating.*8 out of 10/ }),
+    ).toBeVisible();
+    const checkedPhoto = assessment.getByRole("img", {
+      name: "Fit check photo",
+      exact: true,
+    });
+    await expect(checkedPhoto).toBeVisible();
+    const photoUrl = await checkedPhoto.getAttribute("src");
+    assert.match(photoUrl, /^blob:/);
+    await checkedPhoto.evaluate((el) => el.decode());
+    await checkSplit();
+    const zoomFit = assessment.getByRole("button", {
+      name: "Zoom fit check photo",
+    });
+    await verifyMenuIcon(zoomFit, 0xe8ff);
+    await zoomFit.click();
+    const zoomDialog = page.getByRole("dialog", { name: "Fit check photo" });
+    await expect(zoomDialog.getByRole("img")).toHaveAttribute("src", photoUrl);
+    await zoomDialog.getByRole("button", { name: "Close preview" }).click();
     await assessment.getByRole("button", { name: "Redo fit check" }).click();
     await expect(upload).toBeFocused();
+    await expect(checkedPhoto).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (url) =>
+            fetch(url).then(
+              () => false,
+              () => true,
+            ),
+          photoUrl,
+        ),
+      )
+      .toBe(true);
     await expect(notes).toHaveValue("How do the shoulders fit?");
     assert.equal(await upload.evaluate((el) => el.files[0].name), "fit.png");
-    await page.getByRole("radio", { name: "Future" }).click();
-    await expect(
-      page.getByRole("heading", { name: "No outfit planned yet" }),
-    ).toBeVisible();
-    await checkSplit();
-    await page
-      .getByLabel("What are you planning?")
-      .fill("Outdoor graduation next week");
-    const previewRequest = page.waitForRequest(
-      (req) =>
-        req.url().endsWith("/api/plan-previews") && req.method() === "POST",
-    );
-    await page.getByRole("button", { name: "Suggest an outfit" }).click();
-    const id = (await previewRequest).postDataJSON().id;
-    objects.add(owner + "/plan-previews/" + id + ".jpg");
-    const list = page.getByRole("list", { name: "Planned outfit pieces" });
-    await expect(list.getByRole("listitem")).toHaveCount(5);
-    for (const item of [garments[0], garments[1], garments[3], garments[4]])
-      await expect(list.getByRole("link", { name: item.name })).toHaveAttribute(
-        "href",
-        "/wardrobe/" + item.id,
+    if (stage === "fit") {
+      console.log(
+        "Verified the photo submitted to Fit check, rating, zoom, garment link, 40/60 layout, mobile stacking, redo and photo URL cleanup.",
       );
-    await expect(list.getByText("Linen scarf")).toBeVisible();
-    await expect(list.getByText(/Suggested addition/)).toBeVisible();
-    await checkSplit();
-    const history = page.getByRole("region", { name: "Plan history" });
-    await expect(history.getByRole("time").first()).toHaveAttribute(
-      "datetime",
-      example.day,
-    );
-    await page.reload();
-    await expect(page.getByLabel("Planned date")).toHaveValue(example.day);
-    await expect(list.getByRole("listitem")).toHaveCount(5);
-    await expect(
-      history.getByRole("heading", { name: example.occasion }),
-    ).toHaveCount(1);
-    const artwork = page
-      .getByRole("region", { name: "Planned outfit illustration" })
-      .getByRole("img", { name: /Illustration of the planned outfit/ });
-    await expect
-      .poll(
-        async () => {
-          const state = await api("plan-previews?id=" + id);
-          if (state.job?.status === "failed") return state.job.message;
-          return state.url ? "ready" : state.job?.status;
-        },
-        { timeout: 250000, intervals: [2000, 3000, 5000] },
-      )
-      .toBe("ready");
-    await expect(artwork).toBeVisible({ timeout: 15000 });
-    await expect
-      .poll(() => artwork.evaluate((img) => img.naturalWidth))
-      .toBeGreaterThan(500);
-    await checkSplit();
-    await page.getByRole("button", { name: "Zoom outfit preview" }).click();
-    await expect(
-      page.getByRole("dialog", { name: "AI-generated outfit preview" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Close preview" }).click();
-    await page.reload();
-    await expect(artwork).toBeVisible({ timeout: 16000 });
-    await expect(list.getByRole("listitem")).toHaveCount(5);
-    await page.getByRole("button", { name: "Save plan", exact: true }).click();
-    await expect(page.getByText("Plan saved.", { exact: true })).toBeVisible();
-    await expect(
-      history.getByRole("heading", { name: example.occasion }),
-    ).toHaveCount(1);
-    await page.getByRole("button", { name: "Plan another outfit" }).click();
-    await expect(
-      page.getByRole("heading", { name: "No outfit planned yet" }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: "View plan for Outdoor graduation" })
-      .click();
-    await expect(artwork).toBeVisible();
-    assert.equal(
+    } else {
+      await page.getByRole("radio", { name: "Future" }).click();
+      await expect(
+        page.getByRole("heading", { name: "No outfit planned yet" }),
+      ).toBeVisible();
+      await checkSplit();
+      await page
+        .getByLabel("What are you planning?")
+        .fill("Outdoor graduation next week");
+      const previewRequest = page.waitForRequest(
+        (req) =>
+          req.url().endsWith("/api/plan-previews") && req.method() === "POST",
+      );
+      await page.getByRole("button", { name: "Suggest an outfit" }).click();
+      const id = (await previewRequest).postDataJSON().id;
+      objects.add(owner + "/plan-previews/" + id + ".jpg");
+      const list = page.getByRole("list", { name: "Planned outfit pieces" });
+      await expect(list.getByRole("listitem")).toHaveCount(5);
+      for (const item of [garments[0], garments[1], garments[3], garments[4]])
+        await expect(
+          list.getByRole("link", { name: item.name }),
+        ).toHaveAttribute("href", "/wardrobe/" + item.id);
+      await expect(list.getByText("Linen scarf")).toBeVisible();
+      await expect(list.getByText(/Suggested addition/)).toBeVisible();
+      await checkSplit();
+      const history = page.getByRole("region", { name: "Plan history" });
+      await expect(history.getByRole("time").first()).toHaveAttribute(
+        "datetime",
+        example.day,
+      );
+      await page.reload();
+      await expect(page.getByLabel("Planned date")).toHaveValue(example.day);
+      await expect(list.getByRole("listitem")).toHaveCount(5);
+      await expect(
+        history.getByRole("heading", { name: example.occasion }),
+      ).toHaveCount(1);
+      const artwork = page
+        .getByRole("region", { name: "Planned outfit illustration" })
+        .getByRole("img", { name: /Illustration of the planned outfit/ });
+      await expect
+        .poll(
+          async () => {
+            const state = await api("plan-previews?id=" + id);
+            if (state.job?.status === "failed") return state.job.message;
+            return state.url ? "ready" : state.job?.status;
+          },
+          { timeout: 250000, intervals: [2000, 3000, 5000] },
+        )
+        .toBe("ready");
+      await expect(artwork).toBeVisible({ timeout: 15000 });
+      await expect
+        .poll(() => artwork.evaluate((img) => img.naturalWidth))
+        .toBeGreaterThan(500);
+      await checkSplit();
+      await page.getByRole("button", { name: "Zoom outfit preview" }).click();
+      await expect(
+        page.getByRole("dialog", { name: "AI-generated outfit preview" }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Close preview" }).click();
+      await page.reload();
+      await expect(artwork).toBeVisible({ timeout: 16000 });
+      await expect(list.getByRole("listitem")).toHaveCount(5);
+      await page
+        .getByRole("button", { name: "Save plan", exact: true })
+        .click();
+      await expect(
+        page.getByText("Plan saved.", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        history.getByRole("heading", { name: example.occasion }),
+      ).toHaveCount(1);
+      await page.getByRole("button", { name: "Plan another outfit" }).click();
+      await expect(
+        page.getByRole("heading", { name: "No outfit planned yet" }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "View plan for Outdoor graduation" })
+        .click();
+      await expect(artwork).toBeVisible();
+      assert.equal(
+        checked(
+          await admin
+            .from("vp_image_jobs")
+            .select("id")
+            .eq("owner_id", owner)
+            .eq("plan_id", id),
+        ).length,
+        1,
+      );
       checked(
-        await admin
-          .from("vp_image_jobs")
-          .select("id")
-          .eq("owner_id", owner)
-          .eq("plan_id", id),
-      ).length,
-      1,
-    );
-    checked(
-      await admin.storage
-        .from("vp-history-imports")
-        .remove([
-          owner + "/plans/" + id + ".json",
-          owner + "/plan-ideas/" + id + ".json",
-        ]),
-    );
-    console.log(
-      "Verified 40/60 and mobile layouts, fit results and redo, every owned and suggested plan piece, automatic real illustration, zoom and reuse after saving and reopening.",
-    );
+        await admin.storage
+          .from("vp-history-imports")
+          .remove([
+            owner + "/plans/" + id + ".json",
+            owner + "/plan-ideas/" + id + ".json",
+          ]),
+      );
+      console.log(
+        "Verified 40/60 and mobile layouts, fit results and redo, every owned and suggested plan piece, automatic real illustration, zoom and reuse after saving and reopening.",
+      );
+    }
   }
   if (stage === "cache") {
     const tomorrow = (await api("workspace?day=tomorrow")).day;

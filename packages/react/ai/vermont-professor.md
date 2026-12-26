@@ -91,6 +91,14 @@ The pilot defaults to `gpt-4.1-mini` and a **$2 monthly limit per member**. The 
 
 History’s **Verify an outfit** action covers saved suggestions for a selected date, including outfits the wearer never logged. The wearer can accept the suggestion, record the garments actually worn, or skip the outfit. Garment-specific notes appear in the garment editor. Verification updates the confirmed wear and its last-worn dates together. A changed combination keeps its own illustration and uses the saved reference photo to generate one when needed. The stylist receives recent verified combinations and recent observations about each available garment. Migrations 011 and 012 add these capabilities. Existing suggestions and historical wear snapshots remain readable.
 
+## Fit check and wardrobe analysis
+
+Fit check shows the submitted photo alongside feedback. The stylist rates the visible clothes and styling from 1 to 10 and explains the score. If the photo lacks enough detail, the stylist asks for a clearer view. Redo releases the browser’s photo URL and returns focus to the upload.
+
+**Analyze wardrobe** reviews all owned pieces across filters, including temporarily unavailable garments. The wearer can give a focus, follow links to the pieces in each styling suggestion and select additions for Wishlist. The Shopping entry saves selections to the shopping list.
+
+Run the focused browser checks in `scripts/verify-outfit-edits.mjs` with `icons`, `fit`, `fit-live` or `analyzer`. The last two use live AI with temporary fixtures. The icons check compares rendered A1 symbols against their code points. Include new icon names in the local Material Symbols font and update its URL when its contents change.
+
 ## Verify and publish
 
 Run `npm test` and `npm run build` in the app directory. The opt-in smoke test below creates two temporary A1 test accounts, enrolls one, exercises the real API and removes both. The browser flag uses Chrome and runs keyboard-accessible form flows and focused accessibility scans on desktop and phone layouts. The live AI flag makes one billable outfit recommendation. Add `--live-images` to exercise CSV imports, live OpenAI generation and regeneration with text and a reference photo using the temporary account.

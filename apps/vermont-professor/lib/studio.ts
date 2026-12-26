@@ -80,7 +80,29 @@ const shoppingAdvice = {
 const schemas = {
   care_label: { instructions: str, uncertain: str },
   shopping_chat: shoppingAdvice,
-  wardrobe_review: shoppingAdvice,
+  wardrobe_review: {
+    ...shoppingAdvice,
+    items: { ...shoppingAdvice.items, minItems: 1 },
+    changes: {
+      minItems: 1,
+      type: "array",
+      maxItems: 5,
+      items: {
+        type: "object",
+        properties: {
+          pieces: {
+            type: "array",
+            minItems: 1,
+            maxItems: 5,
+            items: { type: "integer", minimum: 1 },
+          },
+          suggestion: str,
+        },
+        required: ["pieces", "suggestion"],
+        additionalProperties: false,
+      },
+    },
+  },
   garment: {
     name: str,
     category: { type: "string", enum: slots },
@@ -110,6 +132,7 @@ const schemas = {
     identificationEvidence: str,
   },
   fit: (availableCount: number) => ({
+    rating: { type: ["integer", "null"], minimum: 1, maximum: 10 },
     works: str,
     adjustment: str,
     swapId: { type: "integer", minimum: 0, maximum: availableCount },
@@ -175,8 +198,11 @@ const directions = {
     "Transcribe only the visible washing, bleaching, drying, ironing and professional cleaning instructions on the garment care label. Interpret only unambiguous care symbols. Put unreadable portions in uncertain. If none can be read, leave instructions empty. Do not invent settings or infer instructions from fibers. Use concise plain English.",
   shopping_chat:
     "Help the wearer add purchases to a shopping list in conversation. Use the latest request to revise the previous draft or answer your clarification question. Return the complete current list of requested items, keeping details the wearer has not changed. If the request is too vague to identify a piece, ask a short question and return no items. Reuse a wishlist name when it matches the request. Use a concise descriptive name. Capture stated brand, color, size and target price. Use relevant saved retail sizing and its system if the wearer has not specified a different size. Leave unknown fields empty. Use the note for other requirements. Reply briefly and leave saving to the wearer.",
-  wardrobe_review:
-    "Review the owned wardrobe, style and buying preferences, and any focus the wearer supplied. Summarize its coverage in a short message. Suggest up to five new, specific pieces that fill a gap or make more combinations. Give a practical reason for each in its note, naming an actual owned piece it complements when possible. Temporarily unavailable pieces are still owned. Exclude pieces already owned or on the wishlist. An empty list is appropriate when there is no useful addition. Respect stated budget and size, use empty strings for unknowns, and do not invent listings or market prices.",
+  wardrobe_review: [
+    "Consider every owned garment, including temporarily unavailable pieces. Use the wearer’s style, shopping preferences, fit preferences and optional focus. Summarize the wardrobe’s current style, one strength and the main opportunity for an update in a short message.",
+    "Use only pieces already owned in changes. Return one to five specific changes, prioritizing fresh combinations, layering, proportions, colors and simple alterations. Each change must reference the exact supplied wardrobe numbers in pieces, and explain one concrete action and why it helps in suggestion. Use available pieces for combinations. If a piece is unavailable, discuss it only for later use. Keep numbers and links out of your text. Never invent wear history, fit issues or condition.",
+    "Return one to five new garments in items, ranked by usefulness. Every new piece you mention must be selectable in items. Honor the wearer's requested additions. Choose distinct gaps or versatile upgrades and exclude pieces already owned, on the wishlist or on the shopping list. In each note, explain why the addition is useful and which owned pieces to wear it with. Leave unknown sizes, brands and prices empty.",
+  ].join(" "),
   garment:
     "Draft a garment record for review from the description and optional photo. Choose one provided category, including dresses, skirts, childrenswear and accessories when applicable. Only enter brands, materials or size details that the wearer states or a visible label supports. Use empty strings and arrays for unknowns.",
   evaluate: [
@@ -185,7 +211,11 @@ const directions = {
     "Independently give a purchaseScore from 0 (poor purchase) to 10 (excellent purchase) using wardrobe compatibility, buying preferences, fit, condition and price when supplied. Do not invent prices or details.",
     "Set shouldBuy to true if you recommend buying the item as offered, or false if you recommend skipping it. If a missing detail prevents you from recommending the purchase, suggest skipping it for now and say what to check. In advice, briefly explain the deciding factor behind the recommendation and its score.",
   ].join(" "),
-  fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. For a swap, use the exact name of an available wardrobe piece in the adjustment and put its number only in swapId. Use 0 for no swap. Keep all advice free of item IDs and URLs. Use saved corrections.",
+  fit: [
+    "Rate only the visible clothing and styling on a scale of 1 to 10. Consider drape, ease, hems, layering, coordination and the wearer’s stated goal. A 10 means the outfit works exceptionally well, 7–9 means small refinements, 4–6 means a clear adjustment would help, and 1–3 means major changes to the clothes are warranted.",
+    "Explain the rating through specific observations in works and one achievable adjustment. If no clothing fit or styling is visible, return null for rating and explain what view to provide in uncertainty. Distinguish visible details from guesses.",
+    "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. For a swap, use the exact name of an available wardrobe piece in the adjustment and put its number only in swapId. Use 0 for no swap. Keep all advice free of item IDs and URLs. Use saved corrections.",
+  ].join(" "),
   plan: "Plan a complete wearable outfit for the event. Include footwear and either a top and bottom or a one-piece. Layers, socks and accessories are additional pieces. For an active outdoor day choose bottoms and footwear suitable for movement and the forecast. Prefer suitable available wardrobe pieces. Use the wardrobe numbers once each in wearing order. If an essential is missing or unsuitable, name a specific suggested addition and give its outfit category. Include useful optional pieces. Check that all essentials and each piece mentioned in the reason appear in the lists. Give the wearer a concise occasion and explanation using garment names without IDs. Interpret the date relative to today in the wearer’s time zone. For an ambiguous date choose the next occurrence. An explicit selected date takes priority. Use the supplied forecast only for its date.",
   shopping_preferences:
     "Apply only the changes the shopper asks for to their current shopping preferences. changedFields lists only explicitly changed non-store fields. Amounts are USD or empty, condition is Used, New, Prefer used or Either. Return ordered storeActions for named additions, removals or edits. A list of preferred stores adds those stores; remove others only when explicitly requested. Use clear only for an explicit clear or complete replacement. Match existing names and distinguish a local physical Goodwill from ShopGoodwill online. Infer physical, online or both when clear. Keep kind and channel empty for unchanged details. Only use a domain or location supplied by the user; official online lookup happens when saving.",
@@ -226,10 +256,19 @@ export async function studioAdvice(
               learned: session.learnedStyle,
               ...context,
               wardrobe: wardrobe.map((g, index) => ({
-                id: mode === "plan" || mode === "fit" ? index + 1 : g.id,
+                id:
+                  mode === "plan" ||
+                  mode === "fit" ||
+                  mode === "wardrobe_review"
+                    ? index + 1
+                    : g.id,
                 name: g.name,
                 category: g.category,
-                ...(mode === "wardrobe_review" && { available: g.available }),
+                ...(mode === "wardrobe_review" && {
+                  available: g.available,
+                  condition: g.source_details?.condition,
+                  note: g.note?.slice(0, 300),
+                }),
                 customCategory: g.source_details?.collection?.name,
                 brand: g.brand,
                 color: g.color,
@@ -259,7 +298,7 @@ export async function studioAdvice(
     {
       model: process.env.VP_TEXT_MODEL || "gpt-4.1-mini",
       store: false,
-      max_output_tokens: 1400,
+      max_output_tokens: mode === "wardrobe_review" ? 2400 : 1400,
       instructions:
         directions[mode] +
         (mode === "plan" ? " " + outfitRoleGuidance : "") +

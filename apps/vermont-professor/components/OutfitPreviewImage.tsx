@@ -16,9 +16,9 @@ import {
   Stack,
 } from "./ui";
 
-const caption = "AI-generated outfit preview";
 export function OutfitPreviewImage({
   src,
+  photoLabel,
   wornOn,
   description: providedDescription,
   angle = "front",
@@ -26,22 +26,27 @@ export function OutfitPreviewImage({
   controls,
 }: {
   src: string;
+  photoLabel?: string;
   wornOn?: string;
   description?: string;
   angle?: string;
   onUnavailable?: () => Promise<void>;
   controls?: ReactNode;
 }) {
+  const caption = photoLabel ?? "AI-generated outfit preview";
   const description =
     providedDescription ??
+    photoLabel ??
     (wornOn
       ? "AI illustration of the outfit worn on " + wornOn
       : angle === "front"
         ? "Full-length AI preview of you wearing this outfit"
         : "Full-length " + angle + " view of you wearing this outfit");
-  const zoomLabel = wornOn
-    ? "Zoom outfit worn on " + wornOn
-    : "Zoom outfit preview";
+  const zoomLabel = photoLabel
+    ? "Zoom " + photoLabel.toLowerCase()
+    : wornOn
+      ? "Zoom outfit worn on " + wornOn
+      : "Zoom outfit preview";
   const [view, setView] = useState<"actual" | "fit" | null>(null);
   const thumbnail = useRef<HTMLImageElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -171,7 +176,7 @@ export function OutfitPreviewImage({
             ref={viewport}
             id={viewportId}
             role="region"
-            aria-label="Outfit image"
+            aria-label={photoLabel ?? "Outfit image"}
             tabIndex={0}
             className="outfit-preview-viewport"
             data-size={view}
