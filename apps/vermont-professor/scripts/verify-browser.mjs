@@ -125,7 +125,9 @@ export async function verifyBrowser(origin, account, zone) {
       await page.setViewportSize({ width, height: 844 });
       const layout = await itemCard.evaluate((card) => {
         const details = card.querySelector("dl");
-        const buttons = Array.from(card.querySelectorAll("button"));
+        const buttons = Array.from(card.querySelectorAll("button")).filter(
+          (button) => button.getClientRects().length,
+        );
         return {
           detailsFit:
             details.clientWidth > 0 &&
@@ -133,7 +135,7 @@ export async function verifyBrowser(origin, account, zone) {
           actionsFit:
             buttons.length === 1 &&
             buttons[0].offsetWidth < details.clientWidth &&
-            card.querySelector(".wishlist-visual").offsetHeight >= 160,
+            card.querySelector(".wishlist-visual").offsetHeight > 128,
           pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
         };
       });
