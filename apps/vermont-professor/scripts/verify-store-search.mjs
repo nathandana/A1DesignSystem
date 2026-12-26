@@ -212,7 +212,7 @@ try {
     await expect(
       general.getByRole("link", { name: "Poshmark", exact: true }),
     ).toHaveAttribute("href", /EE/);
-    await general.getByRole("switch", { name: "Use my saved sizes" }).click();
+    await general.getByRole("switch", { name: "Use my saved sizes" }).press("Space");
     await expect(
       general.getByRole("link", { name: "Poshmark", exact: true }),
     ).not.toHaveAttribute("href", /EE/);
