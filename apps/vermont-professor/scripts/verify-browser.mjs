@@ -100,7 +100,9 @@ export async function verifyBrowser(origin, account, zone) {
     await expect(more).toBeFocused();
     await more.click();
     await moreMenu.getByRole("link", { name: "Wishlist", exact: true }).click();
-    await page.getByRole("heading", { name: "Wishlist", level: 1 }).waitFor();
+    await page
+      .getByRole("heading", { name: "Wishlist", level: 1, exact: true })
+      .waitFor();
     await page
       .getByRole("heading", { name: "Your wishlist is empty" })
       .waitFor();
@@ -154,7 +156,9 @@ export async function verifyBrowser(origin, account, zone) {
       moreMenu.getByRole("link", { name: "Wishlist" }),
     ).toHaveAttribute("aria-current", "page");
     await moreMenu.getByRole("link", { name: "Shopping", exact: true }).click();
-    await page.getByRole("heading", { name: "Shopping", level: 1 }).waitFor();
+    await page
+      .getByRole("heading", { name: "Shopping", level: 1, exact: true })
+      .waitFor();
     await page
       .getByRole("heading", { name: "Your shopping list is empty" })
       .waitFor();
@@ -567,7 +571,9 @@ export async function verifyBrowser(origin, account, zone) {
       0,
     );
     await page.getByRole("link", { name: "History", exact: true }).click();
-    await page.getByRole("heading", { name: "History", level: 1 }).waitFor();
+    await page
+      .getByRole("heading", { name: "History", level: 1, exact: true })
+      .waitFor();
     await page
       .getByText("Browser-confirmed test wear.", { exact: true })
       .waitFor();

@@ -329,15 +329,13 @@ try {
         { times: 1 },
       );
       const navigation = trigger();
-      const state = page
-        .getByRole("status")
-        .filter({
-          has: page.getByRole("heading", {
-            name: title,
-            exact: true,
-            level: 1,
-          }),
-        });
+      const state = page.getByRole("status").filter({
+        has: page.getByRole("heading", {
+          name: title,
+          exact: true,
+          level: 1,
+        }),
+      });
       try {
         await expect(state.locator(".a1-message-empty--page")).toBeVisible();
         await verifyMenuIcon(state, 0xe5d5);
@@ -512,7 +510,7 @@ try {
     await expect(
       compare
         .getByRole("region", { name: "Top", exact: true })
-        .getByRole("group"),
+        .getByRole("group", { name: /^Replace / }),
     ).toHaveCount(2);
     const shirtChoice = group(garments[0]).getByRole("radio", {
       name: /Burgundy cable-knit sweater/,
