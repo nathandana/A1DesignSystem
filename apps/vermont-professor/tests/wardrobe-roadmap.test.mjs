@@ -17,7 +17,7 @@ import {
   isOutdoorGarment,
   storageCategory,
 } from "../lib/categories.ts";
-import { garmentPhotos } from "../lib/garment-photos.ts";
+import { garmentDetailImage, garmentPhotos } from "../lib/garment-photos.ts";
 import { angleFrom, angleKey } from "../lib/preview-angles.ts";
 import { inventoryRecords } from "../lib/catalog-import.ts";
 test("guest quiz round-trips all five scores, age and clothing preferences independently", () => {
@@ -108,6 +108,21 @@ test("a legacy cover is present once and camera angles are tied to a saved previ
     1,
   );
   assert.equal(garmentPhotos({ photo_path: "legacy" }).at(0).path, "legacy");
+  const sources = {
+    photo_url: "cover",
+    photo_path: "primary",
+    photos: [
+      { url: "back", path: "back" },
+      { url: "front", path: "primary" },
+    ],
+    generated_url: "saved",
+  };
+  assert.equal(garmentDetailImage(sources), "cover");
+  assert.equal(garmentDetailImage({ ...sources, photo_url: "" }), "front");
+  assert.equal(
+    garmentDetailImage({ ...sources, photo_url: "", photos: [] }),
+    "saved",
+  );
   assert.equal(angleFrom(angleKey("back", "image", "v1")), "back");
   assert.notEqual(
     angleKey("side", "image", "v1"),

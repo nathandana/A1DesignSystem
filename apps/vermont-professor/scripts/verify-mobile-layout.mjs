@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
 
 export async function verifyMobileGarmentRecord(scope) {
-  const details = scope.locator("dl");
+  const details = scope
+    .locator("dl")
+    .filter({ has: scope.page().getByText("Category", { exact: true }) });
   await expect(details).toBeVisible();
   const column = await details.boundingBox();
   assert.ok(
     column &&
-      (await details.evaluate((list) => list.scrollWidth <= list.clientWidth + 1)),
+      (await details.evaluate(
+        (list) => list.scrollWidth <= list.clientWidth + 1,
+      )),
     "Garment labels and values fit in the details column",
   );
   for (const name of ["Move to wishlist", "Delete item"]) {

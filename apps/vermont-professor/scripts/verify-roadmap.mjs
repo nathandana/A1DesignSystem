@@ -441,6 +441,13 @@ try {
   await signedPage
     .getByRole("button", { name: "View Blue cotton tee", exact: true })
     .click();
+  await signedPage.getByRole("link", { name: "Edit wardrobe record" }).click();
+  await expect(signedPage).toHaveURL(/edit[?]from=today/);
+  await signedPage.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(signedPage).toHaveURL(origin.origin + "/");
+  await signedPage
+    .getByRole("button", { name: "View Blue cotton tee", exact: true })
+    .click();
   await signedPage.getByLabel("Replace this piece").selectOption(alternative);
   await signedPage
     .getByRole("button", { name: "Replace this piece", exact: true })

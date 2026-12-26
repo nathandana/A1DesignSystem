@@ -398,7 +398,10 @@ export async function verifyBrowser(origin, account) {
     }
     await page.setViewportSize({ width: 820, height: 1050 });
     const tabletPhoto = await galleryPhoto.boundingBox();
-    const tabletDetails = await fullRecord.locator("dl").boundingBox();
+    const tabletDetails = await fullRecord
+      .locator("dl")
+      .filter({ has: page.getByText("Category", { exact: true }) })
+      .boundingBox();
     assert.ok(
       tabletPhoto &&
         tabletDetails &&

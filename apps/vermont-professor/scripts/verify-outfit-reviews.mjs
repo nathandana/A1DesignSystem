@@ -249,6 +249,10 @@ try {
   console.log(
     "Verified actual pieces, last-worn dates and use of specific comfort feedback in a future recommendation.",
   );
+  const wearsOf = async (g) =>
+    (await api("garment-care?id=" + g.id)).stats.total;
+  assert.equal(await wearsOf(sneakers), 1);
+  assert.equal(await wearsOf(boots), 0);
   const originalWear = ws.wears[0].id;
   const payload = {
     outfit,
@@ -293,6 +297,8 @@ try {
   ws = await getWs();
   assert.equal(ws.wears.length, 1);
   assert.equal(ws.wears[0].id, originalWear);
+  assert.equal(await wearsOf(boots), 1);
+  assert.equal(await wearsOf(sneakers), 0);
   assert.equal(ws.wears[0].outfit_id, outfit);
   assert.equal(ws.garments.find((g) => g.id === sneakers.id).last_worn, null);
   const archive = checked(await admin.rpc("vp_export", { p_owner: owner.id }));
@@ -311,6 +317,7 @@ try {
   ws = await getWs();
   assert.equal(ws.wears.length, 0);
   assert.equal(ws.garments.find((g) => g.id === boots.id).last_worn, null);
+  assert.equal(await wearsOf(boots), 0);
   await page.getByRole("button", { name: "Edit verification" }).click();
   assert.equal(
     await dialog.getByLabel("Why did you skip it?").inputValue(),
