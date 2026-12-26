@@ -253,21 +253,32 @@ try {
     "Verified wishlist to shopping, persistent purchase state, promotion to Wardrobe, return to Wishlist, deletion and retained historical wear. Date, category, tags, photos and identity survived transfers.",
   );
   await page.goto(target.origin + "/shopping");
-  await page.getByRole("button", { name: "Evaluate an item" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog
+  await page.getByRole("link", { name: "Evaluate an item" }).click();
+  await expect(page).toHaveURL(target.origin + "/shopping/evaluate");
+  const evaluator = page.getByRole("main");
+  await evaluator
     .getByLabel("Item photo")
     .setInputFiles({
       name: "knit.png",
       mimeType: "image/png",
       buffer: Buffer.from(await image.arrayBuffer()),
     });
-  await dialog
+  await evaluator
     .getByLabel("Price, label or fit questions")
     .fill("The item is a blue sweater. The tag says size M, asking price $15.");
-  await dialog.getByRole("button", { name: "Evaluate photo" }).click();
-  await dialog.locator("dl").waitFor({ timeout: 90000 });
-  await dialog.getByRole("button", { name: "Add to wardrobe" }).click();
+  await evaluator.getByRole("button", { name: "Evaluate photo" }).click();
+  const metric = (label) =>
+    evaluator.locator("dl > div")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .getByRole("definition");
+  await expect(metric("Purchase score")).toHaveText(
+    /^(?:10|[0-9]) out of 10 · .+/,
+    { timeout: 90000 },
+  );
+  await expect(metric("Identification confidence")).toHaveText(
+    /^(?:100|[1-9]?[0-9])% · .+/,
+  );
+  await evaluator.getByRole("button", { name: "Add to wardrobe" }).click();
   const review = page.getByRole("dialog", { name: "Add garment" });
   await review.getByLabel("Garment name").fill("Evaluator blue sweater");
   await review.getByRole("button", { name: "Save garment" }).click();

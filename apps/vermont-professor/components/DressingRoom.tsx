@@ -27,6 +27,7 @@ import { Wardrobe } from "./Wardrobe";
 import { History } from "./History";
 import { Settings } from "./Settings";
 import { Shopping, Wishlist } from "./Shopping";
+import { ShoppingEvaluator } from "./ShoppingEvaluator";
 
 type Props = {
   section:
@@ -35,6 +36,7 @@ type Props = {
     | "history"
     | "wishlist"
     | "shopping"
+    | "evaluate"
     | "onboarding"
     | "planner"
     | "fit-check"
@@ -195,7 +197,7 @@ export function DressingRoom({ section, config, garmentId }: Props) {
       </a>
       <AppNavigation
         key={session?.user.id ?? "signed-out"}
-        section={section}
+        section={section === "evaluate" ? "shopping" : section}
         signedIn={Boolean(session)}
         hasWorkspace={Boolean(session && data)}
         openReport={() => setReportOpen(true)}
@@ -340,6 +342,8 @@ export function DressingRoom({ section, config, garmentId }: Props) {
               <Wishlist api={api} refresh={refresh} data={data} />
             ) : section === "shopping" ? (
               <Shopping api={api} refresh={refresh} data={data} />
+            ) : section === "evaluate" ? (
+              <ShoppingEvaluator api={api} refresh={refresh} data={data} />
             ) : section === "settings" ? (
               <Settings data={data} api={api} refresh={refresh} />
             ) : (

@@ -124,17 +124,9 @@ export function POST(request: Request) {
         photo,
       );
       if (mode === "garment") return draftFields(row);
-      if (mode === "evaluate")
-        return {
-          ...draftFields(row),
-          size: field(row.size, "the size", 100),
-          condition: field(row.condition, "the condition", 200),
-          fit: field(row.fit, "the fit assessment", 1200),
-          advice: field(row.advice, "the purchase assessment", 1200),
-        };
       if (mode === "plan")
         return planFields({ ...row, day: chosen || row.day }, catalog, today);
-      if (mode === "fit") return row;
+      if (mode === "fit" || mode === "evaluate") return row;
       return buyingPreferences(row);
     }
     const body = await request.json();

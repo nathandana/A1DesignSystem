@@ -26,6 +26,15 @@ export type GarmentDraft = GarmentDetails & {
   condition?: string;
   size?: string;
 };
+export type ItemEvaluation = GarmentDraft & {
+  size: string;
+  condition: string;
+  fit: string;
+  advice: string;
+  purchaseScore: number;
+  identificationConfidence: number;
+  identificationEvidence: string;
+};
 export type Plan = {
   day: string;
   occasion: string;
@@ -85,6 +94,9 @@ const schemas = {
     condition: str,
     fit: str,
     advice: str,
+    purchaseScore: { type: "integer", minimum: 0, maximum: 10 },
+    identificationConfidence: { type: "integer", minimum: 0, maximum: 100 },
+    identificationEvidence: str,
   },
   fit: (availableCount: number) => ({
     works: str,
@@ -120,8 +132,11 @@ const directions = {
     "Review the owned wardrobe, style and buying preferences, and any focus the wearer supplied. Summarize its coverage in a short message. Suggest up to five new, specific pieces that fill a gap or make more combinations. Give a practical reason for each in its note, naming an actual owned piece it complements when possible. Temporarily unavailable pieces are still owned. Exclude pieces already owned or on the wishlist. An empty list is appropriate when there is no useful addition. Respect stated budget and size, use empty strings for unknowns, and do not invent listings or market prices.",
   garment:
     "Draft a garment record for review from the description and optional photo. Choose one provided category, including dresses, skirts, childrenswear and accessories when applicable. Only enter brands, materials or size details that the wearer states or a visible label supports. Use empty strings and arrays for unknowns.",
-  evaluate:
-    "Evaluate a garment for a potential purchase using the photo, any label, the wearer's stated details and buying preferences. Identify visible design, brand, size only when legible, observable condition, and what remains uncertain. Explain fit or measurements to check, wardrobe compatibility and whether it is worth considering at the known price. Do not invent market prices or details. Give a short note, fit advice and purchase advice. Use only supplied garment categories.",
+  evaluate: [
+    "Evaluate the photographed garment for a potential purchase. Choose a supplied category and use a broad name if the view is ambiguous. Only report brand and size when stated by the wearer or supported by a legible label. Leave unknowns empty. Describe visible condition and measurements to check for fit.",
+    "Estimate identificationConfidence from 0 (no identifying evidence) to 100 (the identity is clear) for the garment name you give. In identificationEvidence, briefly describe which visible features, label or wearer-supplied details support that identification and what is unclear.",
+    "Independently give a purchaseScore from 0 (poor purchase) to 10 (excellent purchase) using wardrobe compatibility, buying preferences, condition and price when supplied. Explain that score and any details worth checking in the purchase advice. Do not invent prices or details.",
+  ].join(" "),
   fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. For a swap, use the exact name of an available wardrobe piece in the adjustment and put its number only in swapId. Use 0 for no swap. Keep all advice free of item IDs and URLs. Use saved corrections.",
   plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. Choose owned pieces by their numbered IDs in the supplied wardrobe. List each chosen number once in wearing order, including relevant basics and layers. Use an empty list if no owned pieces fit. Put missing or optional pieces in additions by name. Return a concise occasion and reason, using garment names in the explanation.",
   shopping_preferences:
@@ -226,6 +241,7 @@ export async function studioAdvice(
     );
   try {
     const row = JSON.parse(text);
+    if (mode === "evaluate") return evaluationFields(row);
     if (mode === "fit") return readFitAdvice(row, wardrobe);
     if (mode === "plan") {
       row.ids = row.ids
@@ -255,6 +271,29 @@ export function draftFields(row: GarmentDraft): GarmentDraft {
     materials: uniqueTerms(row.materials),
     tags: uniqueTerms(row.tags),
     subcategory: field(row.subcategory, "the subcategory", 100),
+  };
+}
+function evaluationFields(row: ItemEvaluation): ItemEvaluation {
+  for (const key of ["purchaseScore", "identificationConfidence"] as const) {
+    const value = row[key];
+    const { minimum, maximum } = schemas.evaluate[key];
+    if (!Number.isInteger(value) || value < minimum || value > maximum)
+      throw new Error("Invalid item evaluation score.");
+  }
+  return {
+    ...draftFields(row),
+    size: field(row.size, "the size", 100),
+    condition: field(row.condition, "the condition", 200),
+    fit: field(row.fit, "the fit assessment", 1200),
+    advice: field(row.advice, "the purchase assessment", 1200, true),
+    purchaseScore: row.purchaseScore,
+    identificationConfidence: row.identificationConfidence,
+    identificationEvidence: field(
+      row.identificationEvidence,
+      "the identification evidence",
+      1200,
+      true,
+    ),
   };
 }
 export function planFields(

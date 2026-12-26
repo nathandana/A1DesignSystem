@@ -120,6 +120,8 @@ Report accepts a bug or feature request with the current page. Open it from More
 
 ## Item lifecycle
 
+In Shopping, **Evaluate an item** opens the photo evaluator at `/shopping/evaluate`. The purchase score ranges from 0 to 10 and reflects how well the piece suits the wearer’s wardrobe and buying preferences. The identification confidence percentage estimates how sure the stylist is of the item’s identity. Each estimate comes with an explanation. **Add to wardrobe** opens the garment and its photo for review, with the assessment in the editable notes.
+
 Migration 017 gives every garment a date added and a catalog state. The wardrobe, wishlist, shopping checklist and evaluator share item IDs, private photos, categories and tags. A stylist suggestion can include proposed pieces. Saving the outfit and its new wishlist entries is transactional. Purchasing a piece keeps its identity, and a confirmed wear requires actual available pieces. A deletion removes an item from active lists and retains its historical snapshots. Migration 018 restores report and preview metadata in the same transaction as the catalog.
 
 To install or refresh the macOS report monitor, set the private VP_REPORT_OWNER in the app environment and run `python3 scripts/install-report-monitor.py` with Node, Codex and Netlify on the path. Run `node --env-file=.env.local scripts/verify-report-monitor.mjs` to exercise the installed worker with a disposable member and a request that needs clarification. Each worker checks out the Professor app and its project guides.

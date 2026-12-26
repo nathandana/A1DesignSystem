@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { garmentDetails } from "../lib/garment-details";
 import { slotLabels, type Garment, type Workspace } from "../lib/wardrobe";
-import type { GarmentDraft } from "../lib/studio";
 import type { ShoppingMode } from "../lib/shopping";
 import {
   Button,
@@ -10,7 +9,6 @@ import {
   Card,
   CheckboxGroup,
   DefinitionList,
-  Dialog,
   ErrorNote,
   Grid,
   Heading,
@@ -19,152 +17,15 @@ import {
   Paragraph,
   Stack,
   Swatch,
-  TextareaField,
-  TextField,
   jsonPost,
   useAction,
   type Actions,
 } from "./ui";
 import { GarmentForm } from "./Wardrobe";
 import { ItemActions } from "./ItemActions";
-import { resizePhoto } from "./resize-photo";
 import { ShoppingAssistant } from "./ShoppingAssistant";
 type Props = Actions & { data: Workspace };
 type ListPage = { items: Garment[]; plate?: string };
-type Evaluation = GarmentDraft & {
-  size: string;
-  condition: string;
-  fit: string;
-  advice: string;
-};
-function ShoppingEvaluator({
-  api,
-  close,
-  review,
-}: {
-  api: Actions["api"];
-  close: () => void;
-  review: (d: Partial<GarmentDraft>, f?: File) => void;
-}) {
-  const [file, setFile] = useState<File>(),
-    [url, setUrl] = useState(""),
-    [note, setNote] = useState(""),
-    [advice, setAdvice] = useState<Evaluation>(),
-    task = useAction();
-  useEffect(() => {
-    if (!file) {
-      setUrl("");
-      return;
-    }
-    const next = URL.createObjectURL(file);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [file]);
-  return (
-    <Dialog
-      open
-      title="Evaluate an item"
-      aria-label="Evaluate an item"
-      onClose={task.pending ? undefined : close}
-    >
-      <Stack gap={16}>
-        <TextField
-          type="file"
-          accept="image/*"
-          label="Item photo"
-          hint="Choose or take a photo of the garment or its label."
-          onChange={(e) => {
-            setFile(e.target.files?.[0]);
-            setAdvice(undefined);
-          }}
-        />
-        {url && (
-          <img
-            className="shopping-evaluator-photo"
-            src={url}
-            alt="Item selected for evaluation"
-          />
-        )}
-        <TextareaField
-          label="Price, label or fit questions"
-          value={note}
-          rows={2}
-          maxLength={1200}
-          onChange={(e) => {
-            setNote(e.target.value);
-            setAdvice(undefined);
-          }}
-        />
-        <Button
-          disabled={!file}
-          loading={task.pending}
-          onClick={() =>
-            void task.run(async () => {
-              const form = new FormData();
-              form.set("mode", "evaluate");
-              form.set("prompt", note);
-              form.set("photo", await resizePhoto(file!));
-              setAdvice(
-                await api<Evaluation>("style-studio", {
-                  method: "POST",
-                  body: form,
-                }),
-              );
-            })
-          }
-        >
-          Evaluate photo
-        </Button>
-        {advice && (
-          <>
-            <Heading as="h3" size="md">
-              {advice.name}
-            </Heading>
-            <DefinitionList
-              items={[
-                ["Brand", advice.brand],
-                ["Size", advice.size],
-                ["Fit", advice.fit],
-                ["Condition", advice.condition],
-              ].map(([label, value]) => ({
-                label,
-                value: value || "Unconfirmed",
-              }))}
-            />
-            <Paragraph>{advice.advice}</Paragraph>
-          </>
-        )}
-        <ErrorNote message={task.error} />
-        <ButtonContainer>
-          <Button
-            variant="secondary"
-            disabled={task.pending || (!file && !note.trim())}
-            onClick={() =>
-              review(
-                {
-                  ...advice,
-                  note: [advice?.note, advice?.fit, advice?.advice, note]
-                    .filter(Boolean)
-                    .join("\n")
-                    .slice(0, 1200),
-                  tags: [
-                    ...new Set([...(advice?.tags ?? []), "Under evaluation"]),
-                  ],
-                },
-                file,
-              )
-            }
-          >
-            Add to wardrobe
-          </Button>
-          <Button variant="tertiary" onClick={close}>
-            Done
-          </Button>
-        </ButtonContainer>
-      </Stack>
-    </Dialog>
-  );
-}
 function Lists({
   list,
   api,
@@ -176,13 +37,8 @@ function Lists({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [editing, setEditing] = useState<Garment | null | undefined>(),
-    [assistant, setAssistant] = useState<ShoppingMode | null>(null),
-    [evaluating, setEvaluating] = useState(false);
-  const [evaluation, setEvaluation] = useState<{
-      draft: Partial<GarmentDraft>;
-      file?: File;
-    }>(),
-    task = useAction();
+    [assistant, setAssistant] = useState<ShoppingMode | null>(null);
+  const task = useAction();
   const reload = useCallback(async () => {
     setPage(await api<ListPage>("catalog-items?list=" + list));
     setError("");
@@ -237,11 +93,7 @@ function Lists({
               >
                 Evaluate wardrobe
               </Button>
-              <Button
-                variant="secondary"
-                aria-haspopup="dialog"
-                onClick={() => setEvaluating(true)}
-              >
+              <Button as="a" variant="secondary" href="/shopping/evaluate">
                 Evaluate an item
               </Button>
             </>
@@ -441,31 +293,6 @@ function Lists({
           garments={[...data.garments, ...rows]}
           customCategories={data.customCategories}
           close={() => setEditing(undefined)}
-        />
-      )}
-      {evaluating && (
-        <ShoppingEvaluator
-          api={api}
-          close={() => setEvaluating(false)}
-          review={(draft, file) => {
-            setEvaluating(false);
-            setEvaluation({ draft, file });
-          }}
-        />
-      )}
-      {evaluation && (
-        <GarmentForm
-          api={api}
-          refresh={async () => {
-            await refreshAll();
-            setNotice("Added to Wardrobe.");
-          }}
-          garment={null}
-          draft={evaluation.draft}
-          draftPhoto={evaluation.file}
-          garments={data.garments}
-          customCategories={data.customCategories}
-          close={() => setEvaluation(undefined)}
         />
       )}
     </Stack>

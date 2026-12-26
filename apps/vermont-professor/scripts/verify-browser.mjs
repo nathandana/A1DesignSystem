@@ -182,8 +182,13 @@ export async function verifyBrowser(origin, account) {
     assert.equal(dark.scheme, "dark");
     await capture("shopping-list-dark-desktop");
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Evaluate an item" }).click();
-    const evaluator = page.getByRole("dialog", { name: "Evaluate an item" });
+    await page.getByRole("link", { name: "Evaluate an item" }).click();
+    await expect(page).toHaveURL(origin + "/shopping/evaluate");
+    await page.reload();
+    const evaluator = page.getByRole("main");
+    await expect(
+      evaluator.getByRole("heading", { name: "Evaluate an item", level: 1 }),
+    ).toBeVisible();
     const itemPhoto = evaluator.getByLabel("Item photo");
     assert.equal(await itemPhoto.getAttribute("accept"), "image/*");
     assert.equal(await itemPhoto.getAttribute("capture"), null);
@@ -221,7 +226,8 @@ export async function verifyBrowser(origin, account) {
     );
     assert.equal(await questions.inputValue(), "Check the fit.");
     await capture("shopping-evaluator-mobile");
-    await evaluator.getByRole("button", { name: "Done" }).click();
+    await evaluator.getByRole("link", { name: "Back to shopping" }).click();
+    await expect(page).toHaveURL(origin + "/shopping");
     const light = await itemCard.evaluate(surfaces);
     assert.notEqual(light.page, dark.page, "Page follows the system appearance");
     assert.notEqual(
