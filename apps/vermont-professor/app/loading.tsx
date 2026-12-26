@@ -1,18 +1,18 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useProfessorSession } from "../components/ProfessorSession";
+import { useOptionalProfessorSession } from "../components/ProfessorSession";
 import { DressingRoom } from "../components/DressingRoom";
 import { workspaceKey } from "../lib/workspace-cache";
 import { LoadingState } from "../components/LoadingState";
 import { Section } from "../components/ui";
 
 export default function Loading() {
-  const { cache, session } = useProfessorSession();
+  const account = useOptionalProfessorSession();
   const path = usePathname();
   if (
     path === "/" &&
-    session &&
-    cache.read(
+    account?.session &&
+    account.cache.read(
       workspaceKey(
         "workspace",
         Intl.DateTimeFormat().resolvedOptions().timeZone,

@@ -22,8 +22,9 @@ type Account = {
   cache: WorkspaceCache;
 };
 const AccountContext = createContext<Account | null>(null);
+export const useOptionalProfessorSession = () => useContext(AccountContext);
 export function useProfessorSession() {
-  const account = useContext(AccountContext);
+  const account = useOptionalProfessorSession();
   if (!account) throw new Error("Missing Professor session.");
   return account;
 }

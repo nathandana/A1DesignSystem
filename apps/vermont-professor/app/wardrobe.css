@@ -114,6 +114,26 @@ html.vp-theme.a1-theme-dark {
   --component-slider-thumb-color: var(--semantic-color-text-accent);
 }
 
+html.vp-theme,
+.vp-theme .vp-app-header {
+  background-color: var(
+    --vp-page-background,
+    var(--semantic-color-surface-page)
+  );
+}
+html.vp-theme {
+  --vp-header-height: calc(
+    var(--component-top-header-height) + env(safe-area-inset-top, 0px)
+  );
+  scroll-padding-block-start: var(--vp-header-height);
+}
+.vp-theme .vp-app-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--component-top-header-z-index);
+  height: var(--vp-header-height);
+  padding-block-start: env(safe-area-inset-top, 0px);
+}
 body {
   margin: 0;
   min-height: 100dvh;
@@ -137,10 +157,11 @@ main {
     scroll-padding-block-end: var(--vp-bottom-nav-space);
   }
   body {
-    padding-block-start: env(safe-area-inset-top, 0px);
     padding-block-end: var(--vp-bottom-nav-space);
   }
-  .vp-theme .vp-desktop-header {
+  .vp-app-header .a1-top-header__nav,
+  .vp-app-header .a1-top-header__hamburger,
+  .vp-app-header .a1-top-header__end {
     display: none;
   }
   .vp-theme .a1-bottom-drawer {

@@ -33,7 +33,24 @@ export async function verifyMobileOutfitLayout(page) {
   const actions = page
     .getByRole("main")
     .getByRole("group", { name: "Outfit actions" });
-  await expect(page.getByRole("banner")).toHaveCount(0);
+  const header = page.getByRole("banner");
+  await expect(
+    header.getByRole("link", { name: "Vermont Professor" }),
+  ).toBeVisible();
+  assert.equal(
+    await page
+      .locator('meta[name="apple-mobile-web-app-status-bar-style"]')
+      .count(),
+    0,
+  );
+  const style = await header.evaluate((el) => ({
+    pos: getComputedStyle(el).position,
+    color: getComputedStyle(el).backgroundColor,
+    page: getComputedStyle(document.body).backgroundColor,
+  }));
+  assert.equal(style.pos, "sticky");
+  assert.equal(style.color, style.page);
+  assert.notEqual(style.color, "rgba(0, 0, 0, 0)");
   await expect(nav.getByRole("link", { name: "Stylist" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -77,5 +94,9 @@ export async function verifyMobileOutfitLayout(page) {
     "All outfit actions clear the navigation",
   );
   assert.deepEqual(await nav.boundingBox(), bar);
+  assert.ok(
+    Math.abs((await header.boundingBox()).y) <= 1,
+    "The header remains at the viewport top while scrolling.",
+  );
   await page.evaluate(() => window.scrollTo(0, 0));
 }

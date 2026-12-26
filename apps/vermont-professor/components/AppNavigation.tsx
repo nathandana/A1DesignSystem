@@ -142,55 +142,57 @@ export function AppNavigation(props: Props) {
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  if (mobile) return <MobileNavigation {...props} />;
   return (
-    <TopHeader
-      className="vp-desktop-header"
-      logoText={<span className="wordmark">Vermont Professor</span>}
-      navIconPosition={hasWorkspace ? "start" : "hidden"}
-      navItems={
-        hasWorkspace
-          ? [...primaryLinks, ...moreLinks].map(({ id, label, href }) => ({
-              id,
-              label,
-              href,
-              active: section === id,
-            }))
-          : []
-      }
-      actions={
-        signedIn
-          ? [
-              {
-                id: "settings",
-                icon: "settings",
-                label: "Settings menu",
-                active: section === "settings",
-                items: [
-                  ...accountLinks,
-                  { label: "Sign out", onClick: signOut },
-                ],
-              },
-            ]
-          : []
-      }
-      endContent={
-        signedIn ? (
-          <IconButton
-            size="sm"
-            variant="secondary"
-            icon="edit"
-            label="Report"
-            title="Report a bug or request a feature"
-            aria-haspopup="dialog"
-            onClick={openReport}
-          />
-        ) : (
-          <Link size="sm" href={accountUrl}>
-            A1 account
-          </Link>
-        )
-      }
-    />
+    <>
+      <TopHeader
+        className="vp-app-header"
+        logoText={<span className="wordmark">Vermont Professor</span>}
+        navIconPosition={hasWorkspace && !mobile ? "start" : "hidden"}
+        navItems={
+          hasWorkspace && !mobile
+            ? [...primaryLinks, ...moreLinks].map(({ id, label, href }) => ({
+                id,
+                label,
+                href,
+                active: section === id,
+              }))
+            : []
+        }
+        actions={
+          signedIn && !mobile
+            ? [
+                {
+                  id: "settings",
+                  icon: "settings",
+                  label: "Settings menu",
+                  active: section === "settings",
+                  items: [
+                    ...accountLinks,
+                    { label: "Sign out", onClick: signOut },
+                  ],
+                },
+              ]
+            : []
+        }
+        endContent={
+          mobile ? null : signedIn ? (
+            <IconButton
+              size="sm"
+              variant="secondary"
+              icon="edit"
+              label="Report"
+              title="Report a bug or request a feature"
+              aria-haspopup="dialog"
+              onClick={openReport}
+            />
+          ) : (
+            <Link size="sm" href={accountUrl}>
+              A1 account
+            </Link>
+          )
+        }
+      />
+      {mobile && <MobileNavigation {...props} />}
+    </>
   );
 }
