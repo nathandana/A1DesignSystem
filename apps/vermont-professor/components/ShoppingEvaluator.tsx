@@ -81,6 +81,8 @@ export function ShoppingEvaluator({
     setEvaluation(undefined);
     setSaved(false);
   }
+  const recommendation =
+    evaluation && (evaluation.shouldBuy ? "Buy this item." : "Skip this item.");
   const wardrobeAction = saved ? (
     <Paragraph role="status">Added to Wardrobe.</Paragraph>
   ) : (
@@ -153,14 +155,16 @@ export function ShoppingEvaluator({
                 direction="column"
                 items={[
                   {
-                    label: "Purchase score",
+                    label: "Purchase recommendation",
                     value: (
                       <>
-                        <strong>{evaluation.purchaseScore} out of 10</strong>
-                        {" · "}
-                        {evaluation.advice}
+                        <strong>{recommendation}</strong> {evaluation.advice}
                       </>
                     ),
+                  },
+                  {
+                    label: "Purchase score",
+                    value: <strong>{evaluation.purchaseScore} out of 10</strong>,
                   },
                   {
                     label: "Identification confidence",
@@ -220,9 +224,9 @@ export function ShoppingEvaluator({
             note: [
               note.trim(),
               evaluation &&
-                `Purchase score ${evaluation.purchaseScore} out of 10. Identification confidence ${evaluation.identificationConfidence}%.`,
-              evaluation?.identificationEvidence,
+                `${recommendation} Purchase score ${evaluation.purchaseScore} out of 10. Identification confidence ${evaluation.identificationConfidence}%.`,
               evaluation?.advice,
+              evaluation?.identificationEvidence,
               evaluation?.fit,
               evaluation?.note,
             ]

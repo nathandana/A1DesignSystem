@@ -14,6 +14,7 @@ const tote = {
   condition: "Worn handles",
   fit: "Check the strap drop.",
   note: "",
+  shouldBuy: false,
   advice: "The handles need repair before the bag can carry groceries.",
   purchaseScore: 2,
   identificationConfidence: 95,
@@ -48,8 +49,11 @@ function evaluate(reply, inspect = () => {}) {
   );
 }
 
-test("an item evaluation returns independent purchase and identification estimates with supporting details", async () => {
+test("an item evaluation recommends buying or skipping, with a reason and independent purchase and identification estimates", async () => {
   const result = await evaluate(tote, ({ required, properties }) => {
+    assert.ok(required.includes("shouldBuy"));
+    assert.deepEqual(properties.shouldBuy, { type: "boolean" });
+    assert.ok(required.includes("advice"));
     for (const [key, maximum] of [
       ["purchaseScore", 10],
       ["identificationConfidence", 100],
@@ -64,17 +68,26 @@ test("an item evaluation returns independent purchase and identification estimat
     assert.ok(required.includes("identificationEvidence"));
   });
   assert.deepEqual(result, tote);
-  for (const [purchaseScore, identificationConfidence] of [
-    [0, 100],
-    [10, 0],
+  for (const assessment of [
+    { purchaseScore: 0, identificationConfidence: 100 },
+    {
+      condition: "Reinforced handles in good condition",
+      shouldBuy: true,
+      advice: "The reinforced handles suit your weekly grocery trips.",
+      purchaseScore: 10,
+      identificationConfidence: 0,
+    },
   ]) {
-    const reply = { ...tote, purchaseScore, identificationConfidence };
+    const reply = { ...tote, ...assessment };
     assert.deepEqual(await evaluate(reply), reply);
   }
 });
 
-test("malformed evaluation estimates and missing evidence produce a retryable provider error", async () => {
+test("an invalid recommendation, estimate or explanation produces a retryable provider error", async () => {
   for (const [key, value] of [
+    ["shouldBuy", undefined],
+    ["shouldBuy", "false"],
+    ["advice", ""],
     ["purchaseScore", -1],
     ["purchaseScore", 11],
     ["purchaseScore", 2.5],

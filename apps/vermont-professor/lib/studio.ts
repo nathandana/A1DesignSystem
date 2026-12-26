@@ -30,6 +30,7 @@ export type ItemEvaluation = GarmentDraft & {
   size: string;
   condition: string;
   fit: string;
+  shouldBuy: boolean;
   advice: string;
   purchaseScore: number;
   identificationConfidence: number;
@@ -94,8 +95,9 @@ const schemas = {
     size: str,
     condition: str,
     fit: str,
-    advice: str,
     purchaseScore: { type: "integer", minimum: 0, maximum: 10 },
+    shouldBuy: { type: "boolean" },
+    advice: str,
     identificationConfidence: { type: "integer", minimum: 0, maximum: 100 },
     identificationEvidence: str,
   },
@@ -163,7 +165,8 @@ const directions = {
   evaluate: [
     "Evaluate the photographed garment for a potential purchase. Choose a supplied category and use a broad name if the view is ambiguous. Only report brand and size when stated by the wearer or supported by a legible label. Leave unknowns empty. Describe visible condition and measurements to check for fit.",
     "Estimate identificationConfidence from 0 (no identifying evidence) to 100 (the identity is clear) for the garment name you give. In identificationEvidence, briefly describe which visible features, label or wearer-supplied details support that identification and what is unclear.",
-    "Independently give a purchaseScore from 0 (poor purchase) to 10 (excellent purchase) using wardrobe compatibility, buying preferences, condition and price when supplied. Explain that score and any details worth checking in the purchase advice. Do not invent prices or details.",
+    "Independently give a purchaseScore from 0 (poor purchase) to 10 (excellent purchase) using wardrobe compatibility, buying preferences, fit, condition and price when supplied. Do not invent prices or details.",
+    "Set shouldBuy to true if you recommend buying the item as offered, or false if you recommend skipping it. If a missing detail prevents you from recommending the purchase, suggest skipping it for now and say what to check. In advice, briefly explain the deciding factor behind the recommendation and its score.",
   ].join(" "),
   fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. For a swap, use the exact name of an available wardrobe piece in the adjustment and put its number only in swapId. Use 0 for no swap. Keep all advice free of item IDs and URLs. Use saved corrections.",
   plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. Choose owned pieces by their numbered IDs in the supplied wardrobe. List each chosen number once in wearing order, including relevant basics and layers. Use an empty list if no owned pieces fit. Put missing or optional pieces in additions by name. Return a concise occasion and reason, using garment names in the explanation.",
@@ -311,6 +314,8 @@ export function draftFields(row: GarmentDraft): GarmentDraft {
   };
 }
 function evaluationFields(row: ItemEvaluation): ItemEvaluation {
+  if (typeof row.shouldBuy !== "boolean")
+    throw new Error("Invalid purchase recommendation.");
   for (const key of ["purchaseScore", "identificationConfidence"] as const) {
     const value = row[key];
     const { minimum, maximum } = schemas.evaluate[key];
@@ -322,6 +327,7 @@ function evaluationFields(row: ItemEvaluation): ItemEvaluation {
     size: field(row.size, "the size", 100),
     condition: field(row.condition, "the condition", 200),
     fit: field(row.fit, "the fit assessment", 1200),
+    shouldBuy: row.shouldBuy,
     advice: field(row.advice, "the purchase assessment", 1200, true),
     purchaseScore: row.purchaseScore,
     identificationConfidence: row.identificationConfidence,

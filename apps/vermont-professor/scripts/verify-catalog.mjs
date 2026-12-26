@@ -281,10 +281,13 @@ try {
       .locator("dl > div")
       .filter({ has: page.getByText(label, { exact: true }) })
       .getByRole("definition");
-  await expect(metric("Purchase score")).toHaveText(
-    /^(?:10|[0-9]) out of 10 · .+/,
+  const recommendation = metric("Purchase recommendation");
+  await expect(recommendation).toHaveText(
+    /^(?:Buy|Skip) this item\. \S/,
     { timeout: 90000 },
   );
+  const decision = await recommendation.locator("strong").innerText();
+  await expect(metric("Purchase score")).toHaveText(/^(?:10|[0-9]) out of 10$/);
   await expect(metric("Identification confidence")).toHaveText(
     /^(?:100|[1-9]?[0-9])% · .+/,
   );
@@ -297,6 +300,7 @@ try {
   const evaluated = (await ws()).garments.find(
     (g) => g.name === "Evaluator blue sweater",
   );
+  assert.ok(evaluated.note.includes(decision));
   assert.ok(
     evaluated.photo_url &&
       evaluated.date_added &&
