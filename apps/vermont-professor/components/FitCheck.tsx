@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { FitAdvice } from "../lib/studio";
+import { fitSwapLink, type FitAdvice } from "../lib/fit-advice";
 import type { Garment, Workspace } from "../lib/wardrobe";
 import {
   Button,
@@ -17,6 +17,32 @@ import {
   type Api,
 } from "./ui";
 import { resizePhoto } from "./resize-photo";
+
+function FitAdjustment({
+  advice,
+  garments,
+}: {
+  advice: FitAdvice;
+  garments: Garment[];
+}) {
+  const swap = fitSwapLink(advice, garments);
+  const link = swap && <Link href={swap.href}>{swap.label}</Link>;
+  if (swap?.index === undefined)
+    return (
+      <>
+        <Paragraph>{advice.adjustment}</Paragraph>
+        {link}
+      </>
+    );
+  return (
+    <Paragraph>
+      {advice.adjustment.slice(0, swap.index)}
+      {link}
+      {advice.adjustment.slice(swap.index + swap.label.length)}
+    </Paragraph>
+  );
+}
+
 export function FitCheck({
   api,
   data,
@@ -56,7 +82,6 @@ export function FitCheck({
       setApproved(false);
     });
   }
-  const swap = data.garments.find((g) => g.id === advice?.swapId);
   return (
     <Stack gap={16} align="start">
       <Heading as={garment ? "h2" : "h1"}>
@@ -102,8 +127,7 @@ export function FitCheck({
           <Heading as="h3" size="sm">
             One adjustment
           </Heading>
-          <Paragraph>{advice.adjustment}</Paragraph>
-          {swap && <Link href={"/wardrobe/" + swap.id}>{swap.name}</Link>}
+          <FitAdjustment advice={advice} garments={data.garments} />
           {advice.uncertainty && (
             <Paragraph size="sm" color="muted">
               {advice.uncertainty}

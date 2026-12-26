@@ -1,4 +1,5 @@
 import { audienceGuidance, wearerContext } from "./style-quiz.ts";
+import { readFitAdvice } from "./fit-advice.ts";
 import {
   garmentDetails,
   uniqueTerms,
@@ -24,12 +25,6 @@ export type GarmentDraft = GarmentDetails & {
   note: string;
   condition?: string;
   size?: string;
-};
-export type FitAdvice = {
-  works: string;
-  adjustment: string;
-  swapId: string;
-  uncertainty: string;
 };
 export type Plan = {
   day: string;
@@ -91,7 +86,12 @@ const schemas = {
     fit: str,
     advice: str,
   },
-  fit: { works: str, adjustment: str, swapId: str, uncertainty: str },
+  fit: (availableCount: number) => ({
+    works: str,
+    adjustment: str,
+    swapId: { type: "integer", minimum: 0, maximum: availableCount },
+    uncertainty: str,
+  }),
   plan: (availableCount: number) => ({
     day: str,
     occasion: str,
@@ -122,7 +122,7 @@ const directions = {
     "Draft a garment record for review from the description and optional photo. Choose one provided category, including dresses, skirts, childrenswear and accessories when applicable. Only enter brands, materials or size details that the wearer states or a visible label supports. Use empty strings and arrays for unknowns.",
   evaluate:
     "Evaluate a garment for a potential purchase using the photo, any label, the wearer's stated details and buying preferences. Identify visible design, brand, size only when legible, observable condition, and what remains uncertain. Explain fit or measurements to check, wardrobe compatibility and whether it is worth considering at the known price. Do not invent market prices or details. Give a short note, fit advice and purchase advice. Use only supplied garment categories.",
-  fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. Only suggest a swap from the available wardrobe and return its exact ID, otherwise an empty string. Use saved corrections.",
+  fit: "Give practical, constructive clothing feedback. Say what works and one concrete change. Assess visible drape, garment ease, hems and layering. Never assess the person's attractiveness, weight, identity or developmental characteristics. Identify uncertainty when a view or label is missing. For a child or teen keep the advice age appropriate and about comfort and movement. For a swap, use the exact name of an available wardrobe piece in the adjustment and put its number only in swapId. Use 0 for no swap. Keep all advice free of item IDs and URLs. Use saved corrections.",
   plan: "Interpret the future event and any date or relative weekday in the request relative to today, in the wearer’s time zone. If a date is ambiguous choose the next occurrence and show the interpreted date for their review. An explicit selected date takes priority. Use the supplied forecast only for its date. Choose owned pieces by their numbered IDs in the supplied wardrobe. List each chosen number once in wearing order, including relevant basics and layers. Use an empty list if no owned pieces fit. Put missing or optional pieces in additions by name. Return a concise occasion and reason, using garment names in the explanation.",
   shopping_preferences:
     "Translate the wearer’s description into editable buying preferences. Prices are nonnegative USD amounts or empty. Use only brands and stores the wearer names. Condition must be Used, New, Either, or Prefer used. Leave unknowns open.",
@@ -160,7 +160,7 @@ export async function studioAdvice(
         learned: session.learnedStyle,
         ...context,
         wardrobe: wardrobe.map((g, index) => ({
-          id: mode === "plan" ? index + 1 : g.id,
+          id: mode === "plan" || mode === "fit" ? index + 1 : g.id,
           name: g.name,
           category: g.category,
           ...(mode === "wardrobe_review" && { available: g.available }),
@@ -185,7 +185,9 @@ export async function studioAdvice(
     });
   }
   const properties =
-    mode === "plan" ? schemas.plan(wardrobe.length) : schemas[mode];
+    mode === "plan" || mode === "fit"
+      ? schemas[mode](wardrobe.length)
+      : schemas[mode];
   const result = await requestAdvice(
     session,
     {
@@ -224,6 +226,7 @@ export async function studioAdvice(
     );
   try {
     const row = JSON.parse(text);
+    if (mode === "fit") return readFitAdvice(row, wardrobe);
     if (mode === "plan") {
       row.ids = row.ids
         .filter(

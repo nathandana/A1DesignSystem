@@ -21,7 +21,6 @@ import {
   draftFields,
   planFields,
   studioAdvice,
-  type FitAdvice,
   type Plan,
 } from "../../../lib/studio";
 import {
@@ -135,14 +134,7 @@ export function POST(request: Request) {
         };
       if (mode === "plan")
         return planFields({ ...row, day: chosen || row.day }, catalog, today);
-      if (mode === "fit")
-        return {
-          works: field(row.works, "what works", 1000, true),
-          adjustment: field(row.adjustment, "the adjustment", 1000, true),
-          uncertainty: field(row.uncertainty, "the photo limitations", 800),
-          swapId:
-            catalog.find((g) => g.available && g.id === row.swapId)?.id ?? "",
-        } satisfies FitAdvice;
+      if (mode === "fit") return row;
       return buyingPreferences(row);
     }
     const body = await request.json();
