@@ -523,19 +523,23 @@ export function Wardrobe(
     ) : null;
   if (props.garmentId)
     return (
-      <Stack gap={24} align="start">
-        <Link href="/wardrobe">Wardrobe</Link>
-        {full ? (
+      <Stack gap={24}>
+        <Stack gap={8} align="start">
+          <Link href="/wardrobe">Wardrobe</Link>
+          <Heading as="h1">{full?.name ?? "Garment unavailable"}</Heading>
+        </Stack>
+        {full && (
           <>
-            <Heading as="h1">{full.name}</Heading>
-            <Grid columns={{ xs: 1, md: 2 }} gap={24}>
+            <Grid columns={{ xs: 1, md: 2 }} gap={24} alignItems="start">
               <GarmentGallery
                 garment={full}
                 api={props.api}
                 refresh={props.refresh}
               />
-              <Stack gap={16} align="start">
-                <Button onClick={() => setEditing(full)}>Edit garment</Button>
+              <Stack gap={16}>
+                <ButtonContainer>
+                  <Button onClick={() => setEditing(full)}>Edit garment</Button>
+                </ButtonContainer>
                 <GarmentRecord garment={full} large />
                 <ItemActions
                   item={full}
@@ -553,8 +557,6 @@ export function Wardrobe(
             </Grid>
             {editForm}
           </>
-        ) : (
-          <Heading as="h1">Garment unavailable</Heading>
         )}
       </Stack>
     );
@@ -779,7 +781,7 @@ export function Wardrobe(
           aria-label={quick.name}
           onClose={() => setPreview(null)}
         >
-          <Stack gap={16} align="start">
+          <Stack gap={16}>
             <GarmentRecord garment={quick} />
             <ItemActions
               item={quick}
@@ -862,6 +864,7 @@ export function GarmentRecord({
         </div>
       )}
       <DefinitionList
+        labelWidth="fixed"
         items={fields
           .filter(([, v]) => v)
           .map(([label, value]) => ({ label: label!, value: value! }))}

@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
 
+export async function verifyMobileGarmentRecord(scope) {
+  const details = scope.locator("dl");
+  await expect(details).toBeVisible();
+  const column = await details.boundingBox();
+  assert.ok(
+    column &&
+      (await details.evaluate((list) => list.scrollWidth <= list.clientWidth + 1)),
+    "Garment labels and values fit in the details column",
+  );
+  for (const name of ["Move to wishlist", "Delete item"]) {
+    const action = await scope
+      .getByRole("button", { name, exact: true })
+      .boundingBox();
+    assert.ok(
+      action &&
+        Math.abs(action.x - column.x) <= 1 &&
+        Math.abs(action.width - column.width) <= 1,
+      name + " fills the phone column",
+    );
+  }
+  return column;
+}
+
 export async function verifyMobileOutfitLayout(page) {
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
   const actions = page

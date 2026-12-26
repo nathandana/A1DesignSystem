@@ -80,7 +80,7 @@ export function OutfitPiece({
       aria-label={garment.name}
       onClose={task.pending ? undefined : close}
     >
-      <Stack gap={16} align="start">
+      <Stack gap={16}>
         <GarmentRecord garment={garment} />
         {garment.catalog_state === "wishlist" ? (
           <>

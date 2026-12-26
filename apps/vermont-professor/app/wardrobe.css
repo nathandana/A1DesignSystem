@@ -81,6 +81,9 @@ body {
   font: var(--semantic-font-size-body-md)/var(--base-font-line-height-body)
     var(--base-font-family-body);
 }
+main {
+  overflow-wrap: anywhere;
+}
 .wordmark {
   font-family: var(--component-heading-font-family-heading);
   font-weight: var(--component-heading-font-weight-heading);
@@ -535,6 +538,10 @@ body {
 }
 .garment-quick-image {
   max-inline-size: var(--base-width-xs);
+}
+.garment-detail-image > .swatch,
+.garment-quick-image > .swatch {
+  place-self: stretch;
 }
 .garment-detail-image img,
 .garment-quick-image img {

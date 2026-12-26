@@ -3,7 +3,10 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { verifyMobileOutfitLayout } from "./verify-mobile-layout.mjs";
+import {
+  verifyMobileGarmentRecord,
+  verifyMobileOutfitLayout,
+} from "./verify-mobile-layout.mjs";
 
 export async function verifyBrowser(origin, account) {
   const artifacts = process.env.VP_ARTIFACT_DIR || "test-results";
@@ -27,14 +30,16 @@ export async function verifyBrowser(origin, account) {
   const exceptions = [];
   const findings = [];
   page.on("pageerror", (e) => exceptions.push(e.message));
+  async function checkPageWidth(name) {
+    const fits = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const root = document.documentElement;
+      return root.scrollWidth <= root.clientWidth + 1;
+    });
+    assert.ok(fits, "Horizontal overflow on " + name);
+  }
   async function capture(name) {
-    await page.evaluate(() => document.fonts.ready);
-    assert.ok(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth + 1,
-      ),
-      "Horizontal overflow on " + name,
-    );
+    await checkPageWidth(name);
     const audit = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
@@ -63,12 +68,7 @@ export async function verifyBrowser(origin, account) {
     assert.ok(await page.locator("form .a1-button[type=submit]").isVisible());
     for (const width of [320, 540, 820, 1365, 1536]) {
       await page.setViewportSize({ width, height: 860 });
-      assert.ok(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth + 1,
-        ),
-        "Horizontal overflow at " + width,
-      );
+      await checkPageWidth("sign-in at " + width);
     }
     await page.setViewportSize({ width: 1365, height: 860 });
     await capture("login-desktop");
@@ -284,6 +284,7 @@ export async function verifyBrowser(origin, account) {
     await manual.click();
     await page.getByLabel("Garment name").fill("Browser test cardigan");
     await page.getByLabel("Brand", { exact: true }).fill("Green Mill");
+    await page.getByLabel("Size", { exact: true }).fill(sizeCode);
     const rating = page.getByRole("slider", { name: "Star rating" });
     assert.equal(await rating.getAttribute("aria-valuetext"), "Unrated");
     await rating.press("End");
@@ -306,8 +307,9 @@ export async function verifyBrowser(origin, account) {
     );
     const photo = await page.evaluate(() => {
       const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 8;
-      canvas.getContext("2d").fillRect(0, 0, 8, 8);
+      canvas.width = 600;
+      canvas.height = 900;
+      canvas.getContext("2d").fillRect(0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/png").split(",")[1];
     });
     await page.getByLabel("Add a photo").setInputFiles({
@@ -335,6 +337,7 @@ export async function verifyBrowser(origin, account) {
     assert.match(await cardigan.innerText(), /4\.5\/5/);
     await cardigan.click();
     await page.getByRole("link", { name: "Open full details" }).waitFor();
+    await verifyMobileGarmentRecord(page.getByRole("dialog"));
     await page
       .getByRole("button", { name: "Edit garment", exact: true })
       .click();
@@ -373,7 +376,38 @@ export async function verifyBrowser(origin, account) {
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     assert.doesNotMatch(await cardigan.innerText(), /\/5/);
     await page.getByLabel("Search wardrobe").fill("");
+    await checkPageWidth("wardrobe-mobile");
+    await cardigan.click();
+    await page.getByRole("link", { name: "Open full details" }).click();
+    const fullRecord = page.getByRole("main");
+    await fullRecord.getByText(sizeCode, { exact: true }).waitFor();
+    const galleryPhoto = fullRecord.locator(".gallery-current");
+    await galleryPhoto.evaluate((img) => img.decode());
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const column = await verifyMobileGarmentRecord(fullRecord);
+      const image = await galleryPhoto.boundingBox();
+      assert.ok(
+        image &&
+          image.y + image.height <= column.y &&
+          Math.abs(image.width - column.width) <= 1,
+        "The garment photo and details share one phone column",
+      );
+      await checkPageWidth("garment detail at " + width);
+    }
     await page.setViewportSize({ width: 820, height: 1050 });
+    const tabletPhoto = await galleryPhoto.boundingBox();
+    const tabletDetails = await fullRecord.locator("dl").boundingBox();
+    assert.ok(
+      tabletPhoto &&
+        tabletDetails &&
+        tabletPhoto.x + tabletPhoto.width <= tabletDetails.x,
+      "The tablet shows the gallery beside the details",
+    );
+    await fullRecord
+      .getByRole("link", { name: "Wardrobe", exact: true })
+      .click();
+    await cardigan.waitFor();
     await expect(bottomNav).toHaveCount(0);
     await expect(page.getByRole("banner")).toBeVisible();
     await capture("wardrobe-tablet");
@@ -531,6 +565,17 @@ export async function verifyBrowser(origin, account) {
     await capture("history-desktop");
     await page.setViewportSize({ width: 390, height: 844 });
     await capture("history-mobile");
+    await page.setViewportSize({ width: 320, height: 740 });
+    for (const [route, heading] of [
+      ["/planner", "Outfit planner"],
+      ["/fit-check", "Fit check"],
+      ["/onboarding", "Who are you styling?"],
+      ["/reports", "No reports yet"],
+    ]) {
+      await page.goto(origin + route);
+      await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+      await checkPageWidth(route);
+    }
     await page.setViewportSize({ width: 1365, height: 860 });
     await settingsMenu.click();
     await accountMenu.getByRole("button", { name: "Sign out" }).click();
