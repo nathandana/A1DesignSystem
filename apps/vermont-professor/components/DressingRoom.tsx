@@ -265,7 +265,10 @@ export function DressingRoom({
             : "2xl"
         }
         className={leadImage ? "today-with-lead" : undefined}
-        padding={{ xs: leadImage ? "none" : "xs", md: "md" }}
+        padding={{
+          xs: section === "stylist" && session && data ? "none" : "xs",
+          md: "md",
+        }}
       >
         {!ready ? (
           <LoadingState

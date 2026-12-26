@@ -136,7 +136,7 @@ try {
     occasion: "Only for the first suggestion: an outdoor Christmas lunch.",
     ids,
   });
-  if (stage === "controls") {
+  if (stage === "controls" || stage === "stylist") {
     const ref = crypto.randomUUID(),
       source = owner + "/references/" + ref + "/front.png";
     const preview = owner + "/outfits/" + base + "/portrait.png";
@@ -589,36 +589,71 @@ try {
       "Future",
       "Fit check",
     ]);
-    for (const width of [320, 390, 1365]) {
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 390, 820, 1365]) {
       await page.setViewportSize({ width, height: 900 });
-      const sizes = await tabs.getByRole("tab").evaluateAll((buttons) =>
-        buttons.map((b) => {
-          const rect = b.getBoundingClientRect();
-          return {
-            left: rect.left,
-            right: rect.right,
-            height: rect.height,
-            scroll: b.scrollWidth,
-            width: b.clientWidth,
+      const nav = page.getByRole("navigation", {
+        name: width < 600 ? "Primary navigation" : "Main navigation",
+      });
+      for (const [index, name] of [
+        "Stylist",
+        "Wardrobe",
+        "Wishlist",
+        "History",
+      ].entries()) {
+        await expect(nav.getByRole("link").nth(index)).toHaveAccessibleName(
+          name,
+        );
+      }
+      const positions = () =>
+        tabs.getByRole("tab").evaluateAll((buttons) =>
+          buttons.map((b) => {
+            const { x, y, width, height } = b.getBoundingClientRect();
+            return { x, y, width, height };
+          }),
+        );
+      await expect(page.locator(".outfit-preview-lead img")).toBeVisible();
+      const initial = await positions();
+      if (width <= 390) {
+        const box = await page
+          .locator(".outfit-preview-lead img")
+          .boundingBox();
+        assert.ok(
+          Math.abs(box.x) < 1 && Math.abs(box.width - width) < 1,
+          "Full-width daily preview at " + width,
+        );
+      }
+      for (const label of ["Tomorrow", "Future", "Fit check", "Today"]) {
+        await tab(label).click();
+        await expect(tab(label)).toHaveAttribute("aria-selected", "true");
+        if (label === "Today" || label === "Tomorrow")
+          await expect(page.locator("#outfit-heading time")).toHaveAttribute(
+            "datetime",
+            label === "Today" ? day : tomorrow.day,
+          );
+        assert.deepEqual(
+          await positions(),
+          initial,
+          "Fixed tab positions at " + width + " on " + label,
+        );
+        const sizes = await tabs.getByRole("tab").evaluateAll((buttons) =>
+          buttons.map((b) => ({
+            fits: b.scrollWidth <= b.clientWidth + 1,
             background: getComputedStyle(b).backgroundColor,
-          };
-        }),
-      );
-      assert.ok(
-        sizes.every(
-          (b) =>
-            b.height >= 44 &&
-            b.left >= 0 &&
-            b.right <= width + 1 &&
-            b.scroll <= b.width + 1,
-        ),
-        "All four large tabs fit at " + width + ": " + JSON.stringify(sizes),
-      );
-      assert.notEqual(
-        sizes[0].background,
-        sizes[1].background,
-        "The active day has a distinct filled background",
-      );
+          })),
+        );
+        assert.ok(
+          sizes.every(
+            (b, i) =>
+              b.fits &&
+              initial[i].height >= 44 &&
+              initial[i].x >= 0 &&
+              initial[i].x + initial[i].width <= width + 1,
+          ),
+          "Tabs fit at " + width + " on " + label + " " + JSON.stringify(sizes),
+        );
+        assert.equal(new Set(sizes.map((b) => b.background)).size, 2);
+      }
     }
     await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
     await tab("Tomorrow").click();
@@ -1594,7 +1629,9 @@ try {
         const tabs = await page.getByRole("tablist").boundingBox();
         assert.ok(
           tabs &&
-            Math.abs(tabs.y) <= 1 &&
+            Math.abs(
+              tabs.y - (await page.getByRole("banner").boundingBox()).height,
+            ) <= 1 &&
             Math.abs(rect.y - tabs.y - tabs.height) <= 2,
           "Mobile portrait starts immediately below the Stylist tabs",
         );

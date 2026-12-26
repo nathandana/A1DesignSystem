@@ -89,7 +89,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.setViewportSize({ width: 390, height: 844 });
     await capture("today-mobile");
     await more.press("Enter");
-    for (const name of ["Wishlist", "Settings", "My reports"])
+    for (const name of ["Settings", "My reports"])
       await expect(
         moreMenu.getByRole("link", { name, exact: true }),
       ).toBeVisible();
@@ -98,8 +98,9 @@ export async function verifyBrowser(origin, account, zone) {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(more).toBeFocused();
-    await more.click();
-    await moreMenu.getByRole("link", { name: "Wishlist", exact: true }).click();
+    await bottomNav
+      .getByRole("link", { name: "Wishlist", exact: true })
+      .click();
     await page
       .getByRole("heading", { name: "Wishlist", level: 1, exact: true })
       .waitFor();
@@ -151,10 +152,10 @@ export async function verifyBrowser(origin, account, zone) {
       );
     }
     await capture("wishlist-mobile");
-    await more.click();
     await expect(
-      moreMenu.getByRole("link", { name: "Wishlist" }),
+      bottomNav.getByRole("link", { name: "Wishlist" }),
     ).toHaveAttribute("aria-current", "page");
+    await more.click();
     await expect(
       moreMenu.getByRole("link", { name: "Shopping", exact: true }),
     ).toHaveCount(0);

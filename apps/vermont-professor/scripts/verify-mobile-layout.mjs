@@ -58,6 +58,7 @@ export async function verifyMobileOutfitLayout(page) {
   for (const [name, href] of [
     ["Stylist", "/"],
     ["Wardrobe", "/wardrobe"],
+    ["Wishlist", "/wishlist"],
     ["History", "/history"],
   ])
     await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute(

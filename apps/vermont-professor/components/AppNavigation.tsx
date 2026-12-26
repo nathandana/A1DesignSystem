@@ -21,9 +21,9 @@ const stylistLink = {
 const primaryLinks = [
   stylistLink,
   { id: "wardrobe", label: "Wardrobe", href: "/wardrobe", icon: "checkroom" },
+  { id: "wishlist", label: "Wishlist", href: "/wishlist", icon: "favorite" },
   { id: "history", label: "History", href: "/history", icon: "history" },
 ];
-const moreLinks = [{ id: "wishlist", label: "Wishlist", href: "/wishlist" }];
 const accountLinks = [
   { id: "settings", label: "Settings", href: "/settings" },
   { id: "reports", label: "My reports", href: "/reports" },
@@ -67,9 +67,6 @@ function MobileNavigation({
     );
 
   const destinations = hasWorkspace ? primaryLinks : [stylistLink];
-  const extraLinks = hasWorkspace
-    ? [...moreLinks, ...accountLinks]
-    : accountLinks;
   return (
     <>
       <BottomDrawer
@@ -82,7 +79,7 @@ function MobileNavigation({
             id: "more",
             label: "More",
             icon: "menu",
-            active: extraLinks.some((link) => section === link.id),
+            active: accountLinks.some((link) => section === link.id),
             onClick: () => setMoreOpen((open) => !open),
           },
         ]}
@@ -93,7 +90,7 @@ function MobileNavigation({
         onClose={() => setMoreOpen(false)}
       >
         <MenuSection>
-          {extraLinks.map((link) => (
+          {accountLinks.map((link) => (
             <MenuItem
               key={link.id}
               href={link.href}
@@ -151,7 +148,7 @@ export function AppNavigation(props: Props) {
         navIconPosition={hasWorkspace && !mobile ? "start" : "hidden"}
         navItems={
           hasWorkspace && !mobile
-            ? [...primaryLinks, ...moreLinks].map(({ id, label, href }) => ({
+            ? primaryLinks.map(({ id, label, href }) => ({
                 id,
                 label,
                 href,

@@ -363,13 +363,17 @@ main {
   background: var(--semantic-color-surface-page);
 }
 @media (--bp-sm-down) {
+  .stylist-tabs > .a1-tab-panel {
+    padding: var(--base-spacing-16);
+  }
+  .today-with-lead .stylist-tabs > .a1-tab-panel {
+    padding: 0;
+  }
   .stylist-tabs > .a1-tab-list-wrapper--segment [role="tab"] {
     padding-inline: var(--base-spacing-4);
     font-size: var(--semantic-font-size-body-md);
   }
-  .today-with-lead .stylist-tabs > .a1-tab-panel {
-    padding-block-start: 0;
-  }
+
   .login-layout {
     min-block-size: 0;
   }
