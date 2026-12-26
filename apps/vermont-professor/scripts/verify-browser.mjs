@@ -261,7 +261,7 @@ export async function verifyBrowser(origin, account, zone) {
     await page.emulateMedia({ colorScheme: null, reducedMotion: null });
     await page.goto(origin);
     await page
-      .getByRole("heading", { name: /^Today’s outfit for /, level: 1 })
+      .locator("#outfit-heading time")
       .waitFor();
     if (process.argv.includes("--live-preview")) {
       const zoom = page.getByRole("button", { name: "Zoom outfit preview" });
